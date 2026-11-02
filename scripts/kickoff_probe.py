@@ -180,6 +180,7 @@ def run(env=None, loader=restore, bridge=None, client_class=ko.Client):
         report['reason'] = str(error)
     except ko.KickoffError as error:
         report['reason'] = 'provider_guard_rejected'
+        if 'client' in locals(): report['rate_observation'] = getattr(client, 'last_rate_observation', {})
         report['guard_diagnostic'] = str(error)  # Client emits fixed diagnostics only.
     except Exception:
         report['reason'] = 'verification_unavailable_details_omitted'

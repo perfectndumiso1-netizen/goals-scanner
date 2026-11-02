@@ -281,3 +281,20 @@ def test_empty_facts_remain_empty_not_fabricated_standings(monkeypatch):
     client.request('account/status')
     assert client.request('standings',{'league':'lg_test','season':2026})['payload']['data']==[]
     assert len(opener.calls)==2
+
+
+def test_inclusive_unspent_headers_and_second_precision_reset_do_not_refund_attempts(monkeypatch):
+    client,opener,state,_=setup(monkeypatch,Response(remaining=100,headers={
+        'X-RateLimit-Remaining':'30','X-RateLimit-Reset':str(int(NOW.timestamp()+61))}))
+    client.request('account/status')
+    assert len(opener.calls)==1 and state['kickoff_api']['requests']==1
+    assert state['kickoff_api']['remaining']==99
+
+
+def test_rate_observation_never_retains_arbitrary_header_text_or_credentials(monkeypatch):
+    client,_,_,_=setup(monkeypatch,Response(headers={'X-RateLimit-Daily-Limit':'synthetic-private-value',
+                                                  'Authorization':'synthetic-private-value'}))
+    with pytest.raises(ko.KickoffError):client.request('account/status')
+    assert client.last_rate_observation['daily_limit'] is None
+    assert 'synthetic-private-value' not in json.dumps(client.last_rate_observation)
+    assert 'Authorization' not in client.last_rate_observation

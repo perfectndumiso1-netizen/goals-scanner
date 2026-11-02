@@ -12,6 +12,13 @@ export function safeReport(report = {}) {
   for (const key of ['provider_requests', 'request_ceiling', 'league_records_received', 'last_http_status']) {
     if (Number.isInteger(report[key]) && report[key] >= 0 && report[key] <= 599) result[key] = report[key];
   }
+  if (report.rate_observation && typeof report.rate_observation === 'object') {
+    result.rate_observation = {};
+    for (const key of ['daily_limit', 'daily_remaining', 'daily_reset', 'minute_limit', 'minute_remaining', 'minute_reset', 'received_at', 'expected_daily_reset', 'server_date']) {
+      const value = report.rate_observation[key];
+      result.rate_observation[key] = Number.isSafeInteger(value) && value >= 0 && value < 1e13 ? value : null;
+    }
+  }
   result.status = ['verified', 'blocked'].includes(report.status) ? report.status : 'blocked';
   if (typeof report.reason === 'string' && /^[a-z_]{1,80}$/.test(report.reason)) result.reason = report.reason;
   if (typeof report.guard_diagnostic === 'string' && /^[A-Za-z0-9 ;/._-]{1,200}$/.test(report.guard_diagnostic)) {

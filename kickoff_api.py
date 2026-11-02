@@ -95,6 +95,7 @@ class Client:
             raise KickoffError('Durable checkpoint acknowledgement required')
         self.state, self.checkpoint = state, checkpoint
         self._checkpoint_failed = False
+        self.last_rate_observation = {}
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.opener = opener or build_opener(_NoRedirect())
 
@@ -187,21 +188,33 @@ class Client:
                     book['minute'][-1] = received.timestamp()
                     phase = 'rate_headers'
                     headers = response.headers
+                    for label, header in (('daily_limit', 'X-RateLimit-Daily-Limit'),
+                        ('daily_remaining', 'X-RateLimit-Daily-Remaining'), ('daily_reset', 'X-RateLimit-Daily-Reset'),
+                        ('minute_limit', 'X-RateLimit-Limit'), ('minute_remaining', 'X-RateLimit-Remaining'),
+                        ('minute_reset', 'X-RateLimit-Reset')):
+                        value = headers.get(header, '')
+                        self.last_rate_observation[label] = int(value) if isinstance(value, str) and re.fullmatch(r'[0-9]{1,13}', value) else None
+                    self.last_rate_observation['received_at'] = int(received.timestamp())
+                    self.last_rate_observation['expected_daily_reset'] = int((now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp())
+                    try:
+                        self.last_rate_observation['server_date'] = int(utc(parsedate_to_datetime(headers['Date'])).timestamp())
+                    except Exception:
+                        self.last_rate_observation['server_date'] = None
                     limit = int(headers['X-RateLimit-Daily-Limit'])
                     remaining = int(headers['X-RateLimit-Daily-Remaining'])
                     reset = int(headers['X-RateLimit-Daily-Reset'])
                     minute_limit = int(headers['X-RateLimit-Limit'])
                     minute_remaining = int(headers['X-RateLimit-Remaining'])
                     minute_reset = int(headers['X-RateLimit-Reset'])
-                    if minute_limit != 30 or not 0 <= minute_remaining < minute_limit or not received.timestamp() < minute_reset <= received.timestamp() + 60:
+                    if minute_limit != 30 or not 0 <= minute_remaining <= minute_limit or not received.timestamp() < minute_reset <= received.timestamp() + 61:
                         raise ValueError()
                     if minute_remaining == 0: book['after'] = max(book['after'], minute_reset)
                     expected = int((now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp())
                     stamp = parsedate_to_datetime(headers['Date'])
-                    if limit != 100 or not 0 <= remaining < limit or reset != expected or stamp.tzinfo is None or not -30 <= (utc(self.clock()) - stamp).total_seconds() <= 120:
+                    if limit != 100 or not 0 <= remaining <= limit or reset != expected or stamp.tzinfo is None or not -30 <= (utc(self.clock()) - stamp).total_seconds() <= 120:
                         raise ValueError()
                     book['requests'] = max(book['requests'], limit - remaining)
-                    book['remaining'] = min(book['remaining'] if book['remaining'] is not None else remaining, remaining)
+                    book['remaining'] = min(book['remaining'] if book['remaining'] is not None else remaining, remaining, 100 - book['requests'])
                     phase = 'response_envelope'
                     raw = response.read(MAX_BYTES + 1)
                     if len(raw) > MAX_BYTES: raise ValueError()
