@@ -305,3 +305,17 @@ def test_semantic_article_div_captures_body_not_following_footer():
     html=article(articleBody='')+'<div class="entry-content"><div>'+body+'</div></div><footer>NOT BODY</footer>'
     assert s.verify(html,URL,SOURCE,NOW)
     assert 'NOT BODY' not in ' '.join(s.Page(html).body)
+
+
+def test_main_content_links_take_precedence_over_calendar_and_footer(cfg):
+    cfg=deepcopy(cfg);cfg['sources']=[SOURCE];cfg['max_article_reads']=1
+    called=[]
+    def reader(target,source):
+        called.append(target)
+        if target==source['url']:
+            return ('<a href="/news/calendar-import-2025">Calendar</a>'
+                    '<main><a href="/news/test-announcement">News</a></main>'
+                    '<a href="/news/another-footer-story">footer</a>')
+        return article()
+    values,_=s.collect(cfg,NOW,reader)
+    assert values and called==[SOURCE['url'],URL]

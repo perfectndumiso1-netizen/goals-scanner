@@ -22,7 +22,7 @@ TOPICS = [('transfer',r'\b(signs?|signed|signing|contract|transfer)\b'),
           ('team',r'\b(injury|injured|fitness|squad|team news|ruled out)\b'),
           ('manager',r'\b(appoints?|appointed|appointment|manager|coach)\b'),
           ('reaction',r'\b(reaction|reacts?|reflects?|verdict|press conference)\b'),
-          ('match',r'\b(win|wins|draw|defeat|victory|report|result|goals?)\b')]
+          ('match',r'\b(win|wins|won|draw|defeat|victory|report|result|goals?|spoils|triumph|beaten|thrashed)\b')]
 
 
 def clean(value):
@@ -67,7 +67,7 @@ def fetch(target, source):
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
-        self.links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]; self.nav=0; self.canonical=None; self.excluded=0; self.div_depth=0; self.body_divs=[]
+        self.links=[]; self.content_links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]; self.nav=0; self.canonical=None; self.excluded=0; self.div_depth=0; self.body_divs=[]
         self.feed(text)
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
@@ -80,7 +80,9 @@ class Page(HTMLParser):
         if tag in ('article','main'):self.article+=1
         if tag=='nav':self.nav+=1
         if tag=='link' and a.get('rel','').lower()=='canonical':self.canonical=a.get('href')
-        if tag=='a' and not self.nav and a.get('href'):self.links.append(a['href'])
+        if tag=='a' and not self.nav and a.get('href'):
+            self.links.append(a['href'])
+            if self.article or self.body_divs:self.content_links.append(a['href'])
         if tag=='meta':self.meta[a.get('property') or a.get('name')]=a.get('content','')
         if tag=='script' and a.get('type','').lower()=='application/ld+json':
             self.script=True;self.parts=[]
@@ -202,11 +204,12 @@ def collect(config, now, reader=fetch):
     for source in ranked:
         try:
             listing=Page(reader(source['url'],source)); links=[]
-            for link in listing.links:
+            for link in listing.content_links+listing.links:
                 target=url(urljoin(source['url'],link),source)
                 if (target and urlsplit(target).path.startswith(source['article_prefix']) and
                     target.rstrip('/')!=source['url'].rstrip('/') and target not in links):
                     slug=urlsplit(target).path.rstrip('/').rsplit('/',1)[-1]
+                    if re.search(r'calendar-import|membership|hospitality|newsletter|cookie|privacy',slug,re.I):continue
                     if (slug.isdecimal() and len(slug)>=4) or (len(slug)>=10 and '-' in slug):links.append(target)
             # One article per source, no per-site scraping/backfill or fallback
             # after access failures. Scope deliberately bounded across all sites.

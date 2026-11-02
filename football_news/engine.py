@@ -11,9 +11,9 @@ from facebook_feed.publisher import PageFeed,PublishError
 from .sources import LEAGUES, HOSTS, url, collect
 from .graphic import render
 
-QUESTIONS={'transfer':'What do you make of this move?', 'team':'How important could this be for the team?',
-           'manager':'What do you make of this decision?', 'reaction':'Do you agree with that assessment?',
-           'match':'What stood out for you in this match?'}
+QUESTIONS={'transfer':'What do you make of this transfer update?', 'team':'How important could this be for the team?',
+           'manager':'What do you make of this update?', 'reaction':'What is your take on the reaction?',
+           'match':'What is your take on the match news?'}
 
 
 def config(path='config/football-news.json'):
