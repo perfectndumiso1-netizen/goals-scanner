@@ -1,0 +1,96 @@
+"""Isolated news runner. Preview default; no Page secrets needed for collection."""
+import argparse
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import re
+
+from facebook_feed import storage
+from facebook_feed.content import SAST
+from . import engine
+from .sources import collect
+
+
+def output(key,value):
+    if os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as stream:stream.write(f'{key}={value}\n')
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('phase',choices=['prepare','send'])
+    parser.add_argument('--work',default='tmp/football-news')
+    parser.add_argument('--checkpoint',action='store_true')
+    args=parser.parse_args(argv)
+    work=Path(args.work);statepath=work/'checkpoint/state.json';cfg=engine.config()
+    now=datetime.now(SAST);repo=os.getenv('GITHUB_REPOSITORY','');branch=os.getenv('GITHUB_REF_NAME','')
+    run_key=os.getenv('GITHUB_RUN_ID','')+':'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+    live=(cfg['live_enabled'] and os.getenv('FOOTBALL_NEWS_PUBLISH')=='true' and
+          os.getenv('NEWS_REQUEST_PUBLISH')=='true')
+    if live and (branch!='main' or repo!='perfectndumiso1-netizen/goals-scanner' or not re.fullmatch(r'\d+:\d+',run_key)):
+        raise ValueError('News live scope refused')
+    if args.phase=='send':
+        if not live:raise ValueError('News publishing not enabled')
+        state=json.loads(statepath.read_text())
+        try:
+            identity=engine.send(work,state,run_key,now,cfg,args.checkpoint)
+            print('::notice::News photo publication/readback confirmed: '+identity)
+            return 0
+        except Exception:
+            print('::error::News publication unconfirmed. Reservation retained; no retry or raw error output.')
+            return 1
+        finally:
+            storage.write(statepath,state)
+            reportpath=work/'report.json'
+            if reportpath.exists():
+                report=json.loads(reportpath.read_text())
+                owned=[p for p in state['posts'] if p.get('run_key')==run_key]
+                status=owned[-1]['status'] if owned else 'blocked'
+                report.update(status='published_readback_confirmed' if status=='published' else 'unconfirmed_no_retry',
+                              page_mutations=1 if status=='published' else ('unknown' if status=='unknown' else 0))
+                storage.write(reportpath,report)
+    output('should_publish','false')
+    prefix='mr2odds-news-state-v1-'
+    shared=None
+    if repo and os.getenv('GH_READ_TOKEN') and branch=='main':
+        state=storage.restore(repo,branch,os.getenv('GITHUB_REPOSITORY_ID',''),prefix,os.environ['GH_READ_TOKEN'],work/'restore-news')
+        shared=storage.restore(repo,branch,os.getenv('GITHUB_REPOSITORY_ID',''),storage.namespace(repo,branch,True),os.environ['GH_READ_TOKEN'],work/'restore-shared')
+        if state is None and live:raise ValueError('No live news ledger; never bootstrap while publishing')
+    else:
+        if live:raise ValueError('Live state restoration unavailable')
+        state=None
+    if state is None:
+        if cfg['live_enabled'] or not cfg['allow_initial_preview_ledger']:
+            raise ValueError('News ledger absent; initial preview seeding disabled, never reset')
+        state={'schema':1,'namespace':prefix,'posts':[]}
+    if state.get('namespace')!=prefix:raise ValueError('News namespace mismatch; no reset')
+    # Prepare previews even when the live gate is off, but preserve all live
+    # reservations and ledger state; previews never count as published posts.
+    if live and engine.admission(state,shared,now,cfg)!='eligible':
+        stories=[];diagnostics=[];reason=engine.admission(state,shared,now,cfg);post=None
+    else:
+        stories,diagnostics=collect(cfg,now)
+        photos_path=Path('config/football-news-images.json')
+        photos=json.loads(photos_path.read_text())['entries'] if photos_path.exists() else []
+        post,reason=engine.prepare(stories,state,shared,now,cfg,work,run_key,live,photos)
+    storage.write(statepath,state)
+    report={'mode':'live_requested' if live else 'preview_only','status':reason,
+            'verified_stories':len(stories),'sources':diagnostics,'page_mutations':0,
+            'photo_policy':'reuse-cleared asset or original branded graphic'}
+    storage.write(work/'report.json',report)
+    output('state_ready','true');output('prefix',prefix)
+    output('should_publish','true' if live and post else 'false')
+    print('::notice::Football news: '+json.dumps(report,separators=(',',':')))
+    if os.getenv('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as stream:
+            stream.write('## Football news\n'+json.dumps(report,indent=2)+'\n')
+            if post:stream.write('\n'+post['caption']+'\n')
+    return 0
+
+
+if __name__=='__main__':
+    try:raise SystemExit(main())
+    except Exception:
+        print('::error::News preparation/state unavailable. No posting or state reset permitted.')
+        raise SystemExit(1)
