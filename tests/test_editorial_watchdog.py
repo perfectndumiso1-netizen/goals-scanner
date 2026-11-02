@@ -176,7 +176,8 @@ def test_missed_triggers_and_midnight_are_detected_without_backfill():
     s=state();w.sync(s,NOW.replace(hour=23))
     next_day=NOW.replace(hour=23)+timedelta(hours=1,minutes=13)
     report=w.audit(s,next_day)
-    assert any(i['diagnosis']=='slot_expired_without_delivery' for i in report['incidents'])
+    assert any(i['diagnosis']=='slot_expired_without_delivery' for i in report['historical_incidents'])
+    assert not report['incidents']
     assert w.assess(s,next_day,'new')==(False,'outside_slot')
 
 

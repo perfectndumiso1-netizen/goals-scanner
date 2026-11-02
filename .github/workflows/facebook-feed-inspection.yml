@@ -1,0 +1,28 @@
+name: Facebook ledger inspection (read-only)
+on:
+  pull_request:
+    paths:
+      - 'facebook_feed/watchdog.py'
+      - 'facebook_feed/rejected_admissions.py'
+      - 'tests/test_watchdog_package_admission.py'
+      - '.github/workflows/facebook-feed-inspection.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Inspect durable main ledger without Page/provider credentials or writes
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: python -m facebook_feed.watchdog inspect
