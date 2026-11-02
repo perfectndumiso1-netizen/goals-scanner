@@ -3,7 +3,7 @@
 Genuine club-identity artwork for football comparison cards, video covers and match slides.
 
 - `manifest.json` pins country, club name, explicit aliases, source blob URL and SHA-256 for every local PNG.
-- **499 clubs across 43 countries**, expanded from 129 clubs in six countries. This is a bounded collection, not universal club coverage. The existing 512-entry safety limit remains.
+- **497 clubs across 43 countries**, expanded from 129 clubs in six countries. This is a bounded collection, not universal club coverage. The existing 512-entry safety limit remains.
 - Original European PNGs: `luukhopman/football-logos`. Additional worldwide club SVG originals: `JoseArroyave/football-logos`, rasterised once into local transparent PNGs. The source Git blob URLs and output hashes are recorded per file. National-team/competition artwork was not selected as club artwork.
 - Bundled PNGs are aspect-preserving and at most 256×256. `club_crests.py` checks their path, format, dimensions, size and hash. No SVG renderer or new dependency is needed in production.
 - Country plus exact normalised, reviewed aliases are required. Country spelling aliases such as Turkey/Turkiye are explicit. No fuzzy matching or cross-provider numeric-ID conversion.

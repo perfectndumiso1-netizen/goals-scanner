@@ -533,6 +533,7 @@
       "country": "Germany",
       "name": "Hamburger SV",
       "aliases": [
+        "Hamburg",
         "Hamburger SV"
       ],
       "file": "germany-hamburgersv.png",
@@ -553,6 +554,7 @@
       "country": "Germany",
       "name": "SC Freiburg",
       "aliases": [
+        "Freiburg",
         "SC Freiburg"
       ],
       "file": "germany-scfreiburg.png",
@@ -628,7 +630,8 @@
       "country": "Italy",
       "name": "AC Monza",
       "aliases": [
-        "AC Monza"
+        "AC Monza",
+        "Monza"
       ],
       "file": "italy-acmonza.png",
       "sha256": "168fc538e96326be19289bca1c1c1ad26b392d09dc7ad979d1a7eb1c407c5b71",
@@ -704,6 +707,7 @@
       "country": "Italy",
       "name": "Frosinone Calcio",
       "aliases": [
+        "Frosinone",
         "Frosinone Calcio"
       ],
       "file": "italy-frosinonecalcio.png",
@@ -1111,7 +1115,9 @@
       "country": "Germany",
       "name": "1.FC Heidenheim 1846",
       "aliases": [
-        "1.FC Heidenheim 1846"
+        "1.FC Heidenheim 1846",
+        "FC Heidenheim",
+        "Heidenheim"
       ],
       "file": "germany-1fcheidenheim1846.png",
       "sha256": "4190caa791169f727fdc95562f422999652bf21b2153d1271392e3aac480a225",
@@ -1132,7 +1138,8 @@
       "country": "Germany",
       "name": "VfL Wolfsburg",
       "aliases": [
-        "VfL Wolfsburg"
+        "VfL Wolfsburg",
+        "Wolfsburg"
       ],
       "file": "germany-vflwolfsburg.png",
       "sha256": "05709b2c8f9bd8cb893fdba53e58f91c46e9a8ca966b081e8b088de9859f3547",
@@ -1142,7 +1149,8 @@
       "country": "Italy",
       "name": "Hellas Verona",
       "aliases": [
-        "Hellas Verona"
+        "Hellas Verona",
+        "Verona"
       ],
       "file": "italy-hellasverona.png",
       "sha256": "686b66e0cac0662c4ad9a3e06e88c8cc2720ffffcdfd7e80372a2337ecec82d3",
@@ -1152,6 +1160,7 @@
       "country": "Italy",
       "name": "Pisa Sporting Club",
       "aliases": [
+        "Pisa",
         "Pisa Sporting Club"
       ],
       "file": "italy-pisasportingclub.png",
@@ -1162,6 +1171,7 @@
       "country": "Italy",
       "name": "US Cremonese",
       "aliases": [
+        "Cremonese",
         "US Cremonese"
       ],
       "file": "italy-uscremonese.png",
@@ -2282,16 +2292,6 @@
       "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/17ecb0969dcb659e7173eb2a3ede6687c6583719"
     },
     {
-      "country": "Germany",
-      "name": "Freiburg",
-      "aliases": [
-        "Freiburg"
-      ],
-      "file": "germany-freiburg.png",
-      "sha256": "7938f1c4f0c847cc46d8e950187ac47e2232494aa56c7f1d16d1fc531bfd5df2",
-      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/015d023de9d08b70253a965fb851ddbc8f81caa0"
-    },
-    {
       "country": "Greece",
       "name": "AEK Athens",
       "aliases": [
@@ -2451,16 +2451,6 @@
       "file": "italy-juventusnextgen.png",
       "sha256": "391bd2b3bb7b212e0ebb6bf90b6be54cf43c3bebd1a5ea630527f1f79717c452",
       "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/103c988e8e3093d01a203c1bb114a5e3e9f5eff8"
-    },
-    {
-      "country": "Italy",
-      "name": "Monza",
-      "aliases": [
-        "Monza"
-      ],
-      "file": "italy-monza.png",
-      "sha256": "1ebf0e193cf5d20d1ce3149ecd17429da001fc25b6d4778eb72b006cdd48f282",
-      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/bb27fb1f452a6ecc2a7180f39d1d3f6a5c9d6a27"
     },
     {
       "country": "Italy",

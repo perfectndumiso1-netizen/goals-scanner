@@ -237,3 +237,15 @@ def test_event_badge_evidence_never_reads_the_unqualified_name_cache(tmp_path):
     opener = Opener()
     assert sources.prepare([SPEC], [legacy], tmp_path, opener=opener) == {}
     assert opener.calls == []
+
+
+@pytest.mark.parametrize('country,short,full', [
+    ('Germany', 'Freiburg', 'SC Freiburg'), ('Italy', 'Monza', 'AC Monza'),
+    ('Italy', 'Frosinone', 'Frosinone Calcio'), ('Italy', 'Verona', 'Hellas Verona'),
+    ('Italy', 'Pisa', 'Pisa Sporting Club'), ('Italy', 'Cremonese', 'US Cremonese'),
+    ('Germany', 'Heidenheim', '1.FC Heidenheim 1846'), ('Germany', 'Wolfsburg', 'VfL Wolfsburg'),
+    ('Germany', 'Hamburg', 'Hamburger SV'),
+])
+def test_existing_short_names_share_one_reviewed_club_identity(country, short, full):
+    assert clubs.identity(short, country) == clubs.identity(full, country)
+    assert clubs.read(short, country).tobytes() == clubs.read(full, country).tobytes()

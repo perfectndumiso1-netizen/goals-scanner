@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def test_every_bundled_crest_is_pinned_valid_and_no_svg_runtime():
     data=json.loads((club_crests.ROOT/'manifest.json').read_text())
-    assert len(data['entries'])==499
+    assert len(data['entries'])==497
     assert len({e['country'] for e in data['entries']}) == 43
     assert {'England','Spain','Germany','Italy','France','South Africa','Greece','Japan','Brazil','USA'} <= {e['country'] for e in data['entries']}
     for e in data['entries']:

@@ -8,7 +8,7 @@ Only the requested missing club artwork and standings lookups. No workflow, sche
 
 The comparison cards and covers previously had only 129 local crests in six countries. Video match slides bypassed those assets, accepted downloads based on byte length, reused `h1.png`/`a1.png` without checking club identity, and copied the Mr2Odds logo when a badge failed.
 
-- 499 pinned genuine club PNGs in 43 countries, including teams in the wider editorial scope and current app fixtures. Original 129 image files retained unchanged; explicit aliases corrected where needed.
+- 497 pinned genuine club PNGs in 43 countries, including teams in the wider editorial scope and current app fixtures. Original 129 image files retained unchanged; explicit aliases corrected where needed.
 - Offline assets first, then optional public Livescore image preparation from an existing app fixture with both names, country and kickoff matched. No sports API request or key is added.
 - The app export adds `fixture_badges` from its already matched Livescore event. Existing app badge fields/cache are unchanged; the new artwork fallback refuses the legacy country-ambiguous name-only cache. Until the normal scanner exports this additive evidence, unknown local clubs omit the fallback rather than risk a wrong crest. No Android code, identity or refresh behaviour changes.
 - Four comparison pictures share prepared artwork, as do portrait cover and video slides. The image CDN is fixed, paths are restricted, redirects refused, PNG dimensions/bytes checked, and caches bounded. Artwork failures do not change posting state.
@@ -49,4 +49,4 @@ Only four video declaration pins were refreshed for this authorised repair: `fet
 
 The workflow hash remains `f73083276464185f631416f58e051d5fae3f26685120398c7eda396ba62000a9`.
 
-Final local validation: **1,707 passed, 1 skipped, 8 subtests passed** (`leagues/tests tests tennis/tests`, 90.09 s); **79/79 independent timer tests passed**. All 499 bundled PNG hashes/formats/dimensions and country-qualified aliases validated. No external football API or Facebook publication was used for these checks.
+Final local validation: **1,716 passed, 1 skipped, 8 subtests passed** (`leagues/tests tests tennis/tests`, 91.31 s); **79/79 independent timer tests passed**. All 497 bundled PNG hashes/formats/dimensions and country-qualified aliases validated. No external football API or Facebook publication was used for these checks.
