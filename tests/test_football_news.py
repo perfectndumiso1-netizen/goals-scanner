@@ -80,7 +80,7 @@ def test_collection_is_bounded_and_gives_each_league_a_read_before_extra_clubs(c
     stories,report=s.collect(cfg,NOW,reader)
     assert len(stories)==6 and {x['league'] for x in stories}==set(s.LEAGUES)
     assert len(calls)==len(cfg['sources'])+6
-    assert all(set(x)<= {'source','status'} for x in report)
+    assert all(set(x)<= {'source','status','candidate_url','article_metadata'} for x in report)
 
 
 def test_source_errors_do_not_print_or_persist_exception_details(cfg,capsys):
@@ -261,3 +261,20 @@ def test_source_preview_never_restores_or_reserves_even_with_publishing_env(cfg,
     report=json.loads((tmp_path/'source-preview/report.json').read_text())
     assert report['page_mutations']==0 and report['mode']=='unpublished_source_preview'
     assert not list(tmp_path.rglob('state.json'))
+
+
+def test_semantic_article_requires_explicit_type_canonical_original_date_and_body():
+    html=('<link rel="canonical" href="'+URL+'"><meta property="og:type" content="article">'
+          '<meta property="og:title" content="Example United confirm new manager appointment">'
+          '<meta property="article:published_time" content="'+(NOW-timedelta(hours=1)).isoformat()+'">'
+          '<main>'+('Example United confirm new manager appointment in the official announcement. '*5)+'</main>')
+    assert s.verify(html,URL,SOURCE,NOW)
+    assert s.verify(html.replace('article:published_time','article:modified_time'),URL,SOURCE,NOW) is None
+    assert s.verify(html.replace('content="article"','content="website"'),URL,SOURCE,NOW) is None
+    assert s.verify(html.replace('<main>','<div>').replace('</main>','</div>'),URL,SOURCE,NOW) is None
+
+
+def test_discovery_ignores_navigation_and_equivalent_canonicals_allow_www_and_slash():
+    page=s.Page('<nav><a href="/news/navigation-category">category</a></nav><main><a href="/news/actual-news-story">story</a></main>')
+    assert page.links==['/news/actual-news-story']
+    assert s.verify(article(url=URL.replace('www.','')+'/'),URL,SOURCE,NOW)

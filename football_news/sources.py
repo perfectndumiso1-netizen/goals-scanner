@@ -67,20 +67,23 @@ def fetch(target, source):
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
-        self.links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]
+        self.links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]; self.nav=0; self.canonical=None
         self.feed(text)
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
-        if tag=='article':self.article+=1
-        if tag=='a' and a.get('href'):self.links.append(a['href'])
+        if tag in ('article','main'):self.article+=1
+        if tag=='nav':self.nav+=1
+        if tag=='link' and a.get('rel','').lower()=='canonical':self.canonical=a.get('href')
+        if tag=='a' and not self.nav and a.get('href'):self.links.append(a['href'])
         if tag=='meta':self.meta[a.get('property') or a.get('name')]=a.get('content','')
         if tag=='script' and a.get('type','').lower()=='application/ld+json':
             self.script=True;self.parts=[]
     def handle_data(self, data):
         if self.script:self.parts.append(data)
-        elif self.article:self.body.append(data)
+        elif self.article and not self.nav:self.body.append(data)
     def handle_endtag(self, tag):
-        if tag=='article':self.article=max(0,self.article-1)
+        if tag in ('article','main'):self.article=max(0,self.article-1)
+        if tag=='nav':self.nav=max(0,self.nav-1)
         if tag=='script' and self.script:
             try:self.structured.append(json.loads(''.join(self.parts)))
             except (ValueError,TypeError):pass
@@ -97,16 +100,49 @@ def nodes(value, depth=0):
             if key in value:yield from nodes(value[key],depth+1)
 
 
+
+def equivalent(a,b,source):
+    a=url(a,source);b=url(b,source)
+    if not a or not b:return False
+    a=urlsplit(a);b=urlsplit(b)
+    return (a.hostname.removeprefix('www.'),a.path.rstrip('/'))==(b.hostname.removeprefix('www.'),b.path.rstrip('/'))
+
+
+def evidence_nodes(page):
+    yield from nodes(page.structured)
+    # Independently useful semantic article metadata; no search snippets,
+    # descriptions, modified dates, arbitrary divs or guessed time zones.
+    if page.meta.get('og:type')=='article' and page.canonical:
+        yield {'@type':'Article','url':page.canonical,'headline':page.meta.get('og:title'),
+               'datePublished':page.meta.get('article:published_time') or page.meta.get('datePublished'),
+               'articleBody':' '.join(page.body)}
+
+
+def observations(text):
+    page=Page(text);result=[]
+    for obj in evidence_nodes(page):
+        kind=obj.get('@type',[])
+        if not any(k in str(kind) for k in ('Article',)):continue
+        canonical=obj.get('url') or obj.get('mainEntityOfPage')
+        if isinstance(canonical,dict):canonical=canonical.get('@id') or canonical.get('url')
+        result.append({'type':clean(kind)[:40],'published_at':clean(obj.get('datePublished'))[:40],
+                       'canonical':clean(canonical)[:220],
+                       'headline':clean(obj.get('headline'))[:150],
+                       'body_chars':len(clean(obj.get('articleBody') or ' '.join(page.body)))})
+        if len(result)==2:break
+    return result
+
+
 def verify(text, target, source, now, max_age=12):
     if source.get('league') not in LEAGUES or not url(target,source):return None
     page=Page(text)
-    for obj in nodes(page.structured):
+    for obj in evidence_nodes(page):
         types=obj.get('@type',[]);types=[types] if isinstance(types,str) else types
         if not isinstance(types,list) or not any(t in ('NewsArticle','SportsArticle','Article') for t in types):continue
         canonical=obj.get('url') or obj.get('mainEntityOfPage')
         if isinstance(canonical,dict):canonical=canonical.get('@id') or canonical.get('url')
-        if not isinstance(canonical,str) or url(canonical,source)!=url(target,source):continue
-        if page.meta.get('og:url') and url(page.meta['og:url'],source)!=url(target,source):continue
+        if not isinstance(canonical,str) or not equivalent(canonical,target,source):continue
+        if page.meta.get('og:url') and not equivalent(page.meta['og:url'],target,source):continue
         try:
             stamp=datetime.fromisoformat(obj['datePublished'].replace('Z','+00:00'))
             if stamp.tzinfo is None or not -timedelta(minutes=2)<=now-stamp<=timedelta(hours=max_age):continue
@@ -123,7 +159,7 @@ def verify(text, target, source, now, max_age=12):
         # Quoted headline fragments must actually appear in the source body.
         quotes=re.findall(r'[“\"]([^”\"]{8,})[”\"]',headline)
         if any(q.casefold() not in body.casefold() for q in quotes):continue
-        return {'url':url(target,source),'source_id':source['id'],'source':source['name'],
+        return {'url':url(canonical,source),'source_id':source['id'],'source':source['name'],
                 'league':source['league'],'headline':headline,'published_at':stamp.isoformat(),
                 'verified_at':now.isoformat(),'topic':topic,'content_sha256':hashlib.sha256(text.encode()).hexdigest()}
     return None
@@ -145,14 +181,18 @@ def collect(config, now, reader=fetch):
             for link in listing.links:
                 target=url(urljoin(source['url'],link),source)
                 if (target and urlsplit(target).path.startswith(source['article_prefix']) and
-                    target.rstrip('/')!=source['url'].rstrip('/') and target not in links):links.append(target)
+                    target.rstrip('/')!=source['url'].rstrip('/') and target not in links):
+                    slug=urlsplit(target).path.rstrip('/').rsplit('/',1)[-1]
+                    if slug.isdecimal() or (len(slug)>=10 and '-' in slug):links.append(target)
             # One article per source, no per-site scraping/backfill or fallback
             # after access failures. Scope deliberately bounded across all sites.
             if links and reads<config['max_article_reads']:
                 reads+=1
-                story=verify(reader(links[0],source),links[0],source,now,config['max_age_hours'])
+                html=reader(links[0],source)
+                story=verify(html,links[0],source,now,config['max_age_hours'])
                 if story:stories.append(story)
-                diagnostics.append({'source':source['id'],'status':'verified' if story else 'no_verified_article'})
+                diagnostics.append({'source':source['id'],'status':'verified' if story else 'no_verified_article',
+                                    'candidate_url':links[0],'article_metadata':observations(html)})
             else:diagnostics.append({'source':source['id'],'status':'no_article_admitted'})
         except Exception:
             diagnostics.append({'source':source['id'],'status':'source_unavailable'})
