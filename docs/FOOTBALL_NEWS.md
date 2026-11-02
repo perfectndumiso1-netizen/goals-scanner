@@ -6,7 +6,7 @@
 
 **Live news is disabled in `config/football-news.json`.** This implementation has offline synthetic tests, not verified production stories. The configured official website endpoints need runtime validation; access/HTML/date/structured-data failures mean no story, not an invented substitute. No Facebook post is claimed from a successful build, source request or preview. No football-site requests or Page mutations are needed to run the tests.
 
-On merge to main the new workflow prepares an unpublished preview. Its separate evening opportunities are 18:30 and 20:30 SAST, with a 45-minute admission window, at most two news posts per SAST day and at least two hours between news attempts. These are conservative initial **news-only** times, not changes to existing posting times. A missing story produces a report, not filler. New workflow push runs always preview; production runs are main-only.
+Pull requests run a read-only `source-preview` job with no Page credentials, no state restoration/reservations and no live-state artifacts; its report and first eligible card are unpublished. On merge to main the new workflow prepares an unpublished preview. Its separate evening opportunities are 18:30 and 20:30 SAST, with a 45-minute admission window, at most two news posts per SAST day and at least two hours between news attempts. These are conservative initial **news-only** times, not changes to existing posting times. A missing story produces a report, not filler. New workflow push runs always preview; production runs are main-only.
 
 ## Evidence and bounded collection
 
@@ -47,6 +47,7 @@ This is conservative at-most-once behavior, not a promise of exactly-once delive
 ## Run and inspect
 
 ```sh
+python -m football_news.cli source-preview  # no durable state or Page operations
 python -m football_news.cli prepare
 python -m pytest tests/test_football_news.py -q
 ```

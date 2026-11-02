@@ -246,3 +246,18 @@ def test_cli_report_never_calls_uncertain_send_zero_mutations(cfg,tmp_path,monke
     assert report['status']=='unconfirmed_no_retry' and report['page_mutations']=='unknown'
     assert json.loads((tmp_path/'checkpoint/state.json').read_text())['posts'][0]['status']=='unknown'
     assert 'placeholder-private-response' not in capsys.readouterr().out
+
+
+def test_source_preview_never_restores_or_reserves_even_with_publishing_env(cfg,tmp_path,monkeypatch):
+    from football_news import cli
+    cfg['live_enabled']=True;cfg['allow_initial_preview_ledger']=False
+    monkeypatch.setattr(e,'config',lambda:cfg)
+    monkeypatch.setenv('NEWS_REQUEST_PUBLISH','true')
+    monkeypatch.setenv('FOOTBALL_NEWS_PUBLISH','true')
+    monkeypatch.setattr(e.storage,'restore',lambda *a:pytest.fail('No durable state access'))
+    monkeypatch.setattr(e,'send',lambda *a:pytest.fail('No publisher'))
+    monkeypatch.setattr(cli,'collect',lambda *a:([story()],[{'source':'arsenal','status':'verified'}]))
+    assert cli.main(['source-preview','--work',str(tmp_path)])==0
+    report=json.loads((tmp_path/'source-preview/report.json').read_text())
+    assert report['page_mutations']==0 and report['mode']=='unpublished_source_preview'
+    assert not list(tmp_path.rglob('state.json'))

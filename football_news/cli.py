@@ -19,13 +19,29 @@ def output(key,value):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase',choices=['prepare','send'])
+    parser.add_argument('phase',choices=['prepare','send','source-preview'])
     parser.add_argument('--work',default='tmp/football-news')
     parser.add_argument('--checkpoint',action='store_true')
     args=parser.parse_args(argv)
     work=Path(args.work);statepath=work/'checkpoint/state.json';cfg=engine.config()
     now=datetime.now(SAST);repo=os.getenv('GITHUB_REPOSITORY','');branch=os.getenv('GITHUB_REF_NAME','')
     run_key=os.getenv('GITHUB_RUN_ID','')+':'+os.getenv('GITHUB_RUN_ATTEMPT','1')
+    if args.phase=='source-preview':
+        # Public-source validation only. No restoration, live state artifacts,
+        # Page secrets, reservations or publisher entry points in this path.
+        work=work/'source-preview'
+        stories,diagnostics=collect(cfg,now)
+        preview={'schema':1,'namespace':'news-source-preview-only','posts':[]}
+        post,reason=engine.prepare(stories,preview,None,now,cfg,work,'source-preview',False)
+        report={'mode':'unpublished_source_preview','status':reason,'verified_stories':len(stories),
+                'sources':diagnostics,'page_mutations':0,'stories':stories}
+        storage.write(work/'report.json',report)
+        print('::notice::Football news source preview: '+json.dumps(report,separators=(',',':')))
+        if os.getenv('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as stream:
+                stream.write('## Unpublished news source preview\n'+json.dumps(report,indent=2)+'\n')
+                if post:stream.write('\n'+post['caption']+'\n')
+        return 0
     live=(cfg['live_enabled'] and os.getenv('FOOTBALL_NEWS_PUBLISH')=='true' and
           os.getenv('NEWS_REQUEST_PUBLISH')=='true')
     if live and (branch!='main' or repo!='perfectndumiso1-netizen/goals-scanner' or not re.fullmatch(r'\d+:\d+',run_key)):

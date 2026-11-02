@@ -1,5 +1,10 @@
 name: Football news (preview-first)
 on:
+  pull_request:
+    paths:
+      - 'football_news/**'
+      - 'config/football-news*.json'
+      - '.github/workflows/football-news.yml'
   push:
     branches: [main]
     paths:
@@ -23,6 +28,38 @@ concurrency:
   group: facebook-feed-${{ github.repository }}-${{ github.ref_name }}
   cancel-in-progress: false
 jobs:
+  source-preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install existing locked graphics dependency
+        run: |
+          pip install --require-hashes --only-binary=:all: -r requirements-feed.txt
+      - name: Validate official sources without Page credentials or durable state
+        env:
+          NEWS_REQUEST_PUBLISH: 'false'
+          FOOTBALL_NEWS_PUBLISH: 'false'
+        run: python -m football_news.cli source-preview
+      - name: Preserve unpublished source evidence and first eligible card
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: football-news-source-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tmp/football-news/source-preview/report.json
+            tmp/football-news/source-preview/news.jpg
+            tmp/football-news/source-preview/caption.txt
+          retention-days: 7
+          if-no-files-found: ignore
   news:
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
