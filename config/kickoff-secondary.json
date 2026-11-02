@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "provider": "kickoffapi",
+  "role": "secondary",
+  "verification_enabled": false,
+  "public_use_enabled": false,
+  "daily_request_budget": 100,
+  "requests_per_minute": 30,
+  "attribution_required": true,
+  "attribution_text": "Powered by KickoffAPI",
+  "attribution_url": "https://kickoffapi.com/"
+}
