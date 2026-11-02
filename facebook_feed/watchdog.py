@@ -31,6 +31,7 @@ def preparation_allowance(package, max_pages):
 SAFE_SKIPS = {
     'no distinct verified upcoming fixture for this slot',
     'No safely upcoming 1X2 selections on Bet Advisor; no filler',
+    'Nine Bet Advisor selections unavailable (4 wins, 3 Over 2.5, 2 corners); no filler',
     'no distinct completed match with verified incidents',
     'no verified fixtures or new confirmed finals; no filler',
     'Five recent completed league matches unavailable; no card',

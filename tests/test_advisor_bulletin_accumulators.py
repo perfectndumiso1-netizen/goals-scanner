@@ -33,8 +33,10 @@ def pick(i=0,**kw):
 def source(root,now=NOW,picks=None):
     root.mkdir(parents=True,exist_ok=True)
     if picks is None:
-        picks=[{**pick(i),'sel':sel,'kickoff':now.replace(hour=15+i).isoformat()} for i,sel in enumerate(('H','D','A','O15'))]
-    data={'meta':{'generated':now.isoformat()},'safe':{'today':{'bets':picks}},'fixtures':[]}
+        picks=[{**pick(i),'sel':sel,'kickoff':now.replace(hour=15+i).isoformat()}
+               for i,sel in enumerate(('H','A','H','A','O25','O25','O25','CO85','CHO35'))]
+    groups=[{'key':group,'bets':[p for p in picks if predictions.category(p['sel'])==group]} for group,_,_ in predictions.GROUPS]
+    data={'meta':{'generated':now.isoformat()},'safe':{'today':{'bets':picks,'groups':groups}},'fixtures':[]}
     storage.write(root/'latest.json',data);return root
 
 
@@ -51,32 +53,31 @@ def test_production_schedule_separates_results_predictions_and_nine_matches(cfg)
     assert cfg['highlightly']['daily_request_budget']==100 and cfg['editorial']['match_posts_per_day']==9
 
 
-def test_all_visible_advisor_1x2_are_copied_not_shortlist_or_football_provider(cfg,tmp_path,monkeypatch):
-    root=source(tmp_path/'app');calls=[]
+def test_nine_published_advisor_selections_make_one_image_not_shortlist_or_provider(cfg,tmp_path,monkeypatch):
+    root=source(tmp_path/'app')
     monkeypatch.setattr(editorial,'Source',lambda *a:pytest.fail('No Highlightly reads for predictions'))
     cfg['highlightly']['rights_confirmed']=False
     post,reason=cli.build('editorial',root,NOW,cfg,{})
     assert post,reason
-    assert predictions.is_post(post) and len(post['snapshot'])==3
+    assert predictions.is_post(post) and len(post['snapshot'])==9
     assert all(x['source']==predictions.SOURCE for x in post['snapshot'])
-    assert post['caption'].startswith('1X2 PREDICTIONS OF THE DAY')
-    assert all(t in post['caption'] for t in ('1 — Home 0 to win','X — Draw','2 — Away 2 to win','@ 1.20','18+'))
-    assert 'Over 1.5' not in post['caption'] and 'Home 3' not in post['caption']
+    assert [x['category'] for x in post['snapshot']]==['wins']*4+['o25']*3+['corners']*2
+    assert post['graphic']['kind']=='advisor-selections' and post['graphic']['rows']==post['snapshot']
+    assert post['caption'].startswith("Today's bet selections - 31 October 2026")
+    assert all(t in post['caption'] for t in ('Odds shown may change',"Don't put all 9 selections in one slip",'#BetAdvisor','18+'))
     assert all(t not in post['caption'] for t in ('PlayReport','MR 2 ODDS','Highlightly','Source:','checked'))
     assert content.local(post['expires_at'])==NOW+timedelta(minutes=5)
 
 
-def test_visible_sections_dedupes_only_same_selection_never_silently_caps_report(cfg,tmp_path):
-    picks=[{**pick(i),'sel':'H','kickoff':NOW.replace(hour=20).isoformat()} for i in range(6)]
-    root=source(tmp_path/'app',picks=picks)
-    data=content.load(root/'latest.json');data['safe']['today']['groups']=[{'bets':picks}]
-    data['groups']={'value':[{'id':'f1','sel':'A','p':.6,'odds':2.0}], 'strong':[]}
-    data['fixtures']=[dict(id='f1',home='Extra Home',away='Extra Away',country='England',kickoff=NOW.replace(hour=20).isoformat())]
-    data['shortlist']={'primary':[dict(picks[0],home='Not on Advisor')]}
+def test_best_wins_rank_by_published_probability_without_using_shortlist(cfg,tmp_path):
+    root=source(tmp_path/'app');data=content.load(root/'latest.json')
+    extra={**pick(99),'sel':'A','p':.95,'kickoff':NOW.replace(hour=20).isoformat()}
+    data['safe']['today']['groups'][0]['bets'].append(extra)
+    data['shortlist']={'primary':[dict(extra,home='Not on Advisor',p=.99)]}
     storage.write(root/'latest.json',data)
     post,_=predictions.build(root,NOW,cfg,{})
-    assert len(post['snapshot'])==7 and 'Extra Home' in post['caption']
-    assert 'Not on Advisor' not in post['caption']
+    assert len(post['snapshot'])==9 and post['snapshot'][0]['home']=='Home 99'
+    assert not any(p['home']=='Not on Advisor' for p in post['snapshot'])
 
 
 @pytest.mark.parametrize('change',['missing','stale','yesterday','future','invalid_price','missing_price','invalid_probability','bool_price','bad_name'])
@@ -87,18 +88,18 @@ def test_invalid_advisor_data_never_falls_back_to_fixtures_or_partial_picks(cfg,
         if change=='stale':data['meta']['generated']=(NOW-timedelta(hours=13)).isoformat()
         if change=='yesterday':data['meta']['generated']=(NOW-timedelta(hours=8)).isoformat()
         if change=='future':data['meta']['generated']=(NOW+timedelta(minutes=6)).isoformat()
-        if change=='invalid_price':data['safe']['today']['bets'][0]['odds']=float('nan')
-        if change=='missing_price':data['safe']['today']['bets'][0].pop('odds')
-        if change=='invalid_probability':data['safe']['today']['bets'][0]['p']=1.0
-        if change=='bool_price':data['safe']['today']['bets'][0]['odds']=True
-        if change=='bad_name':data['safe']['today']['bets'][0]['home']='bad\nname'
+        if change=='invalid_price':data['safe']['today']['groups'][0]['bets'][0]['odds']=float('nan')
+        if change=='missing_price':data['safe']['today']['groups'][0]['bets'][0].pop('odds')
+        if change=='invalid_probability':data['safe']['today']['groups'][0]['bets'][0]['p']=1.0
+        if change=='bool_price':data['safe']['today']['groups'][0]['bets'][0]['odds']=True
+        if change=='bad_name':data['safe']['today']['groups'][0]['bets'][0]['home']='bad\nname'
         storage.write(root/'latest.json',data)
     assert predictions.build(root,NOW,cfg,{})[0] is None
 
 
 def test_already_started_and_insufficient_lead_picks_are_not_predicted(cfg,tmp_path):
     root=source(tmp_path/'app',picks=[{**pick(),'sel':'H','kickoff':(NOW+timedelta(minutes=10)).isoformat()}])
-    assert predictions.build(root,NOW,cfg,{})==(None,'No safely upcoming 1X2 selections on Bet Advisor; no filler')
+    assert predictions.build(root,NOW,cfg,{})==(None,predictions.INSUFFICIENT)
 
 
 def test_direct_factual_builder_cannot_turn_highlightly_into_betting_content(cfg,monkeypatch):
@@ -293,6 +294,7 @@ def test_prediction_cli_can_publish_from_advisor_when_factual_source_not_approve
     args=['--kind','editorial','--publish','--source',str(root),'--work',str(work),'--config',str(config)]
     assert cli.main(['prepare',*args])==0
     plans=content.load(work/'plans.json');assert len(plans)==1 and predictions.is_post(plans[0])
+    assert Path(plans[0]['image']).is_file() and plans[0]['image_sha256']
     sent=[]
     class Page:
         def send(self,post):sent.append(post);return '123_4'

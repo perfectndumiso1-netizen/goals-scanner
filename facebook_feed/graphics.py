@@ -5,6 +5,9 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def render(spec,path):
+    if spec.get('kind')=='advisor-selections':
+        from .advisor_graphic import render as render_advisor
+        return render_advisor(spec,path)
     if spec.get('kind') in ('recent-results','venue-form'):
         from .recent_results_graphic import render as render_results
         return render_results(spec,path)
