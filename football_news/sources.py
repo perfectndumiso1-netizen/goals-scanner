@@ -67,10 +67,16 @@ def fetch(target, source):
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
-        self.links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]; self.nav=0; self.canonical=None
+        self.links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]; self.nav=0; self.canonical=None; self.excluded=0; self.div_depth=0; self.body_divs=[]
         self.feed(text)
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
+        if tag in ('script','style'):self.excluded+=1
+        if tag=='div':
+            self.div_depth+=1
+            if (a.get('itemprop')=='articleBody' or set(a.get('class','').split()) &
+                {'entry-content','post-content','et_pb_post_content','elementor-widget-theme-post-content','article-body'}):
+                self.body_divs.append(self.div_depth)
         if tag in ('article','main'):self.article+=1
         if tag=='nav':self.nav+=1
         if tag=='link' and a.get('rel','').lower()=='canonical':self.canonical=a.get('href')
@@ -80,8 +86,12 @@ class Page(HTMLParser):
             self.script=True;self.parts=[]
     def handle_data(self, data):
         if self.script:self.parts.append(data)
-        elif self.article and not self.nav:self.body.append(data)
+        elif (self.article or self.body_divs) and not self.nav and not self.excluded:self.body.append(data)
     def handle_endtag(self, tag):
+        if tag in ('script','style'):self.excluded=max(0,self.excluded-1)
+        if tag=='div':
+            self.body_divs=[d for d in self.body_divs if d<self.div_depth]
+            self.div_depth=max(0,self.div_depth-1)
         if tag in ('article','main'):self.article=max(0,self.article-1)
         if tag=='nav':self.nav=max(0,self.nav-1)
         if tag=='script' and self.script:
@@ -105,7 +115,12 @@ def equivalent(a,b,source):
     a=url(a,source);b=url(b,source)
     if not a or not b:return False
     a=urlsplit(a);b=urlsplit(b)
-    return (a.hostname.removeprefix('www.'),a.path.rstrip('/'))==(b.hostname.removeprefix('www.'),b.path.rstrip('/'))
+    def path(value):
+        value=value.path.rstrip('/')
+        # Liverpool's legacy /news links declare /en/news canonicals.
+        if source['id']=='liverpool' and value.startswith('/en/news/'):value=value[3:]
+        return value
+    return (a.hostname.removeprefix('www.'),path(a))==(b.hostname.removeprefix('www.'),path(b))
 
 
 def evidence_nodes(page):
@@ -118,6 +133,11 @@ def evidence_nodes(page):
                'articleBody':' '.join(page.body)}
 
 
+def article_body(obj,page):
+    body=obj.get('articleBody') if isinstance(obj.get('articleBody'),str) else ''
+    return max(clean(body),clean(' '.join(page.body)),key=len)
+
+
 def observations(text):
     page=Page(text);result=[]
     for obj in evidence_nodes(page):
@@ -128,7 +148,7 @@ def observations(text):
         result.append({'type':clean(kind)[:40],'published_at':clean(obj.get('datePublished'))[:40],
                        'canonical':clean(canonical)[:220],
                        'headline':clean(obj.get('headline'))[:150],
-                       'body_chars':len(clean(obj.get('articleBody') or ' '.join(page.body)))})
+                       'body_chars':len(article_body(obj,page))})
         if len(result)==2:break
     return result
 
@@ -141,14 +161,18 @@ def verify(text, target, source, now, max_age=12):
         if not isinstance(types,list) or not any(t in ('NewsArticle','SportsArticle','Article') for t in types):continue
         canonical=obj.get('url') or obj.get('mainEntityOfPage')
         if isinstance(canonical,dict):canonical=canonical.get('@id') or canonical.get('url')
+        if isinstance(canonical,str) and urlsplit(canonical).fragment in ('webpage','article'):
+            canonical=canonical.rsplit('#',1)[0]
         if not isinstance(canonical,str) or not equivalent(canonical,target,source):continue
+        if page.canonical and not equivalent(page.canonical,target,source):continue
         if page.meta.get('og:url') and not equivalent(page.meta['og:url'],target,source):continue
         try:
             stamp=datetime.fromisoformat(obj['datePublished'].replace('Z','+00:00'))
             if stamp.tzinfo is None or not -timedelta(minutes=2)<=now-stamp<=timedelta(hours=max_age):continue
         except (KeyError,AttributeError,TypeError,ValueError):continue
         if not isinstance(obj.get('headline'),str):continue
-        headline=clean(obj.get('headline')); body=clean(obj.get('articleBody') or ' '.join(page.body))
+        headline=clean(obj.get('headline'))
+        body=article_body(obj,page)
         # A metadata description/Google snippet is not enough to verify a story.
         if not 10<=len(headline)<=150 or len(headline.split())>22 or len(body)<max(120,len(headline)+80):continue
         if UNCERTAIN.search(headline) or re.search(r"\b(women|academy|youth|esports|under[- ]?\d+|u[- ]?(?:18|19|21|23))\b",headline,re.I):continue
@@ -183,7 +207,7 @@ def collect(config, now, reader=fetch):
                 if (target and urlsplit(target).path.startswith(source['article_prefix']) and
                     target.rstrip('/')!=source['url'].rstrip('/') and target not in links):
                     slug=urlsplit(target).path.rstrip('/').rsplit('/',1)[-1]
-                    if slug.isdecimal() or (len(slug)>=10 and '-' in slug):links.append(target)
+                    if (slug.isdecimal() and len(slug)>=4) or (len(slug)>=10 and '-' in slug):links.append(target)
             # One article per source, no per-site scraping/backfill or fallback
             # after access failures. Scope deliberately bounded across all sites.
             if links and reads<config['max_article_reads']:
@@ -196,5 +220,5 @@ def collect(config, now, reader=fetch):
             else:diagnostics.append({'source':source['id'],'status':'no_article_admitted'})
         except Exception:
             diagnostics.append({'source':source['id'],'status':'source_unavailable'})
-    stories.sort(key=lambda s:(s['published_at'],s['league']=='psl'),reverse=True)
+    stories.sort(key=lambda s:(datetime.fromisoformat(s['published_at']).timestamp(),s['league']=='psl'),reverse=True)
     return stories,diagnostics

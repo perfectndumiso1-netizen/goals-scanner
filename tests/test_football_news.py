@@ -278,3 +278,30 @@ def test_discovery_ignores_navigation_and_equivalent_canonicals_allow_www_and_sl
     page=s.Page('<nav><a href="/news/navigation-category">category</a></nav><main><a href="/news/actual-news-story">story</a></main>')
     assert page.links==['/news/actual-news-story']
     assert s.verify(article(url=URL.replace('www.','')+'/'),URL,SOURCE,NOW)
+
+
+def test_hydration_scripts_or_styles_are_not_article_body_evidence():
+    filler='Example United confirm new manager appointment. '*10
+    for tag in ('script','style'):
+        html=article(articleBody='')+'<main><'+tag+'>'+filler+'</'+tag+'></main>'
+        assert s.verify(html,URL,SOURCE,NOW) is None
+
+
+def test_jsonld_internal_webpage_node_is_not_a_different_article():
+    assert s.verify(article(url=None,mainEntityOfPage={'@id':URL+'#webpage'}),URL,SOURCE,NOW)
+    assert s.verify(article(url=None,mainEntityOfPage={'@id':URL+'-different#webpage'}),URL,SOURCE,NOW) is None
+
+
+def test_liverpool_english_canonical_alias_does_not_allow_unrelated_articles():
+    source=dict(SOURCE,id='liverpool',name='Liverpool FC',url='https://www.liverpoolfc.com/news')
+    target=URL.replace('www.arsenal.com','www.liverpoolfc.com')
+    canonical=target.replace('/news/','/en/news/')
+    assert s.verify(article(url=canonical),target,source,NOW)
+    assert s.verify(article(url=canonical+'-other'),target,source,NOW) is None
+
+
+def test_semantic_article_div_captures_body_not_following_footer():
+    body='Example United confirm new manager appointment in their official announcement. '*5
+    html=article(articleBody='')+'<div class="entry-content"><div>'+body+'</div></div><footer>NOT BODY</footer>'
+    assert s.verify(html,URL,SOURCE,NOW)
+    assert 'NOT BODY' not in ' '.join(s.Page(html).body)
