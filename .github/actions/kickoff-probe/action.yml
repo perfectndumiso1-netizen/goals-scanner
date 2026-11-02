@@ -1,0 +1,5 @@
+name: Durable KickoffAPI read-only probe
+description: Acknowledge artifact checkpoints before at most two provider requests
+runs:
+  using: node24
+  main: index.mjs

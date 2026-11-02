@@ -2,7 +2,7 @@
   "version": 1,
   "provider": "kickoffapi",
   "role": "secondary",
-  "verification_enabled": false,
+  "verification_enabled": true,
   "public_use_enabled": false,
   "daily_request_budget": 100,
   "requests_per_minute": 30,

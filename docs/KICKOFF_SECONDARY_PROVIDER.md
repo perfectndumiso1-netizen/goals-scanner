@@ -1,6 +1,6 @@
 # KickoffAPI Free — secondary-provider preparation
 
-## Current status: standby, not live
+## Current status: authenticated verification enabled; public fallback off
 
 This adds **separate KickoffAPI support**, not a second Highlightly/API-Sports key.
 
@@ -8,11 +8,11 @@ This adds **separate KickoffAPI support**, not a second Highlightly/API-Sports k
 - Profile: `config/kickoff-secondary.json`.
 - Own namespace: `kickoff_api`; no key hashes or key-revision quota namespaces.
 - Hard local ceiling: **100 requests per UTC day**, **30 per rolling minute**, and any observed monthly limit.
-- `verification_enabled: false`, `public_use_enabled: false`.
+- `verification_enabled: true`, `public_use_enabled: false`.
 - No existing primary-provider, model, Android, publishing, timer, recap, news or video workflow changes.
 - No API request is made simply by installing this support or running its readiness check.
 
-**No live fallback is wired into the app or posts.** Authentication, actual league/statistics coverage, durable runner checkpoint integration, and free-plan publication permissions remain unverified. Do not describe a successful readiness check as a successful API/data test.
+**No live fallback is wired into the app or posts.** The new bounded test validates authentication and a single native-ID league reference only when its result is `verified`. Actual PSL/statistics coverage and free-plan publication permissions remain unverified. Do not describe a successful readiness check as a successful API/data test.
 
 ## Configure the secret securely
 
@@ -37,7 +37,23 @@ The new **KickoffAPI secondary readiness** workflow is manual-only, main-only, a
 - Bound response bytes and cache entries; metadata carries provider, fetch time and the mandatory credit. Preserve payload source/attribution metadata. Error diagnostics omit raw provider text, exception URLs and credentials.
 - Bounded caching avoids duplicate factual requests; a cache hit is not proof of current live status or an independently validated standing. A future consumer must validate identity, season, rank/status fields, freshness and pagination before using data. Empty data means unavailable, not a zero score or nonexistent competition.
 
-The configured transport is deliberately unusable for public output. Tests may opt into verification with synthetic credentials and mocked HTTP, but no production consumer does so.
+The configured transport remains deliberately unusable for public output. The authenticated verification workflow is its only real consumer; the app and publishing pipelines do not call it.
+
+## Authenticated test and durable host
+
+User authorised enabling and testing the separate provider. `kickoff-secondary-test.yml` makes **at most two physical provider requests per run**: Free account status, then `/leagues?limit=1` only if account/rate-limit verification succeeds. No auto retry, polling schedule, purchase, odds/model request, or publication. A single valid reference row is not proof of PSL, standings or corner-statistics coverage.
+
+The first test runs automatically on the explicitly authorised, same-repository setup PR (`arena/94e9594d-goals-scanner`). Fork PRs and other branches cannot receive the key or run this host. After merge, the workflow is manual on main; merging does not spend another two requests. The host independently validates the event/ref/repository identity; YAML conditions alone are not the credential gate. Historical setup-PR state and main state share **one** provider namespace and mutex, never a per-branch or per-key allowance.
+
+The local Node 24 action uses a locked official `@actions/artifact` client. Python suspends at each checkpoint; the host uploads the isolated quota state and only then acknowledges it over stdin. No physical provider request may begin before a real positive artifact receipt. The post-call checkpoint is acknowledged as well. A final receipt is required before reporting the test successful. Artifact state contains counters/cooldowns, not credentials, account IDs or reference datasets; factual cache contents are stripped before uploading.
+
+Restore requires the **immediately preceding trusted run's final receipt**, or the preceding attempt on rerun. Missing, expired, cancelled or unresolved state blocks calls; it never falls back to an older apparently healthy ledger. Initialization is restricted to the brand-new workflow's first run/first attempt. Do not delete/recreate the workflow or its ledger to recover quota. Retention is 90 days, subject to repository policy; expiry requires operator reconciliation rather than reset. Failed/incomplete reservations retain the client's pending hold. Use the same workflow concurrency group for any future consumer.
+
+Only `contents: read` and `actions: read` are used, as in the existing isolated feed state reader. No GitHub app permission changes, `contents: write`, `actions: write`, Meta keys or primary-provider secrets are requested. Artifact upload uses the normal Actions runtime token, not an additional credential.
+
+The result is emitted as a safe check annotation as well as a job summary, so it can be inspected through the GitHub API even when signed log-download hosts are inaccessible. It distinguishes authentication from factual reference validation and reports the actual physical-call count. A blocked run is not a successful test.
+
+Local npm audit of the locked artifact client reported no high/critical findings, but seven moderate transitive findings (glob/minimatch/archive tooling). Only one fixed trusted `state.json` path is passed to the uploader; no untrusted glob or archive input is accepted by the uploader. Keep the lock reviewed when upgrading.
 
 ## Free-plan permission gate
 
@@ -54,10 +70,9 @@ Official references checked during the investigation:
 
 Published overage details are not fully consistent across these pages. No credit purchase or assumption of extra allowance is made. Before an authenticated probe, check the account's actual plan/usage and billing settings; the first account-status request itself is an API call.
 
-## Next activation steps (not performed here)
+## Remaining public activation gates
 
-1. Secure secret configuration and zero-call readiness confirmation.
-2. Confirm free-plan rights and account usage before spending any request.
-3. Integrate the provider's dedicated durable pre-call checkpoint and recovery mechanism into an explicitly authorised, serialized verification host. Do not reuse/rename/reset primary-provider allowances or posting history.
-4. Enable a tightly bounded read-only account/coverage probe; review actual PSL and other required league data.
-5. Only after approval, add targeted missing-data fallback with provenance and required credit, without changing models or schedules.
+1. Inspect the authenticated test result; only `verified` with two requests confirms this bounded test succeeded.
+2. Confirm free-plan publication/redistribution rights and visible linked credit placement.
+3. Probe specific league identity, season, freshness and required statistics within the existing durable allowance.
+4. Only after approval, add targeted missing-data fallback with provenance and required credit, without changing models or schedules. The current change does not wire the provider into public app data or posts.

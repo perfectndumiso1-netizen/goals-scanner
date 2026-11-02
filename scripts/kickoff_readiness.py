@@ -13,7 +13,7 @@ def main(argv=None):
     cfg = settings(args.config)
     present = bool(os.getenv('KICKOFF_API_KEY', '').strip())
     report = {'provider': 'kickoffapi', 'role': 'secondary',
-              'status': 'configured_standby' if present else 'missing_secret',
+              'status': ('configured_verification_enabled' if cfg['verification_enabled'] else 'configured_standby') if present else 'missing_secret',
               'credential_present': present, 'authenticated_verification_performed': False,
               'verification_enabled': cfg['verification_enabled'], 'public_use_enabled': False,
               'daily_budget': cfg['daily_request_budget'], 'per_minute_budget': cfg['requests_per_minute'],
