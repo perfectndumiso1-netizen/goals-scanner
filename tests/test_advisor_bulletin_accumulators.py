@@ -173,12 +173,10 @@ def result_source(root):
 def test_one_morning_post_has_two_separate_accumulators_original_prices_and_all_losses(cfg,tmp_path):
     root=result_source(tmp_path/'data/app')
     post=content.morning_results(root,NOW,cfg);caption=post['caption']
-    assert 'MORNING VIDEO — SEPARATE ACCUMULATOR: WON' in caption
-    assert 'NOON VIDEO — SEPARATE ACCUMULATOR: LOST' in caption
-    assert 'Original combined odds: 2.49' in caption and 'Void-adjusted combined odds: 2.07' in caption
-    assert 'return 2.07 · profit +1.07 units' in caption
-    assert 'return 0.00 · profit -1.00 units' in caption
-    assert caption.count(' @ 1.20')==10 and '@ 9.00' not in caption
+    assert 'MORNING VIDEO — WON' in caption
+    assert 'NOON VIDEO — LOST' in caption
+    assert 'combined odds' not in caption.lower() and 'profit' not in caption.lower()
+    assert 'return' not in caption.lower() and ' @ ' not in caption
     assert all(f'Home {i} v Away {i}' in caption for i in range(10))
     assert 'PENDING' in caption and 'VOID' in caption and 'OLDER VIDEO' not in caption
     assert len(post['snapshot'])==2 and post['key']==f'video-results:{DAY}'
@@ -189,7 +187,7 @@ def test_legacy_grouping_is_disclosed_never_guessed_or_merged_into_one_accumulat
     root=result_source(tmp_path/'data/app');state=content.load(root/'telegram_state.json');state.pop('briefing_editions')
     storage.write(root/'telegram_state.json',state)
     post=content.morning_results(root,NOW,cfg)
-    assert 'OLDER VIDEO GROUPING UNAVAILABLE' in post['caption']
+    assert 'OTHER VIDEO RESULTS' in post['caption']
     assert 'Original combined odds:' not in post['caption'] and 'SEPARATE ACCUMULATOR:' not in post['caption']
     assert post['snapshot'][0]['edition']=='unassigned_legacy' and len(post['snapshot'][0]['picks'])==10
 

@@ -316,42 +316,38 @@ def morning_results(root, now, config):
     if not editions and not unassigned:return None
     if sum(len(picks) for _,picks in editions)+len(unassigned)>48:return None
     ledger=load(root.parent/'advisor_ledger.json',[])
-    lines=['YESTERDAY’S VIDEO ACCUMULATOR RESULTS',day,'']
+    lines=['YESTERDAY’S VIDEO RESULTS',(now.date()-timedelta(days=1)).strftime('%d %B %Y'),'']
     snapshot=[]
     def legs(picks):
         settled=advisor_tracking.video_results(ledger,picks)
         lookup={(p['home'],p['away'],p['sel'],p['kickoff'],p.get('country')):p for p in settled}
         return [lookup.get((p['home'],p['away'],p['sel'],p['kickoff'],p.get('country')),dict(p,result='pending')) for p in picks]
     def describe(picks):
+        from settlement_results import count
         for p in picks:
             status={'hit':'WON','miss':'LOST','void':'VOID'}.get(p.get('result'),'PENDING')
-            price=''
-            try:price=f" @ {video_accumulators.price(p.get('odds')):.2f}"
-            except ValueError:pass
-            score=''
-            value=str(p.get('score') or '')
-            if re.fullmatch(r"\d+\s*[-–:]\s*\d+",value):score=f' · FT goals {value}'
-            lines.extend([f"{p['home']} v {p['away']}",f"{p.get('label') or p['sel']}{price} · {status}{score}",''])
+            detail=''
+            if str(p['sel']).startswith('C'):
+                hc,ac=count(p.get('hc')),count(p.get('ac'))
+                if status in ('WON','LOST'):
+                    if hc is not None and ac is not None:
+                        detail=f' · Corners {hc}–{ac} ({hc+ac} total)'
+                    elif p['sel'].startswith('CH') and hc is not None:detail=f' · Home corners {hc}'
+                    elif p['sel'].startswith('CA') and ac is not None:detail=f' · Away corners {ac}'
+            else:
+                score=str(p.get('score') or '')
+                if status in ('WON','LOST') and re.fullmatch(r"\d+\s*[-–:]\s*\d+",score):detail=f' · FT {score}'
+            lines.extend([f"{p['home']} v {p['away']}",f"{p.get('label') or p['sel']} · {status}{detail}",''])
     for slot,picks in editions:
         resolved=legs(picks);result=video_accumulators.settle(resolved)
-        lines.append(f"{slot.upper()} VIDEO — SEPARATE ACCUMULATOR: {result['status']}")
-        if result['original_odds'] is not None:lines.append(f"Original combined odds: {result['original_odds']:.2f}")
-        if result['status']=='WON' and any(p.get('result')=='void' for p in resolved) and result['settled_odds'] is not None:
-            lines.append(f"Void-adjusted combined odds: {result['settled_odds']:.2f}")
-        if result['return_units'] is not None:
-            lines.append(f"Per 1-unit stake: return {result['return_units']:.2f} · profit {result['profit_units']:+.2f} units")
-        else:lines.append('Return not final / original prices unavailable; no invented payout.')
+        lines.append(f"{slot.upper()} VIDEO — {result['status']}")
         describe(resolved);snapshot.append({'edition':slot,'picks':resolved})
     if unassigned:
-        # Prior versions merged editions. Never call that daily pool ONE acca or
-        # split it into guessed blocks of five/six, even if the result looks good.
-        lines+=['OLDER VIDEO GROUPING UNAVAILABLE',
-                'These original recorded legs lack per-video boundaries. No accumulator result or combined odds is calculated for this pooled list.','']
+        # No guessed edition boundaries or combined accumulator for legacy legs.
+        lines+=['OTHER VIDEO RESULTS','']
         resolved=legs(unassigned);describe(resolved)
         snapshot.append({'edition':'unassigned_legacy','picks':resolved})
-    lines+=['Each labelled video is settled independently. Void legs count at 1.00.',
-            'Pending legs are not wins. No daily mega-accumulator or winning-only selection.',
-            '18+ · Past results do not guarantee future outcomes.']
+    lines+=['18+ · Gamble responsibly.']
     caption='\n'.join(lines)
     if len(caption)>12000:return None
     return candidate('results',f'video-results:{day}',f'video-results:{day}',caption,

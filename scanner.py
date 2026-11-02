@@ -3542,8 +3542,9 @@ def main() -> None:
         days.upsert(rows, comp, ls_map, top_sels)
         extra = days.fill_scores(results, archive)
         if not extra.empty:
-            results_s = pd.concat([results, extra], ignore_index=True)
-            log.info("History: %d late score(s) from Livescore added for settlement", len(extra))
+            from settlement_results import merge as merge_settlement_results
+            results_s = merge_settlement_results(results, extra)
+            log.info("History: %d final fixture record(s) checked for settlement enrichment", len(extra))
     except Exception as exc:  # noqa: BLE001
         log.warning("Day history failed: %s", exc)
 

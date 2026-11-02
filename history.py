@@ -95,7 +95,7 @@ class Days:
     # ------------------------------------------------------------------ scores
     def fill_scores(self, results: pd.DataFrame, archive=None) -> pd.DataFrame:
         """Fill final scores from results + Livescore (day feed and archive, incl. half-time score and match
-        statistics). Returns extra result rows (Livescore) for the settlers."""
+        statistics). Returns known final score/corner evidence for the settlers."""
         ls_by_eid = {}
         want_days = set()
         today = self.now.date()
@@ -112,7 +112,6 @@ class Days:
                     ls_by_eid[e["eid"]] = e
             except Exception as exc:  # noqa: BLE001
                 log.warning("Livescore day %s failed: %s", d, exc)
-        extra = []
         now_naive = self.now.replace(tzinfo=None)
         for date, day in self.days.items():
             for f in day["fixtures"]:
@@ -132,14 +131,39 @@ class Days:
                     st = e.get("status", "")
                     if livescore.is_finished(st) and st in ("FT", "AET", "AP", "Awarded"):
                         f["score"] = {"hg": int(e["hg"]), "ag": int(e["ag"]), "status": "FT", "src": "livescore"}
-                        extra.append({"country": f["country"], "div": f["div"], "league": f["league"],
-                                      "date": pd.Timestamp(date), "home": f["home"], "away": f["away"],
-                                      "hg": float(e["hg"]), "ag": float(e["ag"])})
                     elif st in ("Postp.", "Canc.", "Aband."):
                         f["score"] = {"hg": None, "ag": None, "status": st, "src": "livescore"}
         if archive is not None:
             self._enrich(archive)
-        return pd.DataFrame(extra) if extra else pd.DataFrame()
+        # Enrichment lives on the day fixture, not on the original result frame.
+        # Return cached final corners too, including fixtures scored on prior runs.
+        return self.settlement_rows()
+
+    def settlement_rows(self) -> pd.DataFrame:
+        """Read only known final fixtures; no fuzzy names, inferred corners or IO."""
+        from settlement_results import count
+        rows = []
+        for date, day in self.days.items():
+            if not (self.now.date()-timedelta(days=60)).isoformat() <= date <= self.now.date().isoformat():
+                continue
+            for fixture in day.get('fixtures', []):
+                score = fixture.get('score') or {}
+                if score.get('status') != 'FT':
+                    continue
+                hg, ag = count(score.get('hg')), count(score.get('ag'))
+                if hg is None or ag is None:
+                    continue
+                try:
+                    kickoff = datetime.strptime(fixture['kickoff'], '%Y-%m-%d %H:%M')
+                    if kickoff.date().isoformat() != date or kickoff >= self.now.replace(tzinfo=None):
+                        continue
+                except (KeyError, TypeError, ValueError):
+                    continue
+                rows.append({'date': pd.Timestamp(date), 'country': fixture.get('country'),
+                             'home': fixture.get('home'), 'away': fixture.get('away'),
+                             'div': fixture.get('div'), 'league': fixture.get('league'),
+                             'hg': hg, 'ag': ag, 'hc': count(score.get('hc')), 'ac': count(score.get('ac'))})
+        return pd.DataFrame(rows)
 
     STAT_KEYS = ("hc", "ac", "hy", "ay", "hr", "ar", "hs", "as", "hst", "ast", "hposs", "aposs", "hf", "af")
     STATS_PROBES = 3          # a finished match is asked for statistics at most this many runs (many leagues never publish any)
