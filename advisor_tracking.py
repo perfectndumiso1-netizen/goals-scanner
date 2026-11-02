@@ -35,7 +35,7 @@ def selections(payload):
 def update(book, picks, results, now):
     import pandas as pd
     import safe
-    df = pd.DataFrame(book, columns=safe.SAFE_BET_COLS)
+    df = pd.DataFrame(book, columns=safe.SAFE_BET_COLS + ['hc', 'ac'])
     existing = set(zip(df.match_date, df.country, df.home, df.away, df.sel))
     new = []
     for p in picks:
@@ -70,6 +70,27 @@ def update(book, picks, results, now):
         frames.append(safe.settle_bets(rows, day_results, now))
     if frames:
         df = pd.concat(frames, ignore_index=True)
+    # Keep actual corner counts with the settled Advisor record for the recap.
+    # Existing goal-score strings, published odds and probabilities stay unchanged.
+    from settlement_results import count, goals
+    result_days = results['date'].dt.strftime('%Y-%m-%d') if results is not None and not results.empty else None
+    for index, row in df.iterrows():
+        if not str(row.get('sel', '')).startswith('C') or row.get('status') not in ('hit', 'miss'):
+            continue
+        if results is None or results.empty:
+            continue
+        matches = results[(result_days == row['match_date']) &
+                          (results['country'] == row['country']) & (results['home'] == row['home']) &
+                          (results['away'] == row['away'])]
+        if len(matches) != 1:
+            continue
+        result = matches.iloc[0]
+        if goals(result) is None:
+            continue
+        hc, ac = count(result.get('hc')), count(result.get('ac'))
+        outcome = safe.settle(row['sel'], result['hg'], result['ag'], hc, ac)
+        if outcome is not None and ('hit' if outcome else 'miss') == row['status']:
+            df.at[index, 'hc'], df.at[index, 'ac'] = hc, ac
     return json.loads(df.to_json(orient='records'))
 
 
@@ -111,5 +132,5 @@ def video_results(book, history):
         if len(candidates)!=1:continue
         r=candidates[0]
         if r.get('status') in ('hit','miss','void'):
-            out.append({**p,'result':r['status'],'score':r.get('score')})
+            out.append({**p,'result':r['status'],'score':r.get('score'),'hc':r.get('hc'),'ac':r.get('ac')})
     return out
