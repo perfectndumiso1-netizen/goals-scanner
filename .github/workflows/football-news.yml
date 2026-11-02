@@ -1,0 +1,119 @@
+name: Football news (preview-first)
+on:
+  pull_request:
+    paths:
+      - 'football_news/**'
+      - 'config/football-news*.json'
+      - '.github/workflows/football-news.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'football_news/**'
+      - 'config/football-news*.json'
+      - '.github/workflows/football-news.yml'
+  schedule:
+    # Separate evening opportunities, SAST UTC+2. Initially previews ONLY.
+    - cron: '30 16,18 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Request live posting only AFTER preview/source review and both live gates are enabled
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+# Shares the existing feed mutex; never writes or resets the existing feed ledger.
+concurrency:
+  group: facebook-feed-${{ github.repository }}-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  source-preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install existing locked graphics dependency
+        run: |
+          pip install --require-hashes --only-binary=:all: -r requirements-feed.txt
+      - name: Validate official sources without Page credentials or durable state
+        env:
+          NEWS_REQUEST_PUBLISH: 'false'
+          FOOTBALL_NEWS_PUBLISH: 'false'
+        run: python -m football_news.cli source-preview
+      - name: Preserve unpublished source evidence and first eligible card
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: football-news-source-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tmp/football-news/source-preview/report.json
+            tmp/football-news/source-preview/news.jpg
+            tmp/football-news/source-preview/caption.txt
+          retention-days: 7
+          if-no-files-found: ignore
+  news:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      NEWS_REQUEST_PUBLISH: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+      FOOTBALL_NEWS_PUBLISH: ${{ vars.FACEBOOK_FEED_PUBLISH || 'false' }}
+    steps:
+      - name: Check out isolated news feature
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install existing locked graphics dependency
+        run: |
+          pip install --require-hashes --only-binary=:all: -r requirements-feed.txt
+      - name: Read official news and prepare unpublished preview or gated reservation
+        id: prepare
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: python -m football_news.cli prepare
+      - name: Durably reserve BEFORE any Page mutation
+        id: reserve
+        if: steps.prepare.outputs.should_publish == 'true'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: mr2odds-news-state-v1-${{ github.run_id }}-${{ github.run_attempt }}-reserved
+          path: tmp/football-news/checkpoint/state.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Send exactly once and verify photo identity and public post
+        if: steps.prepare.outputs.should_publish == 'true' && steps.reserve.outcome == 'success'
+        env:
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+        run: python -m football_news.cli send --checkpoint
+      - name: Preserve news ledger including unknown outcomes
+        if: always() && steps.prepare.outputs.state_ready == 'true'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: mr2odds-news-state-v1-${{ github.run_id }}-${{ github.run_attempt }}-final
+          path: tmp/football-news/checkpoint/state.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Save preview, caption and source-check report (never credentials)
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: football-news-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tmp/football-news/news.jpg
+            tmp/football-news/caption.txt
+            tmp/football-news/report.json
+          retention-days: 7
+          if-no-files-found: ignore
