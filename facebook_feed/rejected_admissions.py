@@ -3,6 +3,7 @@
 Only the named Nov 2 incident is eligible. Unknown/crashed preparation, changed
 snapshots, other days/counters or missing GitHub evidence are never refundable.
 """
+from datetime import timedelta
 import hashlib
 import json
 import os
@@ -12,7 +13,7 @@ import zipfile
 
 from facebook_post import _NoRedirect
 from scripts.inspect_facebook_recovery import github_download
-from . import storage
+from . import content, storage
 
 REPO='perfectndumiso1-netizen/goals-scanner'
 DAY='2026-11-02'
@@ -113,6 +114,22 @@ def verify(state,now,token,repository_id,directory,reader=read_json,loader=snaps
 def reconcile(state,now,token,repository_id,directory,*,apply=False,reader=read_json,loader=snapshot):
     proof=verify(state,now,token,repository_id,directory,reader,loader)
     if proof is None:return 'not_applicable'
+    # An old engine may have skipped the CURRENT slot at zero attempts solely
+    # because these proven-unused debits filled the ledger. Reassess only that
+    # still-open, never-attempted slot; never reopen an expired/attempted post.
+    reopen = None
+    for clock, name in state['editorial_delivery'].get('schedule', []):
+        start = now.replace(hour=int(clock[:2]), minute=int(clock[3:]), second=0, microsecond=0)
+        key = f'editorial:{start.date()}:{name}'
+        row = state['editorial_delivery']['slots'].get(key, {})
+        if (name.startswith('match') and timedelta(0) <= now-start < timedelta(hours=1) and
+            row.get('status') == 'skipped' and row.get('diagnosis') == 'shared_quota_exhausted' and
+            type(row.get('attempts')) is int and row['attempts'] == 0 and
+            row.get('start') and content.local(row['start']) == start and
+            not any(p.get('slot_key') == key for p in state.get('posts', []))):
+            reopen = key
+    if reopen:
+        proof['unattempted_current_slot_reassess'] = reopen
     if apply:
         # Preserve remaining headers, cooldown, posts, attempts, expiry, and ALL
         # unrelated holds. Persist through the existing admission-before-provider
@@ -121,4 +138,6 @@ def reconcile(state,now,token,repository_id,directory,*,apply=False,reader=read_
         journal=state['editorial_delivery']
         journal['slots'][SLOT]['quota_hold']['released']=True
         journal['rejected_admission_reconciliation']=proof
+        if reopen:
+            journal['slots'][reopen].update(status='pending', diagnosis='verified_unused_admission_corrected')
     return 'verified_unused_100_reconciled' if apply else 'verified_unused_100_preview_only'

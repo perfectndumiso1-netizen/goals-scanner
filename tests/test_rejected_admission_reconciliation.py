@@ -112,6 +112,7 @@ def test_correction_is_durable_with_new_admission_before_any_new_provider_work(t
     original['editorial_delivery'].update(version=1,since='2026-11-02T08:00:00+02:00',
                                          schedule=[list(x) for x in schedule(cli.config('config/facebook-feed.json'))])
     original['editorial_delivery']['slots'][r.SLOT]['start']='2026-11-02T08:00:00+02:00'
+    original['editorial_delivery']['slots']['editorial:2026-11-02:match02']={'start':NOW.isoformat(),'attempts':0,'status':'skipped','diagnosis':'shared_quota_exhausted'}
     class Clock(datetime):
         @classmethod
         def now(cls,tz=None):return NOW
@@ -142,3 +143,18 @@ def test_correction_is_durable_with_new_admission_before_any_new_provider_work(t
     final=json.loads((tmp_path/'checkpoint/state.json').read_text())
     assert calls==['provider'] and final['highlightly_api']['requests']==1
     assert final['posts']==[] and final['editorial_delivery']['slots'][r.SLOT]['status']=='needs_attention'
+
+
+@pytest.mark.parametrize('blocked',['none','expired','attempted','publication'])
+def test_only_unattempted_current_false_quota_skip_can_be_reassessed(blocked):
+    states,data=fixture();state=deepcopy(states[r.PROOFS[-1]['artifact']]);key='editorial:2026-11-02:match02'
+    state['editorial_delivery']['schedule']=[['09:00','match02']]
+    current={'start':NOW.isoformat(),'attempts':0,'status':'skipped','diagnosis':'shared_quota_exhausted'}
+    if blocked=='expired':current['start']=(NOW-timedelta(hours=1)).isoformat()
+    if blocked=='attempted':current['attempts']=1
+    if blocked=='publication':state['posts']=[{'slot_key':key,'status':'unknown','run_key':'another-run'}]
+    state['editorial_delivery']['slots'][key]=current
+    assert reconcile(state,states,data)=='verified_unused_100_reconciled'
+    assert current['status']==('pending' if blocked=='none' else 'skipped')
+    assert current['attempts']==(1 if blocked=='attempted' else 0)
+    assert state['editorial_delivery']['slots'][r.SLOT]['status']=='preparing'
