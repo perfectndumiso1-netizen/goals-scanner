@@ -174,6 +174,7 @@
       "country": "England",
       "name": "Newcastle United",
       "aliases": [
+        "Newcastle",
         "Newcastle United"
       ],
       "file": "england-newcastleunited.png",
@@ -216,7 +217,8 @@
       "country": "France",
       "name": "AJ Auxerre",
       "aliases": [
-        "AJ Auxerre"
+        "AJ Auxerre",
+        "Auxerre"
       ],
       "file": "france-ajauxerre.png",
       "sha256": "b7c37c69821f2b2f07d19ae3a6df309b40a1f7d437afff95d4933aa531d82103",
@@ -226,7 +228,8 @@
       "country": "France",
       "name": "AS Monaco",
       "aliases": [
-        "AS Monaco"
+        "AS Monaco",
+        "Monaco"
       ],
       "file": "france-asmonaco.png",
       "sha256": "7a356fda250aaaf2bd481309fc971b8167a54138162669bef10ac422fc0216f8",
@@ -313,6 +316,7 @@
       "country": "France",
       "name": "OGC Nice",
       "aliases": [
+        "Nice",
         "OGC Nice"
       ],
       "file": "france-ogcnice.png",
@@ -368,6 +372,7 @@
       "country": "France",
       "name": "RC Lens",
       "aliases": [
+        "Lens",
         "RC Lens"
       ],
       "file": "france-rclens.png",
@@ -414,6 +419,7 @@
       "aliases": [
         "1.FC Köln",
         "Cologne",
+        "FC Cologne",
         "FC Koln",
         "Koln"
       ],
@@ -482,6 +488,7 @@
       "country": "Germany",
       "name": "Borussia Mönchengladbach",
       "aliases": [
+        "Borussia M'gladbach",
         "Borussia Monchengladbach",
         "Borussia Mönchengladbach",
         "Monchengladbach"
@@ -526,6 +533,7 @@
       "country": "Germany",
       "name": "Hamburger SV",
       "aliases": [
+        "Hamburg",
         "Hamburger SV"
       ],
       "file": "germany-hamburgersv.png",
@@ -546,6 +554,7 @@
       "country": "Germany",
       "name": "SC Freiburg",
       "aliases": [
+        "Freiburg",
         "SC Freiburg"
       ],
       "file": "germany-scfreiburg.png",
@@ -621,7 +630,8 @@
       "country": "Italy",
       "name": "AC Monza",
       "aliases": [
-        "AC Monza"
+        "AC Monza",
+        "Monza"
       ],
       "file": "italy-acmonza.png",
       "sha256": "168fc538e96326be19289bca1c1c1ad26b392d09dc7ad979d1a7eb1c407c5b71",
@@ -697,6 +707,7 @@
       "country": "Italy",
       "name": "Frosinone Calcio",
       "aliases": [
+        "Frosinone",
         "Frosinone Calcio"
       ],
       "file": "italy-frosinonecalcio.png",
@@ -877,7 +888,8 @@
       "name": "Deportivo A Coruña",
       "aliases": [
         "Deportivo A Coruña",
-        "Deportivo La Coruna"
+        "Deportivo La Coruna",
+        "La Coruna"
       ],
       "file": "spain-deportivoacoruna.png",
       "sha256": "8c3fb7dd2f323959e4331b300962995bc4824f8b32c054131835a45ae239983b",
@@ -931,6 +943,7 @@
       "country": "Spain",
       "name": "Levante UD",
       "aliases": [
+        "Levante",
         "Levante UD"
       ],
       "file": "spain-levanteud.png",
@@ -1102,7 +1115,9 @@
       "country": "Germany",
       "name": "1.FC Heidenheim 1846",
       "aliases": [
-        "1.FC Heidenheim 1846"
+        "1.FC Heidenheim 1846",
+        "FC Heidenheim",
+        "Heidenheim"
       ],
       "file": "germany-1fcheidenheim1846.png",
       "sha256": "4190caa791169f727fdc95562f422999652bf21b2153d1271392e3aac480a225",
@@ -1123,7 +1138,8 @@
       "country": "Germany",
       "name": "VfL Wolfsburg",
       "aliases": [
-        "VfL Wolfsburg"
+        "VfL Wolfsburg",
+        "Wolfsburg"
       ],
       "file": "germany-vflwolfsburg.png",
       "sha256": "05709b2c8f9bd8cb893fdba53e58f91c46e9a8ca966b081e8b088de9859f3547",
@@ -1133,7 +1149,8 @@
       "country": "Italy",
       "name": "Hellas Verona",
       "aliases": [
-        "Hellas Verona"
+        "Hellas Verona",
+        "Verona"
       ],
       "file": "italy-hellasverona.png",
       "sha256": "686b66e0cac0662c4ad9a3e06e88c8cc2720ffffcdfd7e80372a2337ecec82d3",
@@ -1143,6 +1160,7 @@
       "country": "Italy",
       "name": "Pisa Sporting Club",
       "aliases": [
+        "Pisa",
         "Pisa Sporting Club"
       ],
       "file": "italy-pisasportingclub.png",
@@ -1153,6 +1171,7 @@
       "country": "Italy",
       "name": "US Cremonese",
       "aliases": [
+        "Cremonese",
         "US Cremonese"
       ],
       "file": "italy-uscremonese.png",
@@ -1174,6 +1193,7 @@
       "country": "Spain",
       "name": "RCD Mallorca",
       "aliases": [
+        "Mallorca",
         "RCD Mallorca"
       ],
       "file": "spain-rcdmallorca.png",
@@ -1184,6 +1204,7 @@
       "country": "Spain",
       "name": "Real Oviedo",
       "aliases": [
+        "Oviedo",
         "Real Oviedo"
       ],
       "file": "spain-realoviedo.png",
@@ -1226,7 +1247,8 @@
       "country": "South Africa",
       "name": "Golden Arrows",
       "aliases": [
-        "Golden Arrows"
+        "Golden Arrows",
+        "Lamontville Golden Arrows"
       ],
       "file": "south-africa-goldenarrows.png",
       "sha256": "7c2ddce50b17dc398a0c11351473709c2c2da80f8f7afa9e6158645c04927b7d",
@@ -1277,7 +1299,8 @@
       "country": "South Africa",
       "name": "Mamelodi Sundowns",
       "aliases": [
-        "Mamelodi Sundowns"
+        "Mamelodi Sundowns",
+        "Mamelodi Sundowns FC"
       ],
       "file": "south-africa-mamelodisundowns.png",
       "sha256": "ff3c31a1743c63006d730b179aa682948b932566b3c337ec037cb466200e6813",
@@ -1387,6 +1410,3738 @@
       "file": "south-africa-tsgalaxy.png",
       "sha256": "3f11c77878427bcc20be9de429220a1adf2b1ea959448a811f079334e5a848b0",
       "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0bde057c19246ad04ee6f99f2ae9f16473cd6741"
+    },
+    {
+      "country": "Albania",
+      "name": "Partizani",
+      "aliases": [
+        "Partizani"
+      ],
+      "file": "albania-partizani.png",
+      "sha256": "6e293971fcb3ebed80e260cafe65c315bcab7e16aac7ca6c7108afd2984d2f0d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/911e929584401829876ca8f6f641a2f063092b41"
+    },
+    {
+      "country": "Algeria",
+      "name": "CR Belouizdad",
+      "aliases": [
+        "CR Belouizdad"
+      ],
+      "file": "algeria-crbelouizdad.png",
+      "sha256": "4b753436614ed14f1a6bed0180819e98a7cc30a1f7afe523b8686ac4d0e29f42",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/19605424151e69b9e26860bf5723294256e93811"
+    },
+    {
+      "country": "Algeria",
+      "name": "JS Saoura",
+      "aliases": [
+        "JS Saoura"
+      ],
+      "file": "algeria-jssaoura.png",
+      "sha256": "f387024611d0133e51df691f9b0fc4c7d19f6b4d00d5c76622c42da273042132",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/200486b420e56b8d66aaac48bed89d9abff692d0"
+    },
+    {
+      "country": "Argentina",
+      "name": "Aldosivi",
+      "aliases": [
+        "Aldosivi"
+      ],
+      "file": "argentina-aldosivi.png",
+      "sha256": "490c6e0fa1c0edac87913f8a2015b471ea14de19009a81be5c94bbd55ef071f1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/2f3dc1cf0d9b198dd3505ea0912919f7c5e8b96a"
+    },
+    {
+      "country": "Argentina",
+      "name": "All Boys",
+      "aliases": [
+        "All Boys"
+      ],
+      "file": "argentina-allboys.png",
+      "sha256": "48b2cade88c8c5fbc6954ab521975b12b6fb9461841bf780e5546f4294e6eaf2",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/13d12db58a496bc5ea4eb7955277bd2ada454e4d"
+    },
+    {
+      "country": "Argentina",
+      "name": "Atletico Tucuman",
+      "aliases": [
+        "Atletico Tucuman"
+      ],
+      "file": "argentina-atleticotucuman.png",
+      "sha256": "d9c0ace8caafe7121427c096dbb76c65ef34c2ecd8171bc47a9e5e8d4d22a0ac",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/1069ea4610b2c7f1c73fa87d729473932672a367"
+    },
+    {
+      "country": "Argentina",
+      "name": "Banfield",
+      "aliases": [
+        "Banfield"
+      ],
+      "file": "argentina-banfield.png",
+      "sha256": "4462c4906b6e3ae6af363c9f924c0d5bbe8518d694f95360bbd099613e8289d0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0762cf8b8b2720413a2d65fbf0d3efdac8efe572"
+    },
+    {
+      "country": "Argentina",
+      "name": "Barracas Central",
+      "aliases": [
+        "Barracas Central"
+      ],
+      "file": "argentina-barracascentral.png",
+      "sha256": "c2f6c8d706e857410592784932c779041ccc75eb40691724225b0b5580a58220",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6d2efa749a1c24aaf3d594adf32aee48608c7b53"
+    },
+    {
+      "country": "Argentina",
+      "name": "Belgrano",
+      "aliases": [
+        "Belgrano"
+      ],
+      "file": "argentina-belgrano.png",
+      "sha256": "0d5b7faf39ce632edcbabcc661c66e2d6312b4728f0184c84647b5e831eeef51",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/592fd8ec45e5a89d152b715ef1414e6645236a78"
+    },
+    {
+      "country": "Argentina",
+      "name": "Boca Juniors",
+      "aliases": [
+        "Boca Juniors"
+      ],
+      "file": "argentina-bocajuniors.png",
+      "sha256": "8005f7c081afefea14c82a1f0eb06ee36b97e156ca16bbadc56ff12cdd6ba04d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/29e1d4ab6b35ffc64bd3e9b66ac8fa4383692a22"
+    },
+    {
+      "country": "Argentina",
+      "name": "CA Huracan",
+      "aliases": [
+        "CA Huracan"
+      ],
+      "file": "argentina-cahuracan.png",
+      "sha256": "ab82c8e066526f6b041900a3c216d37e4b414f67c5f565af5cceb21d31b03a6e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8266f6a0f2c2b17ad3bb20c119215c6cebdfea2e"
+    },
+    {
+      "country": "Argentina",
+      "name": "Chacarita Juniors",
+      "aliases": [
+        "Chacarita Juniors"
+      ],
+      "file": "argentina-chacaritajuniors.png",
+      "sha256": "033eaf80881f08d3ce2ab7830fbd0b9773a8071ef66588da7bef4c8bdd010289",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/623efc150008a64c03958aee30337ad4d4e1dd58"
+    },
+    {
+      "country": "Argentina",
+      "name": "Defensa y Justicia",
+      "aliases": [
+        "Defensa y Justicia"
+      ],
+      "file": "argentina-defensayjusticia.png",
+      "sha256": "05050e0540c78fe6782561dee02dc1ecd9263c486ab1a86741ffb8922b08a36b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/dcf3365957c7051cde9d3098a595de1b6380edf9"
+    },
+    {
+      "country": "Argentina",
+      "name": "Deportivo Riestra",
+      "aliases": [
+        "Deportivo Riestra"
+      ],
+      "file": "argentina-deportivoriestra.png",
+      "sha256": "d8b48f0b52b5e9f9b5d9597f26dea6a88e58945730211543b99660f02ca45315",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/94ab0d798aa77f77715407efa113494c57c2edb7"
+    },
+    {
+      "country": "Argentina",
+      "name": "Estudiantes de Rio Cuarto",
+      "aliases": [
+        "Estudiantes de Rio Cuarto"
+      ],
+      "file": "argentina-estudiantesderiocuarto.png",
+      "sha256": "606151da1e36ac1fd3ca736d4e12c21185fb9ff36ed478cb8ad296b10fbd83ad",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/cc1193011d50a5bb3d3b6ea268c8dca994908213"
+    },
+    {
+      "country": "Argentina",
+      "name": "Estudiantes de la Plata",
+      "aliases": [
+        "Estudiantes de la Plata"
+      ],
+      "file": "argentina-estudiantesdelaplata.png",
+      "sha256": "969db68c2c6b97536b815b5a3ad1d7d7ca5c07ed3c8fdd8aa06652c1504e3443",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9e0660e888be3fb84138f81b9774c05c496b53f5"
+    },
+    {
+      "country": "Argentina",
+      "name": "Gimnasia LP",
+      "aliases": [
+        "Gimnasia LP"
+      ],
+      "file": "argentina-gimnasialp.png",
+      "sha256": "bba41301f3872d9de1f9bc311c3d6a0c3956409da902a8b360faf206602cb516",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/00f22c4d871e0177d2e6b734838a9b06420d5306"
+    },
+    {
+      "country": "Argentina",
+      "name": "Independiente",
+      "aliases": [
+        "Independiente"
+      ],
+      "file": "argentina-independiente.png",
+      "sha256": "24ee8d47aaac651457ae2001d35c51dbe3090c904bbcad0cc674de0ee2f53e04",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a8a722863abf15628aa02a90f25f7a86abc1d425"
+    },
+    {
+      "country": "Argentina",
+      "name": "Independiente Rivadavia",
+      "aliases": [
+        "Independiente Rivadavia"
+      ],
+      "file": "argentina-independienterivadavia.png",
+      "sha256": "d737345f6f33190784dc2f12019fb822e97d81d4681db11c785df3c4b9d48faa",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/48cd06b287e2589c6ec46942d6d2464996c4ab82"
+    },
+    {
+      "country": "Argentina",
+      "name": "Instituto Cordoba",
+      "aliases": [
+        "Instituto Cordoba"
+      ],
+      "file": "argentina-institutocordoba.png",
+      "sha256": "4f7171420b2423dde81a10ffe71fb7b81ef129e6e24b756f0c0a31f938ca5b86",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d5cd0c9c9e92e639b2675705e29210011ea31a4d"
+    },
+    {
+      "country": "Argentina",
+      "name": "Lanus",
+      "aliases": [
+        "Lanus"
+      ],
+      "file": "argentina-lanus.png",
+      "sha256": "a1c8f0b6d4e071842067ed253e6db4209335f852067c8e96469451df0025ec69",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7903125754385344f7aafaebcabb5109fdb88a57"
+    },
+    {
+      "country": "Argentina",
+      "name": "Newell's Old Boys",
+      "aliases": [
+        "Newell's Old Boys"
+      ],
+      "file": "argentina-newellsoldboys.png",
+      "sha256": "9cc79215ca0417aa3f7b45acea1fa64da475675e644be39a90ac4818e4cf4ed6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7b1b6595bd058809bff366ee876ef66b9dc75f96"
+    },
+    {
+      "country": "Argentina",
+      "name": "Nueva Chicago",
+      "aliases": [
+        "Nueva Chicago"
+      ],
+      "file": "argentina-nuevachicago.png",
+      "sha256": "84b20cf3de37ffbe561856f836fed1ce5c0e8eb0d7ac0434264719db8d3eed00",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/56974ed175cf8f32e0938a53ffead7bc8a7d2d29"
+    },
+    {
+      "country": "Argentina",
+      "name": "Racing Club",
+      "aliases": [
+        "Racing Club"
+      ],
+      "file": "argentina-racingclub.png",
+      "sha256": "685122bfcfe3d800010e4adf3c9e1ee06563540dc2251e06530f89634a2abd5e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/1ee90c5aabd12d869c7f793a242d4b176247cbad"
+    },
+    {
+      "country": "Argentina",
+      "name": "River Plate",
+      "aliases": [
+        "River Plate"
+      ],
+      "file": "argentina-riverplate.png",
+      "sha256": "2b92780d90b8cbc9832b07d357ac9891ce709a9d502a190ceb074beb8c4ac14e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ef14797d99c3e9974ffc8be076443b05c9ded0cb"
+    },
+    {
+      "country": "Argentina",
+      "name": "Rosario Central",
+      "aliases": [
+        "Rosario Central"
+      ],
+      "file": "argentina-rosariocentral.png",
+      "sha256": "2f69ed041d06fa1f65603419414a08aaae1ba70c91a65a68c143f6cc4a6c8e0e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/94ffb687b2ffa02d520db33fab395234cf1c43de"
+    },
+    {
+      "country": "Argentina",
+      "name": "San Lorenzo de Almagro",
+      "aliases": [
+        "San Lorenzo de Almagro"
+      ],
+      "file": "argentina-sanlorenzodealmagro.png",
+      "sha256": "3364255a56519ba832b1cd0a92540627e8548d43a8025e288daa2731a77166c5",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/59a0ab2109369cc90eefdd110cbaa479233d6697"
+    },
+    {
+      "country": "Argentina",
+      "name": "Sarmiento",
+      "aliases": [
+        "Sarmiento"
+      ],
+      "file": "argentina-sarmiento.png",
+      "sha256": "1489646dcc35f9b99c57f447f50a064bacae2bbb198c8c81c1a0571f7672af44",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/03368fe36f7b5129e3549fdba40e6607030403cf"
+    },
+    {
+      "country": "Argentina",
+      "name": "Talleres",
+      "aliases": [
+        "Talleres"
+      ],
+      "file": "argentina-talleres.png",
+      "sha256": "aad0f0d944321a6756404c7aabf8cfc269d4c9f7830e9482f534de78ae70f13c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/895394b2d98cede7a6120de708951d2d78249d65"
+    },
+    {
+      "country": "Argentina",
+      "name": "Tigre",
+      "aliases": [
+        "Tigre"
+      ],
+      "file": "argentina-tigre.png",
+      "sha256": "3df89ad86cea3319f393dec9aaf10d12f921049141dd3bd8f3d3f72b13d08d5f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0159ef74c87fdc3b3d1059a1b1bab7a60cd42565"
+    },
+    {
+      "country": "Argentina",
+      "name": "Union",
+      "aliases": [
+        "Union"
+      ],
+      "file": "argentina-union.png",
+      "sha256": "54e8ece97bd477bf35cac5b8aa5d85fa75eaffd99d3d0d0aa7939b18bae99bc7",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/41cf25f369bee0ad27edf481104d3f37f6dc41ce"
+    },
+    {
+      "country": "Argentina",
+      "name": "Velez Sarsfield",
+      "aliases": [
+        "Velez Sarsfield"
+      ],
+      "file": "argentina-velezsarsfield.png",
+      "sha256": "2897e7049d70a074e1848385de869096889a0a809e90a7fcf0972d0d0848e371",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/34e832b46cca3045fea68ba562ce9a274b9803f8"
+    },
+    {
+      "country": "Austria",
+      "name": "Austria Wien",
+      "aliases": [
+        "Austria Wien"
+      ],
+      "file": "austria-austriawien.png",
+      "sha256": "e4c100e00703f103e581e554abed1d1df04eddbe3c40edb7b7edaecf4492ba94",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/14c2ebeedc664bcceff275467ea2349428a72bc7"
+    },
+    {
+      "country": "Austria",
+      "name": "Grazer AK",
+      "aliases": [
+        "Grazer AK"
+      ],
+      "file": "austria-grazerak.png",
+      "sha256": "2c81bb1b3f6b3d3878009f7238028c54f71a1fe45e2190713132ef0880627e75",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6a333814682dc1819ba679f29bfd241f9f1f44fd"
+    },
+    {
+      "country": "Austria",
+      "name": "LASK",
+      "aliases": [
+        "LASK"
+      ],
+      "file": "austria-lask.png",
+      "sha256": "cc1427fdd2ef8c8125c086f754e3b1c5e66ec099c57f4ceb2fac2be5e3b23b24",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/33fb4ca8e012174a03189653b87a82df457b59ed"
+    },
+    {
+      "country": "Austria",
+      "name": "Sturm Graz",
+      "aliases": [
+        "Sturm Graz"
+      ],
+      "file": "austria-sturmgraz.png",
+      "sha256": "7efc9bb52d57219727d3cc7423a1ea135a7989b6f7251b1de83a5c50e94b0aac",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c93efafb3e0b2f97945519b2e1740304baaa77b5"
+    },
+    {
+      "country": "Belgium",
+      "name": "Club Brugge",
+      "aliases": [
+        "Club Brugge"
+      ],
+      "file": "belgium-clubbrugge.png",
+      "sha256": "e5779ee47a6862c9996e33c8ce5c411af3448cf2c97c1ccf641dee37aeee3eee",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3c7f2674190ff180d0f8c4bbe1b936b6ded3c323"
+    },
+    {
+      "country": "Belgium",
+      "name": "KV Mechelen",
+      "aliases": [
+        "KV Mechelen"
+      ],
+      "file": "belgium-kvmechelen.png",
+      "sha256": "3472be8f236455460f04038f5e8246c885e4680284bd5b2239087a05182490c1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/29d682cb2f3dad44194a653f64b3b3213e69c9ef"
+    },
+    {
+      "country": "Belgium",
+      "name": "Oud-Heverlee Leuven",
+      "aliases": [
+        "Oud-Heverlee Leuven"
+      ],
+      "file": "belgium-oudheverleeleuven.png",
+      "sha256": "fdec52f3c80463b8806470c78e7deb4e515920af2e08da70f4d116dbe059454d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/feec11b892be73e5d8bd265c6c9a4f10ef09da6c"
+    },
+    {
+      "country": "Belgium",
+      "name": "Raal La Louviere",
+      "aliases": [
+        "Raal La Louviere"
+      ],
+      "file": "belgium-raallalouviere.png",
+      "sha256": "6f6157643826dde34436f6f631691a2b4365ba1abc70830fb31ed3e0a5e138e0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fe6413befdb15b90320c64f73414ad691d9a9014"
+    },
+    {
+      "country": "Belgium",
+      "name": "SK Beveren",
+      "aliases": [
+        "SK Beveren"
+      ],
+      "file": "belgium-skbeveren.png",
+      "sha256": "b35da2f8998afe5b3711ec144c17fe91350670741b822ea95ad2637000c12700",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0bac681d23b66e30445d1e8b95b4c489fa6e486f"
+    },
+    {
+      "country": "Belgium",
+      "name": "Standard Liege",
+      "aliases": [
+        "Standard Liege"
+      ],
+      "file": "belgium-standardliege.png",
+      "sha256": "26d79e3fff8060afc6a9c9cd8c343a30088eabd3550ab6edff7f2fcf6de0bd51",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ecf249cf9dcf6b436ad3ff1b43e5bf087650440d"
+    },
+    {
+      "country": "Belgium",
+      "name": "Zulte Waregem",
+      "aliases": [
+        "Zulte Waregem"
+      ],
+      "file": "belgium-zultewaregem.png",
+      "sha256": "1ff8a7e1c2aa109fc305288c02dfa77091cb4c7fc8c9a5ba03a9e98f68d6fa4c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fbe5df21f86bdd9873c3986487ab46c91736cc64"
+    },
+    {
+      "country": "Bolivia",
+      "name": "Blooming",
+      "aliases": [
+        "Blooming"
+      ],
+      "file": "bolivia-blooming.png",
+      "sha256": "737d66647a719cb7912160e1ff49d14b052ba8a2d506f64d1d10fe4678fde448",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4f43d33dc1aadd374c46ef8ce47f321a4cb7a8e0"
+    },
+    {
+      "country": "Bolivia",
+      "name": "Real Tomayapo",
+      "aliases": [
+        "Real Tomayapo"
+      ],
+      "file": "bolivia-realtomayapo.png",
+      "sha256": "3f5b80302f220726f122d93001e699b879c031d8d9859d02902e2606f246ad17",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c29ea5f8ca9c9dc07c1f29a82ef6f85bc2e1a257"
+    },
+    {
+      "country": "Brazil",
+      "name": "Athletico Paranaense",
+      "aliases": [
+        "Athletico Paranaense"
+      ],
+      "file": "brazil-athleticoparanaense.png",
+      "sha256": "e0de2117eea97983a0fe7be36a666a881a1125dc78c64433c971e6d5c3ee246f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/172a033a11451c6a455e3f914446aa11247a5c11"
+    },
+    {
+      "country": "Brazil",
+      "name": "Bahia",
+      "aliases": [
+        "Bahia"
+      ],
+      "file": "brazil-bahia.png",
+      "sha256": "e99350c70b901a873acf6527eee9e91400d9fd824f25dcb4ecbeaf4f9f0933ce",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/040db49d9849a2c0ed58f32bbf64699f87a29a56"
+    },
+    {
+      "country": "Brazil",
+      "name": "Botafogo FR",
+      "aliases": [
+        "Botafogo FR"
+      ],
+      "file": "brazil-botafogofr.png",
+      "sha256": "1a3780c87df4b69db46577031d02ee73a9ac74dcf3b244a2c152278b963866eb",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b0051e8d3eb861b7da911d67ee9bc85cf1341f88"
+    },
+    {
+      "country": "Brazil",
+      "name": "Ceara",
+      "aliases": [
+        "Ceara"
+      ],
+      "file": "brazil-ceara.png",
+      "sha256": "74b5498b196259baa2b03d9fb701a502052a58106a699eb9aeb74f55d9a52803",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d687b5f76968f46e5d5544be19455b35b719c8fe"
+    },
+    {
+      "country": "Brazil",
+      "name": "Corinthians",
+      "aliases": [
+        "Corinthians"
+      ],
+      "file": "brazil-corinthians.png",
+      "sha256": "f0520a5896a2afb59ac980dadfee2fbea8fabd24ed628cdecd2fd56eabff74ba",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4fb21c621b560083572ed7db1c5d23904bc34365"
+    },
+    {
+      "country": "Brazil",
+      "name": "Coritiba",
+      "aliases": [
+        "Coritiba"
+      ],
+      "file": "brazil-coritiba.png",
+      "sha256": "da7d27e781d9d560fce74d52a62b61d427ea575b2946821ea50cb90cc8895bcc",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e590b986fdc68a343d16a36d1f58a7e93ab76923"
+    },
+    {
+      "country": "Brazil",
+      "name": "Cruzeiro",
+      "aliases": [
+        "Cruzeiro"
+      ],
+      "file": "brazil-cruzeiro.png",
+      "sha256": "4d5e24ad1b2d7de9225048447ca8c81cc9d18afa8c025a0b0c10d94369a02ad6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ed6b10751487f347db34fa099cb5a69655ba9bca"
+    },
+    {
+      "country": "Brazil",
+      "name": "Flamengo",
+      "aliases": [
+        "Flamengo"
+      ],
+      "file": "brazil-flamengo.png",
+      "sha256": "a491244a30a3509c18cadfb96f14206c34e0492e50a7ea7e90c92c80d469fbef",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/461938778f0386f5d5db234e640aeb176eb117fb"
+    },
+    {
+      "country": "Brazil",
+      "name": "Fluminense",
+      "aliases": [
+        "Fluminense"
+      ],
+      "file": "brazil-fluminense.png",
+      "sha256": "f51856f9d2b4842d5ba6a7b3902e4dcba60b0753c5348d56060e0e9377a4201e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ff525ca6284a983ad6d213fd35ea2e2ab02a826d"
+    },
+    {
+      "country": "Brazil",
+      "name": "Fortaleza",
+      "aliases": [
+        "Fortaleza"
+      ],
+      "file": "brazil-fortaleza.png",
+      "sha256": "21f4fc62128bce7fdf2f50ff5af3fb80baa57caa5b69b4180ee7bbc60fea45a0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c76d7af167659ead1706c16aaee35404ac1d74b2"
+    },
+    {
+      "country": "Brazil",
+      "name": "Goias",
+      "aliases": [
+        "Goias"
+      ],
+      "file": "brazil-goias.png",
+      "sha256": "a7ec5ab9424c531bdd10661ddba406e12ed2ba46fee51265f0dcac15791b3f07",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/96628bd15c18876c1adecea53095986d961f5e8a"
+    },
+    {
+      "country": "Brazil",
+      "name": "Gremio",
+      "aliases": [
+        "Gremio"
+      ],
+      "file": "brazil-gremio.png",
+      "sha256": "9ce76ab673c533ab0b0fe59bd3736b20cf1a8e80d3f45566008e23332a046ff6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d2b0344b708a56d38656b3fed99136ee01ddb346"
+    },
+    {
+      "country": "Brazil",
+      "name": "Internacional",
+      "aliases": [
+        "Internacional"
+      ],
+      "file": "brazil-internacional.png",
+      "sha256": "7fd3c5f720e8b26163d7d3094d4def716dfc2df9af11c617a57b06453e97db58",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d8d9eff6a0dd98b8497eb6174facc8d6ee2708a3"
+    },
+    {
+      "country": "Brazil",
+      "name": "Mirassol",
+      "aliases": [
+        "Mirassol"
+      ],
+      "file": "brazil-mirassol.png",
+      "sha256": "90dbb7c5b98af2cb6b094e55277e669e86b1bbf9d779709b549d97fca59aa739",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4a51af0c519512a96a94699e756da6696ee3dff5"
+    },
+    {
+      "country": "Brazil",
+      "name": "Palmeiras",
+      "aliases": [
+        "Palmeiras"
+      ],
+      "file": "brazil-palmeiras.png",
+      "sha256": "dd42326cd30876b01a5a7727cd4741423f0dd1471f994b456b5ecf35af9363e8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ab1714233f09f095f13c1f784464a458823b6d51"
+    },
+    {
+      "country": "Brazil",
+      "name": "RB Bragantino",
+      "aliases": [
+        "RB Bragantino"
+      ],
+      "file": "brazil-rbbragantino.png",
+      "sha256": "faeb12899eb2c0dccc901d4e089fc5e8f0b6717d8d73eb728e067c4a84728907",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4cb75bfa0d1d7945760b8e7e60711fe1680ecb1c"
+    },
+    {
+      "country": "Brazil",
+      "name": "Santos FC",
+      "aliases": [
+        "Santos FC"
+      ],
+      "file": "brazil-santosfc.png",
+      "sha256": "a6f9df549de4fb4b72999378050e7fb04ac9ef73ab840f3ab2dc9dd40c3a2843",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0a76bbddb03bda8fa0e418d3b27f97aff288823f"
+    },
+    {
+      "country": "Brazil",
+      "name": "Sao Paulo",
+      "aliases": [
+        "Sao Paulo"
+      ],
+      "file": "brazil-saopaulo.png",
+      "sha256": "22a690cd059627d4ebce71f0c626fec9ae550344a45d517fad537d929e01e697",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f010a00499a4571679f9cb48094f2e76cbc76769"
+    },
+    {
+      "country": "Brazil",
+      "name": "Vasco da Gama",
+      "aliases": [
+        "Vasco da Gama"
+      ],
+      "file": "brazil-vascodagama.png",
+      "sha256": "03ccc84ed577126e91e3f5b1238341c7dc62beb07df6e06931ad558dd1730629",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/1f1c32df3ec8df470a82a6a61fdc2f559d9c7d4a"
+    },
+    {
+      "country": "Brazil",
+      "name": "Vitoria",
+      "aliases": [
+        "Vitoria"
+      ],
+      "file": "brazil-vitoria.png",
+      "sha256": "fdfaccaab9f6a56c02baa5225ca6cce4ec9f2702b27316604df941723258b4cb",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b7a70d6cf585ca2fc961304fa9c7b1e93fc2eaad"
+    },
+    {
+      "country": "Bulgaria",
+      "name": "Botev Vratsa",
+      "aliases": [
+        "Botev Vratsa"
+      ],
+      "file": "bulgaria-botevvratsa.png",
+      "sha256": "2f29787e726c529edfa0637a58ae681eceb6825346f11dd8492059892d90b957",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/2d627459ccb18be0fdeb1b2e0b6036c152401c87"
+    },
+    {
+      "country": "Bulgaria",
+      "name": "Montana",
+      "aliases": [
+        "Montana"
+      ],
+      "file": "bulgaria-montana.png",
+      "sha256": "4cb980856c48d874d402121ab55e6701de8f54cfb4a0f7bffe4f77b64ec7c9ac",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/5461ba26ddbb661fb8a206d34ad928d6b6e8dff6"
+    },
+    {
+      "country": "Chile",
+      "name": "Audax Italiano",
+      "aliases": [
+        "Audax Italiano"
+      ],
+      "file": "chile-audaxitaliano.png",
+      "sha256": "6d5f4821ba84dc79fa43426eb12e08477bcf7a96334717af744accc422f58637",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/78043228ba2ef3ca03bc4ac8cdb4d364e5efd1c5"
+    },
+    {
+      "country": "Chile",
+      "name": "Deportes Concepcion",
+      "aliases": [
+        "Deportes Concepcion"
+      ],
+      "file": "chile-deportesconcepcion.png",
+      "sha256": "e5f635de7589980c062c952f040e0360081f744ca2c7d8c59a41311fb7077d9e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9d2cc8bc47841321cefb92a27fe35f8e669e6892"
+    },
+    {
+      "country": "Chile",
+      "name": "Palestino",
+      "aliases": [
+        "Palestino"
+      ],
+      "file": "chile-palestino.png",
+      "sha256": "91beece73fcef0d8c393dcfdb93076da2c4cd4604540530c89af84d8873aad2c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/016051492558145c8fbca2f06299564a8c2807e1"
+    },
+    {
+      "country": "Colombia",
+      "name": "Atletico Nacional",
+      "aliases": [
+        "Atletico Nacional"
+      ],
+      "file": "colombia-atleticonacional.png",
+      "sha256": "0002c953b35a416a33cf2b1c0f8ca127c87df10fbbec9c8cb3011c4c50546031",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c92b10e02dd17a4759a973e84f387b674a8c4b02"
+    },
+    {
+      "country": "Colombia",
+      "name": "Bucaramanga",
+      "aliases": [
+        "Bucaramanga"
+      ],
+      "file": "colombia-bucaramanga.png",
+      "sha256": "f7a2b0d18a44f3331c0703416608f311d46eeca818001aa71d7502300551741d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/868b7fc08907228a4535d6786b5aaa3c04005591"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Banik Ostrava",
+      "aliases": [
+        "Banik Ostrava"
+      ],
+      "file": "czechrepublic-banikostrava.png",
+      "sha256": "42ebaf9f5eee6eff3cfe0fa38a3b2cecbfbc9d0674ac02aaefbb2c74dcba7873",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/2784ce0f8e3a7890d3f63553fbc2a7c6aff583f3"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "FC Zbrojovka Brno",
+      "aliases": [
+        "FC Zbrojovka Brno"
+      ],
+      "file": "czechrepublic-fczbrojovkabrno.png",
+      "sha256": "3a21f9932aa305b03d9cbab529dbb8dca836b74407dfb86496468a0d86b696c5",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/63eb963abf3c8ac20682f26040348b1e3e3db514"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Hradec Kralove",
+      "aliases": [
+        "Hradec Kralove"
+      ],
+      "file": "czechrepublic-hradeckralove.png",
+      "sha256": "ccc3d2e6c227c8d79add3eac392f38ef53d1769174b23720840a11fdcf76dcea",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b923e0137a14652f48d4ce058e5a3e34c0074442"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Jablonec",
+      "aliases": [
+        "Jablonec"
+      ],
+      "file": "czechrepublic-jablonec.png",
+      "sha256": "c4821b93d236a3e28b6ecf4a77c74bfa959b065cc60ef99d8aad9e67bc298fb7",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/75f044a40210ffe6dbd5165a00205932b22dc7d0"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Mlada Boleslav",
+      "aliases": [
+        "Mlada Boleslav"
+      ],
+      "file": "czechrepublic-mladaboleslav.png",
+      "sha256": "917f43ad11a107d4ecd1a8229f910dc3bcbebea369154b3efb8610fd6a6920cf",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/56e34b5dd58ba4cde7d239411f35fa1e74a851d4"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Pardubice",
+      "aliases": [
+        "Pardubice"
+      ],
+      "file": "czechrepublic-pardubice.png",
+      "sha256": "03fd2df07b4476a7aebaea1ae220ebf67c8d9677b46450ac72b9040972a3eead",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/67936c476a781fc056b84c7d03f45a9e9e0ea772"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Slovan Liberec",
+      "aliases": [
+        "Slovan Liberec"
+      ],
+      "file": "czechrepublic-slovanliberec.png",
+      "sha256": "f3e6bacddfe20255fbba24ad5d225f58768802360ef131189b94ab7de6718f2f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/07f1618f37ad923a298c130775af9247de80032f"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Teplice",
+      "aliases": [
+        "Teplice"
+      ],
+      "file": "czechrepublic-teplice.png",
+      "sha256": "b5aee95dd5fd498a99842c14bf98e8f829f14506f4b85d180bfbaf4a8e1903dd",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0615377e01ee1bf517a538126ac1d84852105fd2"
+    },
+    {
+      "country": "Czech Republic",
+      "name": "Viktoria Plzen",
+      "aliases": [
+        "Viktoria Plzen"
+      ],
+      "file": "czechrepublic-viktoriaplzen.png",
+      "sha256": "1e27be8cf20f00440c22297632b61e7446595dc114e675b61a359cb6ccf72289",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f3ab3699b1bc1a12e4080b4bb55c8f9694e3b431"
+    },
+    {
+      "country": "Denmark",
+      "name": "AGF",
+      "aliases": [
+        "AGF"
+      ],
+      "file": "denmark-agf.png",
+      "sha256": "971a1d9e7827e3a19adff4517ed3f455cb221527917e170b8713c92e6f3ae10d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/cd33d955486adb41e9fc5bc635ca2d8557e53f21"
+    },
+    {
+      "country": "Denmark",
+      "name": "FC Copenhagen",
+      "aliases": [
+        "FC Copenhagen"
+      ],
+      "file": "denmark-fccopenhagen.png",
+      "sha256": "63f8265b2ad1637329f48fc5b909ccfa9a9642e74253c5ee7867b7297de5b982",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/13a7a16c634d0f6791139ddb5284745caca46511"
+    },
+    {
+      "country": "Denmark",
+      "name": "FC Midtjylland",
+      "aliases": [
+        "FC Midtjylland"
+      ],
+      "file": "denmark-fcmidtjylland.png",
+      "sha256": "4f47da05191647662022cd879577f366c46319ce134c177d9ec366a1f48f6c08",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9faad8871440530c2c8590c220a6b0c2fc2627f1"
+    },
+    {
+      "country": "Denmark",
+      "name": "Lyngby",
+      "aliases": [
+        "Lyngby"
+      ],
+      "file": "denmark-lyngby.png",
+      "sha256": "e5ec6f008f6acf388cee454cfe4cdb0225b649d65ea4de41c86cd3a25cdb121f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f8861ee940b2db4dbd8ba543882cf62d33808576"
+    },
+    {
+      "country": "Denmark",
+      "name": "OB",
+      "aliases": [
+        "OB"
+      ],
+      "file": "denmark-ob.png",
+      "sha256": "59ac8f9d4e20c3e208e4ff58d3c1b42eea296cca7f4f1f3c2411934b733f249f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/739961342e8491c457707afe24a77cb3e1e1898c"
+    },
+    {
+      "country": "Denmark",
+      "name": "Randers FC",
+      "aliases": [
+        "Randers FC"
+      ],
+      "file": "denmark-randersfc.png",
+      "sha256": "9d5a26c30eedaae4755d559c6c71fb4561c292bab5d4108a03ba02b53eec5838",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b2391298daa4ecfcbee7f74c711cab85c2cf2a75"
+    },
+    {
+      "country": "Georgia",
+      "name": "Torpedo Kutaisi",
+      "aliases": [
+        "Torpedo Kutaisi"
+      ],
+      "file": "georgia-torpedokutaisi.png",
+      "sha256": "e3acaa1d63d125087abf25dc389079b039d8e99b1c25bbc9da11014a95b481fd",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/17ecb0969dcb659e7173eb2a3ede6687c6583719"
+    },
+    {
+      "country": "Greece",
+      "name": "AEK Athens",
+      "aliases": [
+        "AEK Athens"
+      ],
+      "file": "greece-aekathens.png",
+      "sha256": "d9cb97c4957de4b91898576fbed015dd9d3d92cb5106f504934df87022381f85",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d80b46cddcbf31fae2f5163c5119d38c8631c3ff"
+    },
+    {
+      "country": "Greece",
+      "name": "Asteras Tripolis",
+      "aliases": [
+        "Asteras Tripolis"
+      ],
+      "file": "greece-asterastripolis.png",
+      "sha256": "f4c39709cf64e96e72f86b9fd532d9fd8cf67843db3dfd78f764bf7abafb336a",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/41c4c31a7d5975cec1a26897c2a90c6b8f8e75f8"
+    },
+    {
+      "country": "Greece",
+      "name": "Atromitos",
+      "aliases": [
+        "Atromitos"
+      ],
+      "file": "greece-atromitos.png",
+      "sha256": "8936464d7ff8f55737aa1a493cb3fc8d9eac923e11c86dd48d3bf5e2d2992fc3",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/49e2feac144e3c4f237c44ad371f97bee655cc18"
+    },
+    {
+      "country": "Greece",
+      "name": "Kalamata",
+      "aliases": [
+        "Kalamata"
+      ],
+      "file": "greece-kalamata.png",
+      "sha256": "fe37be6320d309fd5f2079ec8e07d39246ce1090d4dc422da56637fe416d4f0b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e74e427cafaf5cb629eff47c1bce39e343f69607"
+    },
+    {
+      "country": "Greece",
+      "name": "Levadiakos",
+      "aliases": [
+        "Levadiakos"
+      ],
+      "file": "greece-levadiakos.png",
+      "sha256": "1cc3e43d9d122ff9d8e8d597037a43998449e1b01a39399496b6b5f0930bc515",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0396013cda911da6132351ec99062cfc54c1e863"
+    },
+    {
+      "country": "Greece",
+      "name": "Olympiacos",
+      "aliases": [
+        "Olympiacos"
+      ],
+      "file": "greece-olympiacos.png",
+      "sha256": "b7954010a97152e6d1f32d2a0b4c8cb47b6488b7584b79f53d427635896ab96b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/231df13a5b4fb335f9983359074be1a314478b5e"
+    },
+    {
+      "country": "Greece",
+      "name": "Panathinaikos",
+      "aliases": [
+        "Panathinaikos"
+      ],
+      "file": "greece-panathinaikos.png",
+      "sha256": "ed5bd8b2a1255701242f839d3b35d1193f214c5dff72a0359c25e3cb2a8166dd",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ca4195ac7b401076d883259f2023095aa553fb5a"
+    },
+    {
+      "country": "Greece",
+      "name": "Panetolikos",
+      "aliases": [
+        "Panetolikos"
+      ],
+      "file": "greece-panetolikos.png",
+      "sha256": "d9045b91668a7a957c4aa7dfb9b59d4f6b5c68e1b6c42f9d4f2176aba48eadec",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/5d52773976570c3f7002d76c9399cf005fa02155"
+    },
+    {
+      "country": "Greece",
+      "name": "Volos NFC",
+      "aliases": [
+        "NFC Volos",
+        "Volos NFC"
+      ],
+      "file": "greece-volosnfc.png",
+      "sha256": "84dd5d8a3763ad86cf30bea9231bb4d03fa98c311e4f06ce93d6bf9f01a3afb5",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c0f2f28abb89f7119acaae5cfeeb92605b29f135"
+    },
+    {
+      "country": "Guatemala",
+      "name": "Deportivo Malacateco",
+      "aliases": [
+        "Deportivo Malacateco"
+      ],
+      "file": "guatemala-deportivomalacateco.png",
+      "sha256": "54e001df658675aa32eac736c43d805fce9a264bb45325a6b84e817e4fdcb758",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9c95a4cb86151edb9918b9b0fe4fa56d53cddf64"
+    },
+    {
+      "country": "Israel",
+      "name": "Hapoel Kfar Saba",
+      "aliases": [
+        "Hapoel Kfar Saba"
+      ],
+      "file": "israel-hapoelkfarsaba.png",
+      "sha256": "58a9fe35aa30cfd717a986d8bc781ae5fbae52d699f2636c2601d608ed28dc83",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3838be41340d01ae342c4e501210da92bd9f37f5"
+    },
+    {
+      "country": "Israel",
+      "name": "Hapoel Raanana",
+      "aliases": [
+        "Hapoel Raanana"
+      ],
+      "file": "israel-hapoelraanana.png",
+      "sha256": "ddbcbe074a06a598394d1b486ccfb51a67b3a661fed62a3eb1c1be21ba40200e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b6ea0b53b13ca39cfaadb4ccfbbbc44c7accbfe4"
+    },
+    {
+      "country": "Israel",
+      "name": "Hapoel Tel Aviv",
+      "aliases": [
+        "Hapoel Tel Aviv"
+      ],
+      "file": "israel-hapoeltelaviv.png",
+      "sha256": "73f6a7137eacef555e68276fbbb821e9848366f1eb9151cd0135df41d4dbef4f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/1ccdaed669906d907d883da4b6b5ca541c3874f8"
+    },
+    {
+      "country": "Israel",
+      "name": "Maccabi Haifa",
+      "aliases": [
+        "Maccabi Haifa"
+      ],
+      "file": "israel-maccabihaifa.png",
+      "sha256": "8a169e40f43f2864a059edbea14288add8acaf1c43616c1176b25cd5be087594",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e0bc6dd50030e425f0accde2cdc7ad9d7971484a"
+    },
+    {
+      "country": "Israel",
+      "name": "Maccabi Tel Aviv",
+      "aliases": [
+        "Maccabi Tel Aviv"
+      ],
+      "file": "israel-maccabitelaviv.png",
+      "sha256": "1666e19a294e2e29a862a74012485b0b5cc9d736abd2cdb80d9e6da158003acb",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e0c4f66d6cc0aac5921bc6f4f69ce2bf20a56bb5"
+    },
+    {
+      "country": "Italy",
+      "name": "Juventus Next Gen",
+      "aliases": [
+        "Juventus Next Gen"
+      ],
+      "file": "italy-juventusnextgen.png",
+      "sha256": "391bd2b3bb7b212e0ebb6bf90b6be54cf43c3bebd1a5ea630527f1f79717c452",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/103c988e8e3093d01a203c1bb114a5e3e9f5eff8"
+    },
+    {
+      "country": "Italy",
+      "name": "Novara",
+      "aliases": [
+        "Novara"
+      ],
+      "file": "italy-novara.png",
+      "sha256": "d4cd601f1d7dc57a3e7827e50b704087a5da830ab8b141b8d9a64b2ae8a19443",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4587a3bf1dfd9a1d9be09b243e075dab6d85f3dc"
+    },
+    {
+      "country": "Japan",
+      "name": "Albirex Niigata",
+      "aliases": [
+        "Albirex Niigata"
+      ],
+      "file": "japan-albirexniigata.png",
+      "sha256": "c82edbd0677bf25e562759c38c349ddc152942edc0b5ff41639fbb1f20f56c3f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8f3587e4a31f4346a84afea746b657b58d171998"
+    },
+    {
+      "country": "Japan",
+      "name": "Avispa Fukuoka",
+      "aliases": [
+        "Avispa Fukuoka"
+      ],
+      "file": "japan-avispafukuoka.png",
+      "sha256": "b6fa3cdad1deb564d8ca4afdddc6aea9cb33e390bb2a88945b100d3dc106e85f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/61616bedd6cbc64d4ed8e31e6c20e2b765a75c08"
+    },
+    {
+      "country": "Japan",
+      "name": "Blaublitz Akita",
+      "aliases": [
+        "Blaublitz Akita"
+      ],
+      "file": "japan-blaublitzakita.png",
+      "sha256": "a63bc8307abc305c778f8d678e23123e29770a5b0a0645b92ce3dba91d942867",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d78cbfe4a78a9624045a2336904366340367387c"
+    },
+    {
+      "country": "Japan",
+      "name": "Cerezo Osaka",
+      "aliases": [
+        "Cerezo Osaka"
+      ],
+      "file": "japan-cerezoosaka.png",
+      "sha256": "2bd25cf028527845c10a46b2565de476bb457c72ba4014f1374a79bd03bd706f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c6591b50aa9e408e06019395a2fb6c1a331bd0e9"
+    },
+    {
+      "country": "Japan",
+      "name": "Ehime FC",
+      "aliases": [
+        "Ehime FC"
+      ],
+      "file": "japan-ehimefc.png",
+      "sha256": "f3a919d47be5656a2cbccaaf9ba364b99e485e9d20f231406e3b114acfecf5c8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0df95bf22c4aac83f67a80cfd7bd8aaf107ee6de"
+    },
+    {
+      "country": "Japan",
+      "name": "FC Gifu",
+      "aliases": [
+        "FC Gifu"
+      ],
+      "file": "japan-fcgifu.png",
+      "sha256": "36288f7a2edea07417e7b79a170de14fb8e8b918de95e6efd2be5d27d7d47773",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fafa37e75d554f9db97d9508c6b8ae12a43bcb2f"
+    },
+    {
+      "country": "Japan",
+      "name": "FC Imabari",
+      "aliases": [
+        "FC Imabari"
+      ],
+      "file": "japan-fcimabari.png",
+      "sha256": "e408fd358ab88b26f610f819f307cd1fbc0558e95f4a0574119a08c6a2bdd3b9",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ce9ce5f75c62ac3a67ba4554fa4bae29dcb63d50"
+    },
+    {
+      "country": "Japan",
+      "name": "FC Ryukyu",
+      "aliases": [
+        "FC Ryukyu"
+      ],
+      "file": "japan-fcryukyu.png",
+      "sha256": "a2f50ad9f48860826a10bfd16b452ed247082d1947e8e3e0e82267081d59f201",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fb6262891d018d3084843d57ac69d884e62498b2"
+    },
+    {
+      "country": "Japan",
+      "name": "FC Tokyo",
+      "aliases": [
+        "FC Tokyo"
+      ],
+      "file": "japan-fctokyo.png",
+      "sha256": "7874177f6cebbcc1b45bf68b8e8be3524cd5edd24e46e18fb6a49cdf613d7b9d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fe570015a9a8f7ab2a9e68536ad8b48650cc3645"
+    },
+    {
+      "country": "Japan",
+      "name": "Fujieda MYFC",
+      "aliases": [
+        "Fujieda MYFC"
+      ],
+      "file": "japan-fujiedamyfc.png",
+      "sha256": "9ea7ddb8c825b3849a61f9e252fd6cc9e2d839fe3925d63cd0dc04e9a73018bc",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3cf2278e21892218d611e359da37fef0332a8bbe"
+    },
+    {
+      "country": "Japan",
+      "name": "Gainare Tottori",
+      "aliases": [
+        "Gainare Tottori"
+      ],
+      "file": "japan-gainaretottori.png",
+      "sha256": "c848aa62081958f147d19b9ece21d7ec11fa9ae4f3db9fd86d7b7460345021ea",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e6f1c454b32e4777ac3ba9695c24d9c351844ddb"
+    },
+    {
+      "country": "Japan",
+      "name": "Gamba Osaka",
+      "aliases": [
+        "Gamba Osaka"
+      ],
+      "file": "japan-gambaosaka.png",
+      "sha256": "8cec336260693dea161b342d0a43bd2b2733c38bb340a0a260c5709ca8dde6a8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/466ccca9c7437fb383d06368bc4db0fe9dc62268"
+    },
+    {
+      "country": "Japan",
+      "name": "Giravanz Kitakyushu",
+      "aliases": [
+        "Giravanz Kitakyushu"
+      ],
+      "file": "japan-giravanzkitakyushu.png",
+      "sha256": "3db50e68f315306222452c8d6d47285bfe0925d09ba0a4463dfebbb6316d0901",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/18119988c9975ba1bed4f8fa0f4b3bf6c716a96a"
+    },
+    {
+      "country": "Japan",
+      "name": "Iwaki FC",
+      "aliases": [
+        "Iwaki FC"
+      ],
+      "file": "japan-iwakifc.png",
+      "sha256": "c46febd6c5d4ce79156be4f456d09ce05f64d89d13f7f007d7f4b535c63d7b2d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/acfa893eda4b08a275b85da9e4a0b632a90d9a51"
+    },
+    {
+      "country": "Japan",
+      "name": "JEF United Chiba",
+      "aliases": [
+        "JEF United Chiba"
+      ],
+      "file": "japan-jefunitedchiba.png",
+      "sha256": "149bd8e9e3f6b8fe62655c5ddae6219e4952326a5a10c58871a1418889038311",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ce1b5793c3961d1af56014d583fca92431a1f9f5"
+    },
+    {
+      "country": "Japan",
+      "name": "Jubilo Iwata",
+      "aliases": [
+        "Jubilo Iwata"
+      ],
+      "file": "japan-jubiloiwata.png",
+      "sha256": "84e8ce6269824353e208808f97296f87b6d27a3935239c2709110d39c33d384b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a31375789908335542af780e7d43ff4622353377"
+    },
+    {
+      "country": "Japan",
+      "name": "Kamatamare Sanuki",
+      "aliases": [
+        "Kamatamare Sanuki"
+      ],
+      "file": "japan-kamatamaresanuki.png",
+      "sha256": "9a1f9553dd215a00232ad2c01bf964d7fd350a0e53e7c5a000c842865a468b32",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c945c2ee1f5062e5b952ad8fef9aee47f92db04f"
+    },
+    {
+      "country": "Japan",
+      "name": "Kashima Antlers",
+      "aliases": [
+        "Kashima Antlers"
+      ],
+      "file": "japan-kashimaantlers.png",
+      "sha256": "3eeb81e1935c94a8c1d48bd909bb340eb9b2ed63f85d527393650ccfc30f895b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ced0e899d5503c47c40b74ae0de44f302509ed90"
+    },
+    {
+      "country": "Japan",
+      "name": "Kashiwa Reysol",
+      "aliases": [
+        "Kashiwa Reysol"
+      ],
+      "file": "japan-kashiwareysol.png",
+      "sha256": "8446533ff2159349f6ddc2389d05a903b36e6768c7fa9a49e6933e2e7b7d8e2d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f810c3655a8a618ef04fc5c86bff9aa5c3991260"
+    },
+    {
+      "country": "Japan",
+      "name": "Kataller Toyama",
+      "aliases": [
+        "Kataller Toyama"
+      ],
+      "file": "japan-katallertoyama.png",
+      "sha256": "2f47d9bfd26f61716deb16064caaddc14092d92f5208c342fdf3f2f4fef80822",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b8bc13b2ba0cb2133d537c9e1c1f4d04b5f04980"
+    },
+    {
+      "country": "Japan",
+      "name": "Kawasaki Frontale",
+      "aliases": [
+        "Kawasaki Frontale"
+      ],
+      "file": "japan-kawasakifrontale.png",
+      "sha256": "a3aaff6205b84b911ee76538ea10380e05fc868741466eee61b023f0c9541eda",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f42e2ae1b905cb3ea61688d13635600974c1b11c"
+    },
+    {
+      "country": "Japan",
+      "name": "Kochi United SC",
+      "aliases": [
+        "Kochi United SC"
+      ],
+      "file": "japan-kochiunitedsc.png",
+      "sha256": "ce968825d49bd8d3257c04c81e7ce80d3f3006afc8dbdf236b10227b682eba17",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ecd9c9f5d5150a45fd7a18c78e67f49480494fc8"
+    },
+    {
+      "country": "Japan",
+      "name": "Machida Zelvia",
+      "aliases": [
+        "Machida Zelvia"
+      ],
+      "file": "japan-machidazelvia.png",
+      "sha256": "0c8e2c49eb008a1d9a94e3a7c2a2e2da5c1d93e7ea9beadaf35ef5d7ae784616",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/174482842c09d8b71498819a70a89dc66f457634"
+    },
+    {
+      "country": "Japan",
+      "name": "Mito Hollyhock",
+      "aliases": [
+        "Mito Hollyhock"
+      ],
+      "file": "japan-mitohollyhock.png",
+      "sha256": "16bb88c1a0aa837eeb66db99be8e1a0708d28cc5fd1fad21a88bf13e74f38194",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f1936c935051e5e086aa863ba4379e5d40583ee2"
+    },
+    {
+      "country": "Japan",
+      "name": "Montedio Yamagata",
+      "aliases": [
+        "Montedio Yamagata"
+      ],
+      "file": "japan-montedioyamagata.png",
+      "sha256": "64720c5e9298612d2e862743b69ba719b72982033e6d54252b8d56ad0b0b7158",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4d95771388de17d9bb4b502b7d3454f6fbbc444e"
+    },
+    {
+      "country": "Japan",
+      "name": "Nara Club",
+      "aliases": [
+        "Nara Club"
+      ],
+      "file": "japan-naraclub.png",
+      "sha256": "4f7643213ca12591f88f7d3204b2b03cce6f8c38ddc30df2b7c305a45e838a63",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b766b40587e1dd94c3f58e8da0a0eefeaf42fb8c"
+    },
+    {
+      "country": "Japan",
+      "name": "Oita Trinita",
+      "aliases": [
+        "Oita Trinita"
+      ],
+      "file": "japan-oitatrinita.png",
+      "sha256": "cb12c22d90cf0f07c053a52924334dea2594846f8144d5979fc7a4b11dc7afd3",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/973a587294ec4b8f6da74a41f8717734475e4817"
+    },
+    {
+      "country": "Japan",
+      "name": "SC Sagamihara",
+      "aliases": [
+        "SC Sagamihara"
+      ],
+      "file": "japan-scsagamihara.png",
+      "sha256": "c79517db362ef8f1c7e514fb2933a898161c5774bb34540482310ce1e19aa087",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6952ef4b82d7eab2999e86d46762747270a64bf7"
+    },
+    {
+      "country": "Japan",
+      "name": "Sagan Tosu",
+      "aliases": [
+        "Sagan Tosu"
+      ],
+      "file": "japan-sagantosu.png",
+      "sha256": "c8ecea0536448aedb869bfda4287148d37a96fe599115077ec43749bf6faedfe",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6f4c7e81bbb240988a46ebfef58ec95ea6b7225f"
+    },
+    {
+      "country": "Japan",
+      "name": "Sanfrecce Hiroshima",
+      "aliases": [
+        "Sanfrecce Hiroshima"
+      ],
+      "file": "japan-sanfreccehiroshima.png",
+      "sha256": "a6da942ae250ca5008df0493d6f348f9774be13309577565c48ccfff59f830c6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e27c49a747164647d2bd23a9a6d5fbb5263f8367"
+    },
+    {
+      "country": "Japan",
+      "name": "Shimizu S-Pulse",
+      "aliases": [
+        "Shimizu S-Pulse"
+      ],
+      "file": "japan-shimizuspulse.png",
+      "sha256": "2d3b2a88903ade60f35c1583edfc3cd2fdf3552b09a105ac377a272053f1014b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c5e3bcf64eafdd662b5f0be66b925d85a2604eaa"
+    },
+    {
+      "country": "Japan",
+      "name": "Shonan Bellmare",
+      "aliases": [
+        "Shonan Bellmare"
+      ],
+      "file": "japan-shonanbellmare.png",
+      "sha256": "8a107f4434507f6faac0f88b889a788bb15b8cf38db18c372b80e991d2c93e9f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fe9d4cc2c8ec5f680a9b23388e386dc64f8cbdc7"
+    },
+    {
+      "country": "Japan",
+      "name": "Tegevajaro Miyazaki",
+      "aliases": [
+        "Tegevajaro Miyazaki"
+      ],
+      "file": "japan-tegevajaromiyazaki.png",
+      "sha256": "861200a3fa9409be1fbad8ecb4e0f700f376b2477f49b2e9169e6cf17875d786",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/48c30eb6b1903181297794e6e0a5514fa3aabf12"
+    },
+    {
+      "country": "Japan",
+      "name": "Tochigi SC",
+      "aliases": [
+        "Tochigi SC"
+      ],
+      "file": "japan-tochigisc.png",
+      "sha256": "477802d329f78bc086673139f54511aef9eb3edc48835bc0efd70182ffcc8352",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/13f14a752c5b455bf274cb030b28ba812f9e18ae"
+    },
+    {
+      "country": "Japan",
+      "name": "Tokushima Vortis",
+      "aliases": [
+        "Tokushima Vortis"
+      ],
+      "file": "japan-tokushimavortis.png",
+      "sha256": "9518a5332b3714aa2e96d15cfdc5a5ac9675dbb49b7b090e55dd823f3959364e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e1deba613d52ba32e9b711862bd462c8e4032023"
+    },
+    {
+      "country": "Japan",
+      "name": "Tokyo Verdy",
+      "aliases": [
+        "Tokyo Verdy"
+      ],
+      "file": "japan-tokyoverdy.png",
+      "sha256": "d6dad3dc57bbf39efde4b3489cd818ea8fa96e7e2a2fcad0e3e5515a4cdb9678",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9a139452277209238af1f4251aa98d41863034d5"
+    },
+    {
+      "country": "Japan",
+      "name": "V-Varen Nagasaki",
+      "aliases": [
+        "V-Varen Nagasaki"
+      ],
+      "file": "japan-vvarennagasaki.png",
+      "sha256": "f7d040c91ca521a4ecb9ca49b0128b35c72118e54c5e556c7b71f3e215a715e6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9de2a95215eabf4ca699c31ecb7b6bbfc16c1762"
+    },
+    {
+      "country": "Japan",
+      "name": "Vanraure Hachinohe",
+      "aliases": [
+        "Vanraure Hachinohe"
+      ],
+      "file": "japan-vanraurehachinohe.png",
+      "sha256": "a2624cd6cf36b920a910c1467420c71f94032ebd1be4b72d988c534017aa02a8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9bcdd7bf274a96671f7d90f9febce1ab5c7db85d"
+    },
+    {
+      "country": "Japan",
+      "name": "Vegalta Sendai",
+      "aliases": [
+        "Vegalta Sendai"
+      ],
+      "file": "japan-vegaltasendai.png",
+      "sha256": "a9d3915f83bc51247e8dbbf8d22027692659e5794aae8df3dfcafb6e024a5062",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d346bea46efc1f6036defd31a0a41db32fb8fef9"
+    },
+    {
+      "country": "Japan",
+      "name": "Ventforet Kofu",
+      "aliases": [
+        "Ventforet Kofu"
+      ],
+      "file": "japan-ventforetkofu.png",
+      "sha256": "f5c65405ef6831472e6a2c954a7247d61a2a574e076b1f918ed9ae7a313dfa13",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/141075467903659f25bc59143a473358fd59defb"
+    },
+    {
+      "country": "Japan",
+      "name": "Vissel Kobe",
+      "aliases": [
+        "Vissel Kobe"
+      ],
+      "file": "japan-visselkobe.png",
+      "sha256": "0f0bc6f006549ef729e131f4cfb5fd848c601c3b4ecd3a827a87be98728ce641",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3d704074ca034b44a98214c3dfe6244e37327346"
+    },
+    {
+      "country": "Japan",
+      "name": "Yokohama F.Marinos",
+      "aliases": [
+        "Yokohama F.Marinos"
+      ],
+      "file": "japan-yokohamafmarinos.png",
+      "sha256": "a2846e60abae894e95ebe53d6ce2c0e7c42d5999dd9d8f900aa02f5d83a309fe",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d4f4b0efa35248cd0d765f86a56cff4dae98297b"
+    },
+    {
+      "country": "Japan",
+      "name": "Yokohama FC",
+      "aliases": [
+        "Yokohama FC"
+      ],
+      "file": "japan-yokohamafc.png",
+      "sha256": "c45a7913e58cc3431bfa1c757fd538037973b29df0c508ca7a989228802bed4e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/30718d855a5abd4fa7fdb0dc5664f8c1b327e85a"
+    },
+    {
+      "country": "Japan",
+      "name": "Zweigen Kanazawa",
+      "aliases": [
+        "Zweigen Kanazawa"
+      ],
+      "file": "japan-zweigenkanazawa.png",
+      "sha256": "dba39cff82aedd052680515cb8d9845032be2257cc1d27f8d1d8cdd2ad83ea34",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/2e912c8b5fdc6148c42dc621b3aba1708fa1e968"
+    },
+    {
+      "country": "Mexico",
+      "name": "Atlas",
+      "aliases": [
+        "Atlas"
+      ],
+      "file": "mexico-atlas.png",
+      "sha256": "cef37ca8a93fc47184436086fbc827e37d44550128089e92cbc7242c951ce95b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d209668b6f32fa6a5fe834a99d032f9e012d0c49"
+    },
+    {
+      "country": "Mexico",
+      "name": "CD Guadalajara",
+      "aliases": [
+        "CD Guadalajara"
+      ],
+      "file": "mexico-cdguadalajara.png",
+      "sha256": "74fcc310de8f7680c9db48a5397aeb67407fc847a1dae683e0c3ea6cab56f1fe",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e1314db4a6891541a529ff4234069d42ddc16ffb"
+    },
+    {
+      "country": "Mexico",
+      "name": "Cruz Azul",
+      "aliases": [
+        "Cruz Azul"
+      ],
+      "file": "mexico-cruzazul.png",
+      "sha256": "d56bd8f546562541465fc9f5d4ff366acfa988072ceead2613f054828653eb33",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/79338c606563fe5c9b8d8e532f78397f42e5f69f"
+    },
+    {
+      "country": "Mexico",
+      "name": "FC Juarez",
+      "aliases": [
+        "FC Juarez"
+      ],
+      "file": "mexico-fcjuarez.png",
+      "sha256": "b4e244ea4d64c2d03073e4748d3fe4b3b29f19914697147c79d9abc72ddd28f0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8fff363eb701d8048966d55ce1fce27a20a73388"
+    },
+    {
+      "country": "Mexico",
+      "name": "Monterrey",
+      "aliases": [
+        "Monterrey"
+      ],
+      "file": "mexico-monterrey.png",
+      "sha256": "d9e7310384a03d9168a1039801f2a0471eb2f81083f8e3e11c3bbe1adafb7d6a",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ba0bd8e88262ce63c9ce7038f7db4bef14fe06f3"
+    },
+    {
+      "country": "Mexico",
+      "name": "Necaxa",
+      "aliases": [
+        "Necaxa"
+      ],
+      "file": "mexico-necaxa.png",
+      "sha256": "4ac21d07a7f2fe8945412eeb99f875326786083704c6c536218554f4b5cb8d57",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ef353a67e70bb4c055a5be72939ebf2bca211cf4"
+    },
+    {
+      "country": "Mexico",
+      "name": "Pachuca",
+      "aliases": [
+        "Pachuca"
+      ],
+      "file": "mexico-pachuca.png",
+      "sha256": "cb284b73804a2d6fd2fd668d7834ded50cd9bd20ce0046e1dd8984315882991b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/33cf5e888fb64c909441a9ff7decd361838179f2"
+    },
+    {
+      "country": "Mexico",
+      "name": "Puebla",
+      "aliases": [
+        "Puebla"
+      ],
+      "file": "mexico-puebla.png",
+      "sha256": "2966e717abc897cd8eed58fd8a7b67ea9236e23f6ce2391e4f95bc292fb886a3",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4a6a040a9646aaa1504b36ac2e2c96185b05cba6"
+    },
+    {
+      "country": "Mexico",
+      "name": "Queretaro FC",
+      "aliases": [
+        "Queretaro FC"
+      ],
+      "file": "mexico-queretarofc.png",
+      "sha256": "7d3f8487ad514fb79ab17a8e14ccdb65cb5edcf764430e7bc4defe02d0060041",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/eb1d9c91a0503afbc10e11def2ba16278dcfe9e5"
+    },
+    {
+      "country": "Mexico",
+      "name": "Toluca",
+      "aliases": [
+        "Toluca"
+      ],
+      "file": "mexico-toluca.png",
+      "sha256": "7b82d538b72a16de47196ac0f06a014570a336b6a42fee9ae92ad7a724644187",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b681bd6c549de294e9b12e81f801c4d8d96e61d9"
+    },
+    {
+      "country": "Netherlands",
+      "name": "ADO Den Haag",
+      "aliases": [
+        "ADO Den Haag"
+      ],
+      "file": "netherlands-adodenhaag.png",
+      "sha256": "19fd398a70ac09712ad0102edf5446c92ae71e00edca754dacc05b3273060693",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b3480a43835fe1206a5de981c105a9d009e426df"
+    },
+    {
+      "country": "Netherlands",
+      "name": "AZ Alkmaar",
+      "aliases": [
+        "AZ Alkmaar"
+      ],
+      "file": "netherlands-azalkmaar.png",
+      "sha256": "19bf86f006f4eaa14d06178e4a97396048aa36b1848b2f37e1290898703dfc08",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c5ca6f592b78701fa261a80d84acea64bed8da26"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Ajax",
+      "aliases": [
+        "Ajax"
+      ],
+      "file": "netherlands-ajax.png",
+      "sha256": "5c5bca730ca67414343217a5e81204db39ba2286d5bbcad71df8f58138480ae6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6108b3c1a17f4dc76b32168d0b1298705a3ff2b0"
+    },
+    {
+      "country": "Netherlands",
+      "name": "FC Dordrecht",
+      "aliases": [
+        "FC Dordrecht"
+      ],
+      "file": "netherlands-fcdordrecht.png",
+      "sha256": "72feafd2d1670a305dd3387be36dd813e6cffe3954eb4086d88d34f3aca259a5",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/cdbf151d012d1b8220da431ea09b2acad5f6c7f8"
+    },
+    {
+      "country": "Netherlands",
+      "name": "FC Groningen",
+      "aliases": [
+        "FC Groningen"
+      ],
+      "file": "netherlands-fcgroningen.png",
+      "sha256": "98ad7a7950e5282508c6639c55733d526f14ff43be5ecf4240595a6139cf804d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/74c44b19224dc4ee2a790d7458461901c9545841"
+    },
+    {
+      "country": "Netherlands",
+      "name": "FC Utrecht",
+      "aliases": [
+        "FC Utrecht"
+      ],
+      "file": "netherlands-fcutrecht.png",
+      "sha256": "e3e95a0d043801939378452274b1e78cc15f23d2f546a4e06acb0a5e461937f3",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/84200ae8d44af3ee1c0a1b4ab608d1b2ff2810af"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Feyenoord",
+      "aliases": [
+        "Feyenoord"
+      ],
+      "file": "netherlands-feyenoord.png",
+      "sha256": "f7c1921cb5634d5bda7df039571173c64f30fa7a8bae9c53c89364b2e3788cf8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d33dce4980272639c7c59e881afd4ee7daf02ebc"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Fortuna Sittard",
+      "aliases": [
+        "Fortuna Sittard"
+      ],
+      "file": "netherlands-fortunasittard.png",
+      "sha256": "dbf89115cd818885b67e6f22ea2c50998fcacc01e0ffcec881f261699ab35934",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/16ea8c2ee36a84ed6f18d1f6ba556d9d96b77c3b"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Go Ahead Eagles",
+      "aliases": [
+        "Go Ahead Eagles"
+      ],
+      "file": "netherlands-goaheadeagles.png",
+      "sha256": "d4e47583f661e7fb1aa87efe62844ccf9d795d1f7ed16d8920df4697658e7436",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7c6f5f6807f041e0b17e848fea0847df390dc4f0"
+    },
+    {
+      "country": "Netherlands",
+      "name": "NAC Breda",
+      "aliases": [
+        "NAC Breda"
+      ],
+      "file": "netherlands-nacbreda.png",
+      "sha256": "552878486572c1bcb23cc7a65abef010f4b03497bd11e0e7931a9a8e79d5b44f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/bb14572f7c5cad8e59ca195dd239cb8f16bcbfa8"
+    },
+    {
+      "country": "Netherlands",
+      "name": "NEC Nijmegen",
+      "aliases": [
+        "NEC Nijmegen"
+      ],
+      "file": "netherlands-necnijmegen.png",
+      "sha256": "8e55f62d38d531466a8c98a7b148adaa0bdd7be4ebd5f79c3179f7d5a88f590b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3beb5001c2763081e9919ffb16a77e4776a1f671"
+    },
+    {
+      "country": "Netherlands",
+      "name": "PEC Zwolle",
+      "aliases": [
+        "PEC Zwolle"
+      ],
+      "file": "netherlands-peczwolle.png",
+      "sha256": "434b5892e2e893ee93b643a34c2f5958d716e2630493e4280297b910e4de4e69",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/642983f12b3fe584c7f92fd00a023db8246e7077"
+    },
+    {
+      "country": "Netherlands",
+      "name": "PSV Eindhoven",
+      "aliases": [
+        "PSV Eindhoven"
+      ],
+      "file": "netherlands-psveindhoven.png",
+      "sha256": "e1699e2b8805f421065d22f549bfad26d61be8a0ad291372eefd3c4081a943fe",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/aa3a42ec6b2348b1535642ed07d6c7f2147fe206"
+    },
+    {
+      "country": "Netherlands",
+      "name": "SC Heerenveen",
+      "aliases": [
+        "SC Heerenveen"
+      ],
+      "file": "netherlands-scheerenveen.png",
+      "sha256": "254d2f78aa268c68e9da4732218cf0de2bf00940ee17e9fd601f000c6ae9af44",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c2bf5eff34ac04fc62791f1fd5667c997d31480d"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Sparta Rotterdam",
+      "aliases": [
+        "Sparta Rotterdam"
+      ],
+      "file": "netherlands-spartarotterdam.png",
+      "sha256": "234951498e1786246e0937266615c6a6cfd73ec6041d8412d71c99387e71c7fa",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/61f579e8640dbfdbc2747ef9425e3e3013e85b75"
+    },
+    {
+      "country": "Netherlands",
+      "name": "TOP Oss",
+      "aliases": [
+        "TOP Oss"
+      ],
+      "file": "netherlands-toposs.png",
+      "sha256": "5eafdf5907b8960ddf7e48091e3f321928901f42cf140e6280d011c8ed3b4a48",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/960d13b9c7849b601f4a3d80bd6819205d0e7bfe"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Telstar",
+      "aliases": [
+        "Telstar"
+      ],
+      "file": "netherlands-telstar.png",
+      "sha256": "6ed9301448a8989ca0b5b49f1b2b82436e9fe219570d6ab411b7c5c06761726f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8ee712fdee0da0ccd641902171514ce0de538bfb"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Vitesse",
+      "aliases": [
+        "Vitesse"
+      ],
+      "file": "netherlands-vitesse.png",
+      "sha256": "bee26d4700b83b32c60b4d119b0e95c936c5b606aa332f2607d97cc16809ca46",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/29de31b99e1f866cf04cadb55561dd29f10e7a19"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Willem II",
+      "aliases": [
+        "Willem II"
+      ],
+      "file": "netherlands-willemii.png",
+      "sha256": "a36c4b1372534e1c8b829de17a9455ab566ec03d30ec2f54b5a6560f9b10a14b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/17e4a4ffe1cc42c3e42f5b075865e86527088364"
+    },
+    {
+      "country": "North Macedonia",
+      "name": "Arsimi",
+      "aliases": [
+        "Arsimi"
+      ],
+      "file": "northmacedonia-arsimi.png",
+      "sha256": "179a32598b030d69809f18b4ffc70c8ad0e3ff07de85c3910bfcc85bd74cdddf",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/864eb8ad44909be4d3ad9d9726a6ab8006c000e1"
+    },
+    {
+      "country": "North Macedonia",
+      "name": "Bashkimi",
+      "aliases": [
+        "Bashkimi"
+      ],
+      "file": "northmacedonia-bashkimi.png",
+      "sha256": "9286ba40bcb55d2f634a78c203c04a751564eb0fb8c47a1a526f32aaad5e0edc",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/1122b6fccacf11e6fbb9c692233b495aa2a268a4"
+    },
+    {
+      "country": "North Macedonia",
+      "name": "FK Skopje",
+      "aliases": [
+        "FK Skopje"
+      ],
+      "file": "northmacedonia-fkskopje.png",
+      "sha256": "58454c77efa75975f442533b9603ae13f5e8d90382c3884a9b9b7d3387dcf9ca",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/06397dee0305197ef3102546c6a239e6acaaf937"
+    },
+    {
+      "country": "Norway",
+      "name": "Aalesund",
+      "aliases": [
+        "Aalesund"
+      ],
+      "file": "norway-aalesund.png",
+      "sha256": "2cffe3b3154ae1d9389781cc9eb75c168258df1bb44a4934ddbf873e1b89f795",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c0d694799d06ed1c38dccf920b06792bb49f4bd9"
+    },
+    {
+      "country": "Norway",
+      "name": "Brann",
+      "aliases": [
+        "Brann"
+      ],
+      "file": "norway-brann.png",
+      "sha256": "1cd3f0557a513d0051b26e6a7e9d54c4c25f638979c7ce9cd1233cd461838355",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4825580f56951fd609446ff45637702020cb8b7b"
+    },
+    {
+      "country": "Norway",
+      "name": "Fredrikstad",
+      "aliases": [
+        "Fredrikstad"
+      ],
+      "file": "norway-fredrikstad.png",
+      "sha256": "921c59e2c6dd516c3b9a33418ca53bf00835282e950572d117af371896c80630",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9fbcd4d109a6b949595dd9a17d8d3e8b20829fd3"
+    },
+    {
+      "country": "Norway",
+      "name": "IK Start",
+      "aliases": [
+        "IK Start"
+      ],
+      "file": "norway-ikstart.png",
+      "sha256": "ecef940845e57083930159c1e4cb3db0f7872f4e38d239d9ee9a40cb1d4023e4",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/cc36815fcec869b4a4fcf83e0095d1445b1d414e"
+    },
+    {
+      "country": "Norway",
+      "name": "Kongsvinger",
+      "aliases": [
+        "Kongsvinger"
+      ],
+      "file": "norway-kongsvinger.png",
+      "sha256": "4ffd3beaba6c7731a10d15e336ce02c92740706ce3c47ab1d1bf9950b4997ac6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/04f0573a773995bfaf1f8d4baafacc4a0c40b40d"
+    },
+    {
+      "country": "Norway",
+      "name": "Molde",
+      "aliases": [
+        "Molde"
+      ],
+      "file": "norway-molde.png",
+      "sha256": "d39a94c0a2817080c31f884c27495cbf04eed2622c92a98671c029d12f9cabb5",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/25c918755e94a64f39719c4e89b051881be58246"
+    },
+    {
+      "country": "Norway",
+      "name": "Rosenborg",
+      "aliases": [
+        "Rosenborg"
+      ],
+      "file": "norway-rosenborg.png",
+      "sha256": "32464da438bd65bc1a6d15831541a25d41174724a94d094b6bbd024c6be00364",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/87bf01d43068353a7ad098d574d85a153b5e7afd"
+    },
+    {
+      "country": "Norway",
+      "name": "Sandefjord",
+      "aliases": [
+        "Sandefjord"
+      ],
+      "file": "norway-sandefjord.png",
+      "sha256": "e98a3844beec97443cf0d0f8d815810761a869f3c0f24636c084bc8d81c9f0be",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e319af7ad2032a02fe13f0048cd7e04aaafec398"
+    },
+    {
+      "country": "Norway",
+      "name": "Sarpsborg 08",
+      "aliases": [
+        "Sarpsborg 08"
+      ],
+      "file": "norway-sarpsborg08.png",
+      "sha256": "071a746923b695c7e5ca1de8ab45df0abbce787c05173beff27631a5857ea838",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f9f8285f3c7929eb8824e7a8c7e5654a200fa657"
+    },
+    {
+      "country": "Peru",
+      "name": "Deportivo Garcilaso",
+      "aliases": [
+        "Deportivo Garcilaso"
+      ],
+      "file": "peru-deportivogarcilaso.png",
+      "sha256": "be1d608d3d56bf186f3939c18adfdd911c600442c6e14bc950c55f3267841622",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3ba5ea0d48b0be38f152883923769265810ce41e"
+    },
+    {
+      "country": "Peru",
+      "name": "FBC Melgar",
+      "aliases": [
+        "FBC Melgar"
+      ],
+      "file": "peru-fbcmelgar.png",
+      "sha256": "dc0e77b2c4445a7fe33181754527876ffb3cbf72ba2a293e2b21819849119548",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/5335c05c41962710a4c3c41c15c7270956e7dae1"
+    },
+    {
+      "country": "Peru",
+      "name": "FC Cajamarca",
+      "aliases": [
+        "FC Cajamarca"
+      ],
+      "file": "peru-fccajamarca.png",
+      "sha256": "e344d1dab74a6803784ca16966b3ac5d2cd0ee74111f71f9fc57611457da01d6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b2bb5be166dfc01b12cd9cea0e6601139c963c48"
+    },
+    {
+      "country": "Peru",
+      "name": "Sport Huancayo",
+      "aliases": [
+        "Sport Huancayo"
+      ],
+      "file": "peru-sporthuancayo.png",
+      "sha256": "aa5dbe18588c64f50f3fe0694d5e3cfd8b2f4db11341532694ef77af5178a744",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4b212e30dd9a45b92c987db3626a26c08f989dcd"
+    },
+    {
+      "country": "Peru",
+      "name": "Sporting Cristal",
+      "aliases": [
+        "Sporting Cristal"
+      ],
+      "file": "peru-sportingcristal.png",
+      "sha256": "7fc62a1ea75bc0b076fcd44c22ebdaff554eea422dc12bd47e9d32bb02d16b38",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/15791a09fef74d507a41ef15d50c5750660f7847"
+    },
+    {
+      "country": "Poland",
+      "name": "Cracovia",
+      "aliases": [
+        "Cracovia"
+      ],
+      "file": "poland-cracovia.png",
+      "sha256": "732fb8fea8311b7b3ca8743993788bb97833a54583b538cc051e754d75aa4d7f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b711c2c337f7ce439ef9d33935b4e18ac088cee6"
+    },
+    {
+      "country": "Poland",
+      "name": "GKS Katowice",
+      "aliases": [
+        "GKS Katowice"
+      ],
+      "file": "poland-gkskatowice.png",
+      "sha256": "f6f75568e6038fd13a2166cf5e891c5f14a6771873d0a02d5b6f4c694813a488",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/aa8a75dc0cd7e5661b964c1e211c431e586d3b9c"
+    },
+    {
+      "country": "Poland",
+      "name": "Gornik Zabrze",
+      "aliases": [
+        "Gornik Zabrze"
+      ],
+      "file": "poland-gornikzabrze.png",
+      "sha256": "1cd53dace5ce5694ce08a657186b20e2184520ffdac468ed7fa6d2188dfab2c8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/86fcac97726b0ef48636e64414779d4a53966ee9"
+    },
+    {
+      "country": "Poland",
+      "name": "Korona Kielce",
+      "aliases": [
+        "Korona Kielce"
+      ],
+      "file": "poland-koronakielce.png",
+      "sha256": "8cd82d06dcbe912eb19bd36b9ce2d4a1b5f01ced275a8e9b2487792c4adcd032",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/877222312c652915a283f5d4c7789e41a4479109"
+    },
+    {
+      "country": "Poland",
+      "name": "Lech Poznan",
+      "aliases": [
+        "Lech Poznan"
+      ],
+      "file": "poland-lechpoznan.png",
+      "sha256": "946ae02dcfc56212bcca2f23f86330778d020c8ad727c0bc779e31a63bb7f37a",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/dadcab7686b2280b4d6f50976d36759c76bad086"
+    },
+    {
+      "country": "Poland",
+      "name": "Legia Warszawa",
+      "aliases": [
+        "Legia Warszawa"
+      ],
+      "file": "poland-legiawarszawa.png",
+      "sha256": "71cfe7aad8fce70ca24b024eeb09d9f23bf9c949590f832fefde45f3e4f91473",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/679c0f0b3b45808feb99a3e7985d429f28fba250"
+    },
+    {
+      "country": "Poland",
+      "name": "Motor Lublin",
+      "aliases": [
+        "Motor Lublin"
+      ],
+      "file": "poland-motorlublin.png",
+      "sha256": "30dac971416c846eda140eba7f2f93afdecc779e16a29395e2f4e39e2f049734",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/49b62a1c6964ebddbc94b0569beb1bb960ff98fc"
+    },
+    {
+      "country": "Poland",
+      "name": "Odra Opole",
+      "aliases": [
+        "Odra Opole"
+      ],
+      "file": "poland-odraopole.png",
+      "sha256": "14b00bcd25c034cd52da759cb8fd8cdf08c291d662fabe3a176ec2f474024e08",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a6d1e845ebeef360ffb2683b2f867c0804f7529a"
+    },
+    {
+      "country": "Poland",
+      "name": "Piast Gliwice",
+      "aliases": [
+        "Piast Gliwice"
+      ],
+      "file": "poland-piastgliwice.png",
+      "sha256": "68bf24280e6080671022b2f30d118e66bdd036399585fa44cd316dd893e4dce1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/44d31ff83ad5fe9eebc2373769b23c259d22ed04"
+    },
+    {
+      "country": "Poland",
+      "name": "Pogon Szczecin",
+      "aliases": [
+        "Pogon Szczecin"
+      ],
+      "file": "poland-pogonszczecin.png",
+      "sha256": "6807a5c48185c478b492c3eb18617c8ade832d3383a3ff64bfa742f3cf83b176",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b8304c83003119146303563aa3fbead99472c766"
+    },
+    {
+      "country": "Poland",
+      "name": "Polonia Bytom",
+      "aliases": [
+        "Polonia Bytom"
+      ],
+      "file": "poland-poloniabytom.png",
+      "sha256": "e14a806dcdc07592b9e8e1259a0e93a01aa9d266dc88fcf1a904441b72bbb50c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6da43a3f6786f9b8b400d177558635da2425be0d"
+    },
+    {
+      "country": "Poland",
+      "name": "Radomiak Radom",
+      "aliases": [
+        "Radomiak Radom"
+      ],
+      "file": "poland-radomiakradom.png",
+      "sha256": "757cff25cc568a4cabdd01a0b24592110867e0c79eda0a0eab30c540a2a2bc70",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/37a49bfac01e88878f93ae54908b810e60ed7947"
+    },
+    {
+      "country": "Poland",
+      "name": "Rakow Czestochowa",
+      "aliases": [
+        "Rakow Czestochowa"
+      ],
+      "file": "poland-rakowczestochowa.png",
+      "sha256": "1cc250fa599436e5d321d5ef9bcb16a2dfc7a2dfcd13a413120d33499eb50cb0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e383ca96acd1f42632a89b42d34baca6a4691a78"
+    },
+    {
+      "country": "Poland",
+      "name": "Stal Rzeszow",
+      "aliases": [
+        "Stal Rzeszow"
+      ],
+      "file": "poland-stalrzeszow.png",
+      "sha256": "b579acfa1f010151209b2a3778ffcd88bb3102540f0d68150d8c0cd3f913a2f9",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a559118c33e011a701f9d20a8bb70606bcc73b7a"
+    },
+    {
+      "country": "Poland",
+      "name": "Widzew Lodz",
+      "aliases": [
+        "Widzew Lodz"
+      ],
+      "file": "poland-widzewlodz.png",
+      "sha256": "0836bea7d881270b9f52848d96c778568577beb0685f807e60f5913755063c7c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e3bc8a929b162f00cee4f7fc5332933098383eda"
+    },
+    {
+      "country": "Poland",
+      "name": "Wieczysta Krakow",
+      "aliases": [
+        "Wieczysta Krakow"
+      ],
+      "file": "poland-wieczystakrakow.png",
+      "sha256": "43e89677a33a3699ec5183faeaf1ca25f86d557c7af42551bba597710d28db4a",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3d59b86a8184902a9ef935004935988e16d4f189"
+    },
+    {
+      "country": "Portugal",
+      "name": "Alverca",
+      "aliases": [
+        "Alverca"
+      ],
+      "file": "portugal-alverca.png",
+      "sha256": "8a9c0b15dd74c47825a31643e065ea2cddce3a57175d71fd02dea335000f2ed4",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/cdc36256433a36dc0e2cc05218eeb41f65359c4c"
+    },
+    {
+      "country": "Portugal",
+      "name": "Arouca",
+      "aliases": [
+        "Arouca"
+      ],
+      "file": "portugal-arouca.png",
+      "sha256": "2ff361b83ef67d53bf3e054b67e928750a82da8bff1ba71a7a56939a373da2d7",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ab991a2c6fc6a96a4cb64a1a6e60748d3bd6b281"
+    },
+    {
+      "country": "Portugal",
+      "name": "Benfica",
+      "aliases": [
+        "Benfica"
+      ],
+      "file": "portugal-benfica.png",
+      "sha256": "143ef0c05ecd7bbb3bc4db2b5324ef4c48347f2351c3bb0500bf046e5d005882",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c9083be8794ee3b19e8aa5c4920bb5efb627d78c"
+    },
+    {
+      "country": "Portugal",
+      "name": "Casa Pia AC",
+      "aliases": [
+        "Casa Pia AC"
+      ],
+      "file": "portugal-casapiaac.png",
+      "sha256": "d0387d35f478277a1b6f268351195f8792aa4c53a7cb02b39ef0e82784393f8f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/44c2a49aec6864e4bee78619e2ef3a6226660d88"
+    },
+    {
+      "country": "Portugal",
+      "name": "Estoril",
+      "aliases": [
+        "Estoril"
+      ],
+      "file": "portugal-estoril.png",
+      "sha256": "a8d56bffdb00c69f5304893cd684662311272b51ec1a9205a73720b85c8f2a8a",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/256458e51183422159c915b2f6d1f02d5c941d80"
+    },
+    {
+      "country": "Portugal",
+      "name": "FC Porto",
+      "aliases": [
+        "FC Porto"
+      ],
+      "file": "portugal-fcporto.png",
+      "sha256": "52a41fc4e2aa5ef5a2d68a7c57a7d1fb9f2ed6a8a8aa975bf6b4b029d72c149e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8a2932066a62bbd55bc4fefa81cd9d004b30996d"
+    },
+    {
+      "country": "Portugal",
+      "name": "Famalicao",
+      "aliases": [
+        "Famalicao"
+      ],
+      "file": "portugal-famalicao.png",
+      "sha256": "2fb5cab1334860fec73111ec0c0ce421071d34be35e079e95be3504f06d6d16b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4c823a4a09f2c247800f3e3abe30a4141e2feb71"
+    },
+    {
+      "country": "Portugal",
+      "name": "Feirense",
+      "aliases": [
+        "Feirense"
+      ],
+      "file": "portugal-feirense.png",
+      "sha256": "56e0d346536eb21dee973ceb92a7cf11d563ef4d8de59a9e66d34f167e7eeff7",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a2427b6b33b46a8b225518dcfcea6e34a577c1e8"
+    },
+    {
+      "country": "Portugal",
+      "name": "Gil Vicente",
+      "aliases": [
+        "Gil Vicente"
+      ],
+      "file": "portugal-gilvicente.png",
+      "sha256": "ff391eabdc2e7de3d56930b103a7d2b664436f1ff8442b3ea73f2dbfe30e2846",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b5ac62021fb8708ca480f0986fb4f0cca8feda0a"
+    },
+    {
+      "country": "Portugal",
+      "name": "Maritimo",
+      "aliases": [
+        "Maritimo"
+      ],
+      "file": "portugal-maritimo.png",
+      "sha256": "857dc8841ee5318e0f3c41b42e7f915f81ac251ec75e713edcc9faa6cef74645",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9b35f9139f959120a3e5b20e6b8c782de7e2d3d1"
+    },
+    {
+      "country": "Portugal",
+      "name": "Moreirense",
+      "aliases": [
+        "Moreirense"
+      ],
+      "file": "portugal-moreirense.png",
+      "sha256": "8c4a93c93cb52b08c9a32e32a3ce7a463bd44c7792920119c948fcbc9b0d4b9c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d7aae7ecdbf340fa165ed736cd976cfd12a4fea0"
+    },
+    {
+      "country": "Portugal",
+      "name": "Penafiel",
+      "aliases": [
+        "Penafiel"
+      ],
+      "file": "portugal-penafiel.png",
+      "sha256": "7041acf4b7a57f11787e0a53d8e5bb01659c9fb8ce417f21f324f8014be1a785",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f220a7d11d197832f61a6b9ebbfc1eb0387886e0"
+    },
+    {
+      "country": "Portugal",
+      "name": "Rio Ave",
+      "aliases": [
+        "Rio Ave"
+      ],
+      "file": "portugal-rioave.png",
+      "sha256": "b295d6d9906a3e1e77e38319b1cf57082a433f78c59d6993ad904fe842405672",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f6155207c710a751dcbb886894936acf67c2106a"
+    },
+    {
+      "country": "Portugal",
+      "name": "SC Braga",
+      "aliases": [
+        "SC Braga"
+      ],
+      "file": "portugal-scbraga.png",
+      "sha256": "973e33ab15c1bcdf34078174d738d49cc60038cdbc87c06f68495a9113cb4f88",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d08a314c0d98a322a4aa05daf3564a910a2cef90"
+    },
+    {
+      "country": "Portugal",
+      "name": "Santa Clara",
+      "aliases": [
+        "Santa Clara"
+      ],
+      "file": "portugal-santaclara.png",
+      "sha256": "38ba578c9062c80f0d0ac2abc0e3b5b776b7966d4474f86926b29dd74e32b6db",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/cc4182f6d5c20da7d34e1b2b7bc09e740a05e00a"
+    },
+    {
+      "country": "Portugal",
+      "name": "Sporting CP",
+      "aliases": [
+        "Sporting CP"
+      ],
+      "file": "portugal-sportingcp.png",
+      "sha256": "98f01eeb7bad34cb9c466e8ad111a54d687f30df43d1e676b8a9f2b6d2ff3684",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/abfd51cfcdb75dcb0032e42c3fe06da7fa7b160d"
+    },
+    {
+      "country": "Portugal",
+      "name": "Vitoria de Guimaraes",
+      "aliases": [
+        "Guimaraes",
+        "Vitoria de Guimaraes",
+        "Vitória Guimarães"
+      ],
+      "file": "portugal-vitoriadeguimaraes.png",
+      "sha256": "79285798c7013c5f2edd28258b569809cfdd25eb59ba5ea00bfffbf9a5875d36",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d2770518217621122778190410635ec2ad8ac354"
+    },
+    {
+      "country": "Romania",
+      "name": "Universitatea Cluj",
+      "aliases": [
+        "Universitatea Cluj"
+      ],
+      "file": "romania-universitateacluj.png",
+      "sha256": "0b58e39eae2034fd0f086dca8c665a69b3786ee7a423a04c2bd9044bf424bb70",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/5f4a18be5eefbe4c461fea6b3cd4cda323a54b39"
+    },
+    {
+      "country": "Scotland",
+      "name": "Aberdeen",
+      "aliases": [
+        "Aberdeen"
+      ],
+      "file": "scotland-aberdeen.png",
+      "sha256": "29a24025f8c9915103b7429565f292f28219188827ceb86a5c66b63c5359e44b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3b320f594ea56a9ed7a19d65bfeb7f2f4ccfe079"
+    },
+    {
+      "country": "Scotland",
+      "name": "Celtic",
+      "aliases": [
+        "Celtic"
+      ],
+      "file": "scotland-celtic.png",
+      "sha256": "1fe1d1f191f1d1a54a2ff2c1c3ae69bddc5d3caa1f7c253260295c537a28836f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6f5f691709d66591fbe7b5c52cc53b799a625ba6"
+    },
+    {
+      "country": "Scotland",
+      "name": "Dundee United",
+      "aliases": [
+        "Dundee United"
+      ],
+      "file": "scotland-dundeeunited.png",
+      "sha256": "9c44d502202271f9a75ed31c191d683bc282e4c1a928fcab98f6ebfa5be4b2a3",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/aa2063cd0b8de7b21543a4b6f20650198b89f867"
+    },
+    {
+      "country": "Scotland",
+      "name": "Falkirk",
+      "aliases": [
+        "Falkirk"
+      ],
+      "file": "scotland-falkirk.png",
+      "sha256": "d8ef2d37d16f23fc14bb8984a9f023d86e1a5d5459130e8326a9afb22fc4cf20",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e3159cc34ebbc8b74df6150fa529395e4a24fcdd"
+    },
+    {
+      "country": "Scotland",
+      "name": "Hearts",
+      "aliases": [
+        "Hearts"
+      ],
+      "file": "scotland-hearts.png",
+      "sha256": "2798f15ea3214db469cd08e0fe8ec70f9f27a09492de7dd070422febca617bc2",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/2e7e5499972c756938455e1f4a678c05e899cab2"
+    },
+    {
+      "country": "Scotland",
+      "name": "Hibernian",
+      "aliases": [
+        "Hibernian"
+      ],
+      "file": "scotland-hibernian.png",
+      "sha256": "2d424ce13f8fd7f079dfe491476e62debb192bc97d5b10a0d9f64bde94bcccd7",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d6ead1a9f479d5b64f1cadc47b676183d63a3d30"
+    },
+    {
+      "country": "Scotland",
+      "name": "Kilmarnock",
+      "aliases": [
+        "Kilmarnock"
+      ],
+      "file": "scotland-kilmarnock.png",
+      "sha256": "c6f944dc587ce553eedf7db39fb9691e5d5e026c5e19c7d65ec2dba62929561f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8742e05b194980a132207a8b459f1d782b932229"
+    },
+    {
+      "country": "Scotland",
+      "name": "Motherwell",
+      "aliases": [
+        "Motherwell"
+      ],
+      "file": "scotland-motherwell.png",
+      "sha256": "6e20a57695ff131439c036ffa52163c839e1b43d7305dbc6cbc2af6d57ab89c6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/882ca3c4c08164d9f18ff1c8cd7b000685874d7e"
+    },
+    {
+      "country": "Scotland",
+      "name": "Rangers",
+      "aliases": [
+        "Rangers"
+      ],
+      "file": "scotland-rangers.png",
+      "sha256": "b39cb428f169b201ce43ff5384e10f2653f0223a3239bd8bccd846bb31c3d8f3",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/41f34a0e40e882f85111c95768ecb36b6c5ef0cd"
+    },
+    {
+      "country": "Scotland",
+      "name": "St. Johnstone",
+      "aliases": [
+        "St. Johnstone"
+      ],
+      "file": "scotland-stjohnstone.png",
+      "sha256": "9d948f2829efd6e7a340f263be7406d4403bf95b81bbf6f052f0edf1988b4735",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c7621c5cfd4b0c22e733ea2adf073da6d5c00d97"
+    },
+    {
+      "country": "Scotland",
+      "name": "St. Mirren",
+      "aliases": [
+        "St. Mirren"
+      ],
+      "file": "scotland-stmirren.png",
+      "sha256": "c66993f7abb1ea99aa7852a9651186fdc0202e0f8bfe3d6e862a93d11d8fd890",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e46ccc648db352de534efe988495478ec53bd945"
+    },
+    {
+      "country": "Serbia",
+      "name": "Radnicki Nis",
+      "aliases": [
+        "Radnicki Nis"
+      ],
+      "file": "serbia-radnickinis.png",
+      "sha256": "7937cef146eb1afe301e7b10924acddd65433c44f9b640fd68703deaae38cf1c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8ef6741bf790c94f4d13de2797cb4f4c05650d01"
+    },
+    {
+      "country": "Serbia",
+      "name": "Zeleznicar Pancevo",
+      "aliases": [
+        "Zeleznicar Pancevo"
+      ],
+      "file": "serbia-zeleznicarpancevo.png",
+      "sha256": "ee8e0ba0afab63764f1a34fdab7b0e7f6a035024faf7ee8c03f0cc7a8c459649",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e60bba84b8566bc3d48caa4f9ba8c1673523f0f3"
+    },
+    {
+      "country": "Slovenia",
+      "name": "Koper",
+      "aliases": [
+        "Koper"
+      ],
+      "file": "slovenia-koper.png",
+      "sha256": "6cfa8a236207b1ac2f5fc13ab4409e215b1b8b471193c5efab9f7c938da61279",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/97ec8d3e24e15ef83e2c91b53ec167540e280d6e"
+    },
+    {
+      "country": "Spain",
+      "name": "Algeciras",
+      "aliases": [
+        "Algeciras"
+      ],
+      "file": "spain-algeciras.png",
+      "sha256": "cf919270c158ef5ba17fe4c519711ee1aeff762981cac541125b1566bc837f60",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9390a1afb448def6e85c5356937a9fac340829b2"
+    },
+    {
+      "country": "Spain",
+      "name": "FC Andorra",
+      "aliases": [
+        "FC Andorra"
+      ],
+      "file": "spain-fcandorra.png",
+      "sha256": "8eebc1b5a779ce688f7267156c0dcfb3bd487555ac05d660d4faf12086ab397f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4794e590758f95dbb59f019eaba077834c6a3a70"
+    },
+    {
+      "country": "Spain",
+      "name": "Las Palmas",
+      "aliases": [
+        "Las Palmas"
+      ],
+      "file": "spain-laspalmas.png",
+      "sha256": "20d55f8c29bb047e26f632a1c75fefb51f99c04394f66d329836a9be66665566",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/81a30425776c15ebc77a685eb6678f309a1501f6"
+    },
+    {
+      "country": "Spain",
+      "name": "Leganes",
+      "aliases": [
+        "Leganes"
+      ],
+      "file": "spain-leganes.png",
+      "sha256": "6a93578d074590d4e61c713247e6cc32bdae7b896c38026c34502fa97f2dfa37",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/336b8e2aba0f4bcf22b2aecc3c549b5127c18ebf"
+    },
+    {
+      "country": "Spain",
+      "name": "Tenerife",
+      "aliases": [
+        "Tenerife"
+      ],
+      "file": "spain-tenerife.png",
+      "sha256": "bf96b64b9f99c642a188216e6d424ff58d6dbcf358c0abac01a551524637200f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b8cf43f9e9c6aea79419bfe26c8a72658de89353"
+    },
+    {
+      "country": "Sweden",
+      "name": "AIK",
+      "aliases": [
+        "AIK"
+      ],
+      "file": "sweden-aik.png",
+      "sha256": "51b2c3a8b4cea97093c6cb666ee016859fcb13cba4e1dbc219aae2f6a831d6b1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/60f8948624f15d0844f1997bcebfabfb77865bba"
+    },
+    {
+      "country": "Sweden",
+      "name": "Brommapojkarna",
+      "aliases": [
+        "Brommapojkarna"
+      ],
+      "file": "sweden-brommapojkarna.png",
+      "sha256": "2f1a47e7e4f1cd6dfde70769279dcf042cfc8428776843230344220afefec257",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f0b786fd98c742fb23223a5df5f2ad7e63391d96"
+    },
+    {
+      "country": "Sweden",
+      "name": "Degerfors",
+      "aliases": [
+        "Degerfors"
+      ],
+      "file": "sweden-degerfors.png",
+      "sha256": "02b9db52dd369927677c8920e59744fe2fa41cf4127c8656a2c4591d2ab02d45",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4581791f064815fc36db2e319fb9e0e8c2ce7c4f"
+    },
+    {
+      "country": "Sweden",
+      "name": "Elfsborg",
+      "aliases": [
+        "Elfsborg"
+      ],
+      "file": "sweden-elfsborg.png",
+      "sha256": "2fbc4c204ca9c5770668b079966762487627a2a826e135459f5bc5c0f1290929",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6452f2ea78aeea49d083fc6b81832fa6e9953304"
+    },
+    {
+      "country": "Sweden",
+      "name": "GAIS",
+      "aliases": [
+        "GAIS"
+      ],
+      "file": "sweden-gais.png",
+      "sha256": "5d1d485717584d54c4ea4a9862111e31074860d78585589923c8c4de07b7e12e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ce4e5617cc90cb5afac9c8f3a82318e89f5065a9"
+    },
+    {
+      "country": "Sweden",
+      "name": "Landskrona BoIS",
+      "aliases": [
+        "Landskrona BoIS"
+      ],
+      "file": "sweden-landskronabois.png",
+      "sha256": "b97e95d2986a187707ffde98f2fa3b913d74d6ef3bebb6743a14648e31d223d2",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/5c7d88ab8ce80330c54287dfc03b7bfebcc09ba8"
+    },
+    {
+      "country": "Sweden",
+      "name": "Sirius",
+      "aliases": [
+        "Sirius"
+      ],
+      "file": "sweden-sirius.png",
+      "sha256": "57e117da7226743b4591aad72e574bcc08b8604b2438eba7a8c1fdc724e382df",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ebac2f5ba89eb04ce7e95ee35814b516cbecc5b7"
+    },
+    {
+      "country": "Switzerland",
+      "name": "Basel",
+      "aliases": [
+        "Basel"
+      ],
+      "file": "switzerland-basel.png",
+      "sha256": "e971a7cd423eb5115fffaa8fe95d016d6436d0ab92797908054507a778075a46",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/740972780497f8d7591653f30d415967be500e26"
+    },
+    {
+      "country": "Switzerland",
+      "name": "Lugano",
+      "aliases": [
+        "Lugano"
+      ],
+      "file": "switzerland-lugano.png",
+      "sha256": "b9c40c6a372cc55167eb30fed3bdc24f39db575827aac9ad2c9b087ef4fd2c45",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/bce078d27003a10e6c7e13ab1675134ae74a7ab9"
+    },
+    {
+      "country": "Switzerland",
+      "name": "Luzern",
+      "aliases": [
+        "Luzern"
+      ],
+      "file": "switzerland-luzern.png",
+      "sha256": "e98d87ea49eb1a363add4ef3facbba15b01c6308a12337f166b2bad40681ec53",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/21d94372ad8590c398dec8371aa0234ec0cf750d"
+    },
+    {
+      "country": "Switzerland",
+      "name": "Servette",
+      "aliases": [
+        "Servette"
+      ],
+      "file": "switzerland-servette.png",
+      "sha256": "9551724517303197090f961a6f1ec3aeac0e8f1464284446f8d2ed976c673cfb",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f746a354c2801d41b26df90901a525baf841dbb0"
+    },
+    {
+      "country": "Switzerland",
+      "name": "Sion",
+      "aliases": [
+        "Sion"
+      ],
+      "file": "switzerland-sion.png",
+      "sha256": "ab7fa933536f3c8bd40915733bbdab36797e94dbc59687a7d441c57e56e23579",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6d6c6e7be72e68ab2794067c9bd0ada63640bc67"
+    },
+    {
+      "country": "Switzerland",
+      "name": "St. Gallen",
+      "aliases": [
+        "St. Gallen"
+      ],
+      "file": "switzerland-stgallen.png",
+      "sha256": "5171170566794e0eeae0f7646bb2115fb12ac2c6aa25e3e9f6b94bf90ccc1444",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/bda7579d1ac1806bc627b745255cba86ee7a6d67"
+    },
+    {
+      "country": "Switzerland",
+      "name": "Thun",
+      "aliases": [
+        "Thun"
+      ],
+      "file": "switzerland-thun.png",
+      "sha256": "123dc4df3f7763f29508a9122c15297265de5e3baeaa68ff085111f6b9d30220",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4b1363765f64c054f071578e188adb085ae1d13a"
+    },
+    {
+      "country": "Switzerland",
+      "name": "Young Boys",
+      "aliases": [
+        "Young Boys"
+      ],
+      "file": "switzerland-youngboys.png",
+      "sha256": "6cebc966749dee65f8764fe1f41058a904cb60f0cb0d1b004e693da535b16bc3",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e26d678aad55f6be20e7d3a0dbc814eeac052224"
+    },
+    {
+      "country": "Tanzania",
+      "name": "Fountain Gate FC",
+      "aliases": [
+        "Fountain Gate FC"
+      ],
+      "file": "tanzania-fountaingatefc.png",
+      "sha256": "4da6f57c275522ff54c3c40c68b82f5812eefba371c152ea605fdf15d02625bf",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/39acc01e1c9fdb23243092459319b091f042bbee"
+    },
+    {
+      "country": "Tanzania",
+      "name": "Namungo FC",
+      "aliases": [
+        "Namungo FC"
+      ],
+      "file": "tanzania-namungofc.png",
+      "sha256": "6c13c6aa25bc632be1535d8c1e08aed5576b9c1de257f58b60975c3596e599f0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9e30f15170228c39dbb9ed59c4509a73c2e0aea5"
+    },
+    {
+      "country": "Tanzania",
+      "name": "Simba SC",
+      "aliases": [
+        "Simba SC"
+      ],
+      "file": "tanzania-simbasc.png",
+      "sha256": "b07e2d93fdc36daebcd8d8ed5f0823d8a623d90b00c9836b2f023e76a2305719",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/89d17340443941a2104dd2c3b54b7cd8812e6cc6"
+    },
+    {
+      "country": "Tanzania",
+      "name": "TRA United",
+      "aliases": [
+        "TRA United"
+      ],
+      "file": "tanzania-traunited.png",
+      "sha256": "0527be392825a64857866d4a79d010157a5d7041f08d86593756ec3c6071eced",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/967228f3fd6ca4a27a60cc97d76495a0775200fb"
+    },
+    {
+      "country": "Thailand",
+      "name": "BG Pathum United",
+      "aliases": [
+        "BG Pathum United"
+      ],
+      "file": "thailand-bgpathumunited.png",
+      "sha256": "3b243510a3a1f30a58c219e9d0cf18997cf79b772709ddac42f713136679bba1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c6413c5d8416d29b09010d2a72ae1e9218b13843"
+    },
+    {
+      "country": "Turkey",
+      "name": "Alanyaspor",
+      "aliases": [
+        "Alanyaspor"
+      ],
+      "file": "turkey-alanyaspor.png",
+      "sha256": "adb1a411d5ce434dc557770dec667e3cac529820dd6609cc1b67e7fbcf7ec87d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/76ed6a4857c8605e0da38b731dbdb9753fa7f8eb"
+    },
+    {
+      "country": "Turkey",
+      "name": "Genclerbirligi",
+      "aliases": [
+        "Genclerbirligi",
+        "Gençlerbirliği"
+      ],
+      "file": "turkey-genclerbirligi.png",
+      "sha256": "d3177e1f481a1d526adfb4e949b781d927129f692a08e4d2f9d882e1ed1e8098",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f88dcfe713b919e244915726b4570d0a23d6a079"
+    },
+    {
+      "country": "Turkey",
+      "name": "Beşiktaş",
+      "aliases": [
+        "Beşiktaş"
+      ],
+      "file": "turkey-besiktas.png",
+      "sha256": "d96438d998548ae19c66f134d7bd186f718d5b87265dbfdde82f5c94f4bdabce",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/633fdedc967a0daae1a4f89cb28437261ef58b84"
+    },
+    {
+      "country": "Turkey",
+      "name": "Corum FK",
+      "aliases": [
+        "Corum FK"
+      ],
+      "file": "turkey-corumfk.png",
+      "sha256": "af0a461574b3b002701d465ed5d7766bda3e17baf613f8ea9e73249a191e79cb",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c6b3493860eb8fadd6a520a76f8d57e3ee37125d"
+    },
+    {
+      "country": "Turkey",
+      "name": "Eyupspor",
+      "aliases": [
+        "Eyupspor"
+      ],
+      "file": "turkey-eyupspor.png",
+      "sha256": "69b577a08f0fc391f44995f1b92b14e941846e55fa735b3596f230f6ffa105fc",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fff758753d3ceec45f4bf87e22cc085e079c6ba7"
+    },
+    {
+      "country": "Turkey",
+      "name": "Fenerbahçe",
+      "aliases": [
+        "Fenerbahçe"
+      ],
+      "file": "turkey-fenerbahce.png",
+      "sha256": "cf139db2ebeeadc8885c80a32ea57802d66dcb6c96e6ea1753f3cabf493adc37",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/5d519239a14a5ff7516ddc557e8788f6eb3ec852"
+    },
+    {
+      "country": "Turkey",
+      "name": "Galatasaray",
+      "aliases": [
+        "Galatasaray"
+      ],
+      "file": "turkey-galatasaray.png",
+      "sha256": "f88f616765ba4ec153280459ab0af3274d09d00b390181cdf714a94ab3fde074",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9d3364a4095f3568823a576621954a24fa715949"
+    },
+    {
+      "country": "Turkey",
+      "name": "Kasımpaşa",
+      "aliases": [
+        "Kasimpasa",
+        "Kasımpaşa"
+      ],
+      "file": "turkey-kasimpasa.png",
+      "sha256": "57eb00818c18576a11de87e126a4821af1e0f80d53345df4860f125f45e3b7d0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/78b038be09660ef6176e862e1379f14753586e07"
+    },
+    {
+      "country": "Turkey",
+      "name": "Kayserispor",
+      "aliases": [
+        "Kayserispor"
+      ],
+      "file": "turkey-kayserispor.png",
+      "sha256": "c8a4c933b24b1d5e1c4a7fc6126c652d2c6301cc645abba9001fa2587e9966b1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/adffc7e9b7ebfbb66030f0dbcbe0992c9e248a29"
+    },
+    {
+      "country": "Turkey",
+      "name": "Kocaelispor",
+      "aliases": [
+        "Kocaelispor"
+      ],
+      "file": "turkey-kocaelispor.png",
+      "sha256": "06016c4140b0deb9468e3fe7a0a70820b349731e004dcba18ffdfa05d445c8f2",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/df2ec7734f8f0956e1fa219f28bffdd9f4002f4c"
+    },
+    {
+      "country": "Turkey",
+      "name": "Konyaspor",
+      "aliases": [
+        "Konyaspor"
+      ],
+      "file": "turkey-konyaspor.png",
+      "sha256": "2bfa22e2374239566d1652cfbf1309d8b4efd6c8b46cda6e10a2b71d14ee6125",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/557cc81f93897b832cc601b4b734549968122c2a"
+    },
+    {
+      "country": "Turkey",
+      "name": "Muglaspor",
+      "aliases": [
+        "Muglaspor"
+      ],
+      "file": "turkey-muglaspor.png",
+      "sha256": "dfa46f9d54265a7688aa667a08ba7a5833a1857d9075b32935c1ef79a60d956a",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7cef0ae8617b35859ddd2e25d8a22b474e5e7465"
+    },
+    {
+      "country": "Turkey",
+      "name": "Samsunspor",
+      "aliases": [
+        "Samsunspor"
+      ],
+      "file": "turkey-samsunspor.png",
+      "sha256": "a4499bcd9abed1f801a98188350edc2ed913ed1bec75bda97ecda1d31a4a3a40",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/eab98d5978f0e912e4fa93d964af93f91bf38ee8"
+    },
+    {
+      "country": "Turkey",
+      "name": "Trabzonspor",
+      "aliases": [
+        "Trabzonspor"
+      ],
+      "file": "turkey-trabzonspor.png",
+      "sha256": "62010087ba7dcbd9610ec328552f9568a709a5225c8bf5d365ec23ac09f85f52",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a5fbd9035efc299c6dfe8e2fb872ddadd4f67228"
+    },
+    {
+      "country": "USA",
+      "name": "Atlanta United",
+      "aliases": [
+        "Atlanta United"
+      ],
+      "file": "usa-atlantaunited.png",
+      "sha256": "3fab492844c9e65dccbd51f6cbb07ba43ac9151b2b1cb66cd589618ac92e2c4b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a71fcfa4d434de9042d049f7ce377052e1f30c1f"
+    },
+    {
+      "country": "USA",
+      "name": "Austin FC",
+      "aliases": [
+        "Austin FC"
+      ],
+      "file": "usa-austinfc.png",
+      "sha256": "3a795732fab5c843f7a7be2e04f1d1cb009ae7774b4edb881de136d096d80a3f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9bfe5473f7ba7ab8e882942a63064e40cfacc7f6"
+    },
+    {
+      "country": "USA",
+      "name": "CF Montreal",
+      "aliases": [
+        "CF Montreal"
+      ],
+      "file": "usa-cfmontreal.png",
+      "sha256": "61474c04cd5c00f4459eecb73701732032daa56528c367134b73c29c44f7a206",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7c704d4ed47fed8408bc5b1bd34577ffe8baeb23"
+    },
+    {
+      "country": "USA",
+      "name": "Colorado Rapids",
+      "aliases": [
+        "Colorado Rapids"
+      ],
+      "file": "usa-coloradorapids.png",
+      "sha256": "a7f2d9723bb3cdf653ff8efc566cf3ec693e76896aa2322f2f00e1622cb92d40",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/55a528ce667566217da549afc57ab9cb5fe3fb56"
+    },
+    {
+      "country": "USA",
+      "name": "Columbus Crew",
+      "aliases": [
+        "Columbus Crew"
+      ],
+      "file": "usa-columbuscrew.png",
+      "sha256": "0ad69022b9440705d4614f6adba03e477701159abddcc92b878da34a35d69d8f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/97f20b18c94596b34b94b9e7e27d03e5908c96fc"
+    },
+    {
+      "country": "USA",
+      "name": "DC United",
+      "aliases": [
+        "DC United"
+      ],
+      "file": "usa-dcunited.png",
+      "sha256": "256110ba92c2f046eac575c5dc3bf983d38412d0d2c945d4c63fbae1ba527c38",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0ec1b813c3d9cbfdd63bb404f5de2d1865e811d6"
+    },
+    {
+      "country": "USA",
+      "name": "FC Cincinnati",
+      "aliases": [
+        "FC Cincinnati"
+      ],
+      "file": "usa-fccincinnati.png",
+      "sha256": "76537c481d52c7a6c9bbadc5476a2954c4b29a2d3bdee2e39068de1d20381a0c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b92b6b081fd679df7b4c80d4b7d89849d60e51ed"
+    },
+    {
+      "country": "USA",
+      "name": "FC Dallas",
+      "aliases": [
+        "FC Dallas"
+      ],
+      "file": "usa-fcdallas.png",
+      "sha256": "23af084267e58aead82659512d34641e74e1905d719bf59b43b4868d06d4b408",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e853c7c66867a77eca1c15d8109f9933e2663ee2"
+    },
+    {
+      "country": "USA",
+      "name": "Inter Miami CF",
+      "aliases": [
+        "Inter Miami CF"
+      ],
+      "file": "usa-intermiamicf.png",
+      "sha256": "6b0a1d16563bf29ffb00d14e239c1a26084ddc7683c0e7e8616a9b53daa82879",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/2d38959ab1eb375ebc35f1c3bb8f91824636f2e6"
+    },
+    {
+      "country": "USA",
+      "name": "Nashville SC",
+      "aliases": [
+        "Nashville SC"
+      ],
+      "file": "usa-nashvillesc.png",
+      "sha256": "3d7bd4dedafe9ea316b4c009c3fa446b149586c18be1c2037538fb4e617b4605",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0d5240b15414c21385bf17802d24e5f28f2b7426"
+    },
+    {
+      "country": "USA",
+      "name": "New England Revolution",
+      "aliases": [
+        "New England Revolution"
+      ],
+      "file": "usa-newenglandrevolution.png",
+      "sha256": "c029e4275093faf0b9f71d297f0774816f3ca40abd0dc752d29be31c01d3176e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/93ae7140e7e83bb4168af7d0b4545f357a9beea4"
+    },
+    {
+      "country": "USA",
+      "name": "New York Red Bulls",
+      "aliases": [
+        "New York Red Bulls"
+      ],
+      "file": "usa-newyorkredbulls.png",
+      "sha256": "c7367677bbcb18d719c06a87dc76c37df92176ec5148db1173bde3d1816f59a2",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ac8713ea1fb93efe0dc981466740c8f6040ba4b2"
+    },
+    {
+      "country": "USA",
+      "name": "Orlando City",
+      "aliases": [
+        "Orlando City"
+      ],
+      "file": "usa-orlandocity.png",
+      "sha256": "c5f2da8dc4dbb69099060c74b81d5cd163f4a5cf87a490a80908fa70442d1d44",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/19e9d1c45245ccc666fed2121846df43147fe40a"
+    },
+    {
+      "country": "USA",
+      "name": "Philadelphia Union",
+      "aliases": [
+        "Philadelphia Union"
+      ],
+      "file": "usa-philadelphiaunion.png",
+      "sha256": "de2933f2cdfe78789ccd7164a2282ecb2143010c70e8a606c0cc6fd3817ee48f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3bba6651d95b7be1715a9781c1d278626fd6b56b"
+    },
+    {
+      "country": "USA",
+      "name": "Portland Timbers",
+      "aliases": [
+        "Portland Timbers"
+      ],
+      "file": "usa-portlandtimbers.png",
+      "sha256": "1d87b89ef4996ceeb0460a4a4a7f4197e5b856daa1580d770d8520cf5b0920e8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/79d55bc8aa16dcac71bc1656e6ced19e63d870a7"
+    },
+    {
+      "country": "USA",
+      "name": "Real Salt Lake",
+      "aliases": [
+        "Real Salt Lake"
+      ],
+      "file": "usa-realsaltlake.png",
+      "sha256": "d44d87da8c00b1ea33e4f38e237d4ae498e2e4e8f82787a0838f15ad7c387586",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/24c887813391c30f9364f2b38ea788ed161053cf"
+    },
+    {
+      "country": "USA",
+      "name": "San Jose Earthquakes",
+      "aliases": [
+        "San Jose Earthquakes"
+      ],
+      "file": "usa-sanjoseearthquakes.png",
+      "sha256": "ef838fdd7a8c23cff9978322eb9cf74ccc5ce340bf4bd63114c4965e9542385d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ae46360ddcf537304535f5071cea0f74fcb7e6fe"
+    },
+    {
+      "country": "USA",
+      "name": "Seattle Sounders FC",
+      "aliases": [
+        "Seattle Sounders FC"
+      ],
+      "file": "usa-seattlesoundersfc.png",
+      "sha256": "a136703b12b460ca6d05ee0827bcf089f08491cc58b0efd6482d54262b0ebf1e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/62adee37ae656bbfe7cc935f3e86f2e60f615d08"
+    },
+    {
+      "country": "USA",
+      "name": "Sporting Kansas City",
+      "aliases": [
+        "Sporting Kansas City"
+      ],
+      "file": "usa-sportingkansascity.png",
+      "sha256": "6f9ff7c4bd6fe3b6e78f63d76609297ec2c90831e0b1ec0ed2d2446f0c3da542",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7bf49a6a70a87efb6912943696ec5ff8e50bedd7"
+    },
+    {
+      "country": "USA",
+      "name": "Toronto FC",
+      "aliases": [
+        "Toronto FC"
+      ],
+      "file": "usa-torontofc.png",
+      "sha256": "c2b3cd5b95e423b62bedc720ddd196f24f13fb38c4fe2a9f8885dbec46713133",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d24481648e826cc08a777e97a9e394a7262d12c6"
+    },
+    {
+      "country": "Ukraine",
+      "name": "Dynamo Kyiv",
+      "aliases": [
+        "Dynamo Kyiv"
+      ],
+      "file": "ukraine-dynamokyiv.png",
+      "sha256": "5dc35e0cda4086840a1c09d062dd1b81557ed2bf3546355ef7fe4cb2d8db31ec",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0ba780b2f72130ef1a0963a7ee657d421ec63b45"
+    },
+    {
+      "country": "Ukraine",
+      "name": "Karpaty",
+      "aliases": [
+        "Karpaty"
+      ],
+      "file": "ukraine-karpaty.png",
+      "sha256": "778d8d21b4929280d39dc336e6d9c2c34a0ccc2a14405bab2d2332d3c0d96c68",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/baac30f9f85918d22ca046d8a970b7fb9b05a5f7"
+    },
+    {
+      "country": "Ukraine",
+      "name": "Kryvbas",
+      "aliases": [
+        "Kryvbas"
+      ],
+      "file": "ukraine-kryvbas.png",
+      "sha256": "18314f52b93e1b115fac59806fb081b518edc148448b6ad4431efeee35135a1e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a0d87fb455d779a55886011b85f7c37a803d2459"
+    },
+    {
+      "country": "Ukraine",
+      "name": "Kudrivka",
+      "aliases": [
+        "Kudrivka"
+      ],
+      "file": "ukraine-kudrivka.png",
+      "sha256": "974fb2ee2a13485ffda360c29abe26ba9bd1eaa65d00f8f4b7ba413293d42d83",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/29e2317b41948224203b710d996602a0833b5c4a"
+    },
+    {
+      "country": "Uruguay",
+      "name": "Deportivo Maldonado",
+      "aliases": [
+        "Deportivo Maldonado"
+      ],
+      "file": "uruguay-deportivomaldonado.png",
+      "sha256": "442f6cc8f67453e4840d4de81bc4d4ba85b65a3e8498979d5de879c26d490261",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/62dbe0d8bee42cc2c46f4e94f38ee2a325955ebe"
+    },
+    {
+      "country": "Greece",
+      "name": "PAOK FC",
+      "aliases": [
+        "PAOK",
+        "PAOK FC"
+      ],
+      "file": "greece-paokfc.png",
+      "sha256": "64bcaf26578e30d13a790457d1822a060cc9a98815e013793641d1c4cc49cb17",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/599220c241e43b33e4ce31b12f602f2860937cd8"
+    },
+    {
+      "country": "Greece",
+      "name": "OFI Crete",
+      "aliases": [
+        "OFI",
+        "OFI Crete"
+      ],
+      "file": "greece-oficrete.png",
+      "sha256": "db4bd5f2ec652749d109a0953e24498c08ea945b240ef4f84629cb47a860d28e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fb6d114f3d82022cb2c7d9916ecc86517385fd09"
+    },
+    {
+      "country": "Greece",
+      "name": "Aris",
+      "aliases": [
+        "Aris"
+      ],
+      "file": "greece-aris.png",
+      "sha256": "f149555481b79aef28755d014ec46bacd67726443b98fc1c6f6f19ffa07b8c09",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/acc0071cbd94de33b1c758fbef24481cfde43a8d"
+    },
+    {
+      "country": "Greece",
+      "name": "Iraklis",
+      "aliases": [
+        "Iraklis"
+      ],
+      "file": "greece-iraklis.png",
+      "sha256": "4632e996bff8ed409770420f4eafd8e871d26aafc077f71c994089c25fd0c505",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/d047176e1909127121e707be3a8dee7689b79ed5"
+    },
+    {
+      "country": "Denmark",
+      "name": "SoenderjyskE",
+      "aliases": [
+        "SoenderjyskE",
+        "Sonderjyske",
+        "SønderjyskE"
+      ],
+      "file": "denmark-soenderjyske.png",
+      "sha256": "a9e0caaa26a7c37e9392862e4f1e53b7b8926a465d80bc27cff3836cf7176517",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f38513bcf6995869588478f73fa9ad18c6070900"
+    },
+    {
+      "country": "Denmark",
+      "name": "Broendby IF",
+      "aliases": [
+        "Broendby IF",
+        "Brøndby IF"
+      ],
+      "file": "denmark-broendbyif.png",
+      "sha256": "c697bd8f76db44445b5e88ea2fe6493ec7d70f075ca3601cd1cc9707f185bfa1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/499b61e1f7f6737782d60983dbb5276127a7c6d4"
+    },
+    {
+      "country": "Denmark",
+      "name": "FC Nordsjaelland",
+      "aliases": [
+        "FC Nordsjaelland",
+        "FC Nordsjælland"
+      ],
+      "file": "denmark-fcnordsjaelland.png",
+      "sha256": "11ae02461c5428117658d6a9c4f96595101689be30274b0c1469219e71224a97",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/5360f2fb7fe39cefecaf20be9832b7f8a2d44441"
+    },
+    {
+      "country": "Denmark",
+      "name": "Silkeborg",
+      "aliases": [
+        "Silkeborg",
+        "Silkeborg IF"
+      ],
+      "file": "denmark-silkeborg.png",
+      "sha256": "508024c35a1ae35a257418292dc47f7f19b055ffda020c2afc4e3de33ba70555",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/c31d05ed9b337af0848810a1f56a74ef60e75492"
+    },
+    {
+      "country": "Denmark",
+      "name": "Viborg",
+      "aliases": [
+        "Viborg",
+        "Viborg FF"
+      ],
+      "file": "denmark-viborg.png",
+      "sha256": "18d2245158328ca65de2f0797548aeb2a500cf28d000551dfdc33b608b5f96c8",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/60b057d41d1ff36bb59cf9218ee58ccca8374eb7"
+    },
+    {
+      "country": "Denmark",
+      "name": "AC Horsens",
+      "aliases": [
+        "AC Horsens",
+        "Horsens"
+      ],
+      "file": "denmark-achorsens.png",
+      "sha256": "9b367220af6a33607921fc2c4addae5262f50df6be35dfbbbb9b666f1f05d5aa",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4ff8cf7068c6705c23418d0f89f9c628e540a414"
+    },
+    {
+      "country": "Austria",
+      "name": "Rapid Wien",
+      "aliases": [
+        "Rapid Vienna",
+        "Rapid Wien"
+      ],
+      "file": "austria-rapidwien.png",
+      "sha256": "cdd33ae2506b0cf3d4d33602b49fbeaaf85bf21a4ccf1e6ad8eeeb5f1c60fc30",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8f0f30b5cac5fbb79be8f7a6425a2fd3fea09008"
+    },
+    {
+      "country": "Austria",
+      "name": "FC Salzburg",
+      "aliases": [
+        "FC Salzburg"
+      ],
+      "file": "austria-fcsalzburg.png",
+      "sha256": "13aa1668aa1a244480f3f4ece0312e027e734da38d74068124a5edb0dc9c5f9b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/493d31285c21d21ecaccaa73f6c10f5ee1aecb67"
+    },
+    {
+      "country": "Austria",
+      "name": "SV Ried",
+      "aliases": [
+        "Ried",
+        "SV Ried"
+      ],
+      "file": "austria-svried.png",
+      "sha256": "9ae2b5a2a7c3429107a280269eb20ed86adb98ed47f77acdd0017573947b6041",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a5aeec5fa8640dfbe7462bf0b5a5c8ed585f9503"
+    },
+    {
+      "country": "Austria",
+      "name": "TSV Hartberg",
+      "aliases": [
+        "Hartberg",
+        "TSV Hartberg"
+      ],
+      "file": "austria-tsvhartberg.png",
+      "sha256": "dad27b8195ebbee83f957eda68d2fae2267a1e63caa208e55b749c9a6cc9034e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b48df2754c471d10e35a73f6398a1dae771054e8"
+    },
+    {
+      "country": "Austria",
+      "name": "WSG Tirol",
+      "aliases": [
+        "WSG Tirol"
+      ],
+      "file": "austria-wsgtirol.png",
+      "sha256": "58902a8185ad963da5e4c83f4701f1b15134d2ee7b3043a71b2bc532c493a340",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6930b7813380480299a47f58b399edf7a66c5385"
+    },
+    {
+      "country": "Austria",
+      "name": "Wolfsberger AC",
+      "aliases": [
+        "Wolfsberger AC"
+      ],
+      "file": "austria-wolfsbergerac.png",
+      "sha256": "57d46414fc3d92747cba0ef85d17d08479b4ac6cac8c216860aab84a1fbc666c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/4805084431e01ad3cc3e30cdd1991e059b253bdb"
+    },
+    {
+      "country": "Austria",
+      "name": "Austria Lustenau",
+      "aliases": [
+        "Austria Lustenau"
+      ],
+      "file": "austria-austrialustenau.png",
+      "sha256": "6a3c4ddd6669ddda4bb1b81d8cd48d599e467f3ff57d41e69e8a012b386e4f4e",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/aec468abbbd0893db60847ca9762ef55d23ea177"
+    },
+    {
+      "country": "Belgium",
+      "name": "Anderlecht",
+      "aliases": [
+        "Anderlecht",
+        "RSC Anderlecht"
+      ],
+      "file": "belgium-anderlecht.png",
+      "sha256": "26257c4da49c6d7571c4614f75da4babdc175d8446430e90f1aaf74708ccca6d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/92b443fad029a0624d4d728113f6f8dc8d23e01e"
+    },
+    {
+      "country": "Belgium",
+      "name": "Cercle Brugge",
+      "aliases": [
+        "Cercle Brugge",
+        "Cercle Brugge KSV"
+      ],
+      "file": "belgium-cerclebrugge.png",
+      "sha256": "74e3cfd1c0acd2b932c892837f736548affd6d0104764c82757e6da02e4ce831",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/3801a127e71273cb870512afca98329b6b43b8fb"
+    },
+    {
+      "country": "Belgium",
+      "name": "Genk",
+      "aliases": [
+        "Genk",
+        "KRC Genk"
+      ],
+      "file": "belgium-genk.png",
+      "sha256": "c47ad88da947c86db33efc2ff8cf8656f5564832c422d693cfdd8c0d3fdb5715",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/dfde7dc20fbdc6c2b1e18b94ed56bbd24f6001b5"
+    },
+    {
+      "country": "Belgium",
+      "name": "Gent",
+      "aliases": [
+        "Gent",
+        "KAA Gent"
+      ],
+      "file": "belgium-gent.png",
+      "sha256": "7757a920037164e9ae579d11d04a221b9745aee4c310ca4869f101c7c40699d0",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fc93f9aeecb65a1588caab57f6d8ef4c126c897c"
+    },
+    {
+      "country": "Belgium",
+      "name": "Kortrijk",
+      "aliases": [
+        "KV Kortrijk",
+        "Kortrijk"
+      ],
+      "file": "belgium-kortrijk.png",
+      "sha256": "325557a6c9b35e17650362f28661b2f0ed854b149424ac2dfb38ee9448a8523d",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e850d2fd96d2f16ba7ec1e6998f2686a0f6fc07e"
+    },
+    {
+      "country": "Belgium",
+      "name": "Lommel",
+      "aliases": [
+        "Lommel",
+        "Lommel SK"
+      ],
+      "file": "belgium-lommel.png",
+      "sha256": "29bb52a13074427b180cc80f7767955a96b4e0787ee27fa8285bb85b0036b1a1",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0a3c245e856f3627980ed9231b0ba5a66339e7b8"
+    },
+    {
+      "country": "Belgium",
+      "name": "Royal Antwerp",
+      "aliases": [
+        "Royal Antwerp",
+        "Royal Antwerp FC"
+      ],
+      "file": "belgium-royalantwerp.png",
+      "sha256": "b75a921692c78c42c497665820106a5dce2523a2d241186821ef8953d8de995f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/504a675a2411de3eeaa775c8495c4499a4feefb3"
+    },
+    {
+      "country": "Belgium",
+      "name": "Sporting Charleroi",
+      "aliases": [
+        "Sporting Charleroi"
+      ],
+      "file": "belgium-sportingcharleroi.png",
+      "sha256": "2a5d8cda5ddb574d0b34b2ab52862ca58642a4194a226754793d775fbd328814",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9313dee33fc320db84111314486a1a5f6f5203df"
+    },
+    {
+      "country": "Belgium",
+      "name": "St.Truiden",
+      "aliases": [
+        "Sint-Truidense VV",
+        "St.Truiden"
+      ],
+      "file": "belgium-sttruiden.png",
+      "sha256": "c8520e38a3a0f18330d398bdc068c06b13c84d187b366eb51926915013b191e7",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8b5d7f7c0c3dc701ad06456346caed30a266a870"
+    },
+    {
+      "country": "Belgium",
+      "name": "Union St.Gilloise",
+      "aliases": [
+        "Union Saint-Gilloise",
+        "Union St.Gilloise"
+      ],
+      "file": "belgium-unionstgilloise.png",
+      "sha256": "b4c381a6a26371b2256e97e269491c534e3d043b788304dc935416712987d1dd",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/219cc7c6fd75869e01a972fb348b13e3dbb80285"
+    },
+    {
+      "country": "Belgium",
+      "name": "Westerlo",
+      "aliases": [
+        "KVC Westerlo",
+        "Westerlo"
+      ],
+      "file": "belgium-westerlo.png",
+      "sha256": "6db03890bc26184d224e63644a4ff04c6b7ab0b64b6b1ec08578eec766c032a6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b0e15d54fc1827e804ef61deeac4029012820421"
+    },
+    {
+      "country": "Japan",
+      "name": "Nagoya Grampus Eight",
+      "aliases": [
+        "Nagoya Grampus",
+        "Nagoya Grampus Eight"
+      ],
+      "file": "japan-nagoyagrampuseight.png",
+      "sha256": "b801d00daad1f33f4cb1d332039c690f9a8c5412dd9ada94f30a61813a110159",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7f90d70ac59ea4cf793460eeafb7c7a9da6cd39e"
+    },
+    {
+      "country": "Mexico",
+      "name": "Club Santos Laguna",
+      "aliases": [
+        "Club Santos Laguna",
+        "Santos Laguna"
+      ],
+      "file": "mexico-clubsantoslaguna.png",
+      "sha256": "7c7261231f11b67379b706c4ddcf6f90644941de9998f6ef7bfae3c5edc1c2fe",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/770768c4edb2efb84becc395279001cabd1b7821"
+    },
+    {
+      "country": "Mexico",
+      "name": "Tigres",
+      "aliases": [
+        "Tigres",
+        "Tigres UANL"
+      ],
+      "file": "mexico-tigres.png",
+      "sha256": "50453a2efceb8e2282f6814faba1bc4815fe650305f02684f0edc185a5254ddc",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e2930434751d0a58665f601841aedc5137f2411a"
+    },
+    {
+      "country": "Netherlands",
+      "name": "Heracles",
+      "aliases": [
+        "Heracles",
+        "Heracles Almelo"
+      ],
+      "file": "netherlands-heracles.png",
+      "sha256": "255d6a1de61485d45b9c675d87cd415fe0a663eb87dab91350c1114f14b6b3ed",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/6b0be90dc312437259186044b149cfc0e41ae57b"
+    },
+    {
+      "country": "Netherlands",
+      "name": "FC Twente",
+      "aliases": [
+        "FC Twente",
+        "Twente"
+      ],
+      "file": "netherlands-fctwente.png",
+      "sha256": "5d6161dfeb972188726a2ff2bc3a4cd9119a6b424598f3fe35759a7bc3b72a2c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/381e54be4e19d5cd976758662bd1ac0273b93f78"
+    },
+    {
+      "country": "Norway",
+      "name": "Bodoe/Glimt",
+      "aliases": [
+        "Bodoe/Glimt",
+        "Bodø/Glimt"
+      ],
+      "file": "norway-bodoeglimt.png",
+      "sha256": "2ddd79fbf5fa3ddeefdcd613011b3782e6ea94803d073a81a3572b3dad6da9bf",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f62951bcabee9d6bb9046c02f7cd2c699976b9bb"
+    },
+    {
+      "country": "Norway",
+      "name": "Lillestroem",
+      "aliases": [
+        "Lillestroem",
+        "Lillestrøm"
+      ],
+      "file": "norway-lillestroem.png",
+      "sha256": "ac4910457740cb4d79e7583ee730502872a43b09843246954d68d37fd62a708c",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/808e7b2a883d86365e7167027283b6dc84a9f632"
+    },
+    {
+      "country": "Norway",
+      "name": "Stabaek",
+      "aliases": [
+        "Stabaek",
+        "Stabæk"
+      ],
+      "file": "norway-stabaek.png",
+      "sha256": "828985453467364f598739aaef48ef01b483d35c27285288ec913c0dc719dceb",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/dde707330093547f2e7e77ebcb1605e15b8f703d"
+    },
+    {
+      "country": "Norway",
+      "name": "Tromsoe",
+      "aliases": [
+        "Tromsoe",
+        "Tromsø"
+      ],
+      "file": "norway-tromsoe.png",
+      "sha256": "7a6bb9cdbfbe60dbaa105ecf7c99e906f31599f23a1ffdfe4caaf6712a08d9d4",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/62232caacefd865238a0da31ec654b7a692796bf"
+    },
+    {
+      "country": "Norway",
+      "name": "Vaalerenga",
+      "aliases": [
+        "Vaalerenga",
+        "Vålerenga"
+      ],
+      "file": "norway-vaalerenga.png",
+      "sha256": "f9fb263637f41c17bea16dc6602ec97a46bbe6c145ea428e6973390397d162fc",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/db6abb9ecd9516bcadcd4ab31d999c7c9114624a"
+    },
+    {
+      "country": "Spain",
+      "name": "Valladolid",
+      "aliases": [
+        "Real Valladolid",
+        "Valladolid"
+      ],
+      "file": "spain-valladolid.png",
+      "sha256": "af67eff9e7456f25f3cc2ca45bc8938ced28add5e0961759d7970ad5cca20e17",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/38c79023d116dfda4e0e34b43679bdc0bb54da69"
+    },
+    {
+      "country": "Sweden",
+      "name": "Mjaellby",
+      "aliases": [
+        "Mjaellby",
+        "Mjällby"
+      ],
+      "file": "sweden-mjaellby.png",
+      "sha256": "351439e9e85854d97fc236f43bf08073f642fdfa39c7587c0398d9861f6fb015",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/664e54c661b1f35386fe285232d2e4f1696e6417"
+    },
+    {
+      "country": "Sweden",
+      "name": "Djurgaarden",
+      "aliases": [
+        "Djurgaarden",
+        "Djurgården"
+      ],
+      "file": "sweden-djurgaarden.png",
+      "sha256": "c1cb16cf572feb7ea905fe79ee652d73b3fefcccf0f9435ee826241051abe563",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/cf83d51e34bd9781d4df5e8162239015f2b45052"
+    },
+    {
+      "country": "Sweden",
+      "name": "IFK Gothenburg",
+      "aliases": [
+        "IFK Gothenburg",
+        "IFK Göteborg"
+      ],
+      "file": "sweden-ifkgothenburg.png",
+      "sha256": "9d81b17f41976a279f0f19c4637d026156135130fe4a5d59466aec78a858f6e6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/66aec9cb115d7bf52638b7c5727876d951fb74c9"
+    },
+    {
+      "country": "Sweden",
+      "name": "Oesters IF",
+      "aliases": [
+        "Oesters IF",
+        "Östers IF"
+      ],
+      "file": "sweden-oestersif.png",
+      "sha256": "836f1ac4533c76c1c9aedb84b64718d85173d3749ee2b50bef07c5457f99aef6",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/ef9a4f0caa82312ba911dddb17ee0efe2c4821b0"
+    },
+    {
+      "country": "France",
+      "name": "Red Star",
+      "aliases": [
+        "Red Star",
+        "Red Star FC"
+      ],
+      "file": "france-redstar.png",
+      "sha256": "93bb5eda1dedf674454c4f4558bb524e795976185a0bc2b1800cfc064868ef8f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/aa244d5bf94e564d5eb36613b5ff9eddc0eb02fa"
+    },
+    {
+      "country": "Japan",
+      "name": "Urawa Red Diamonds",
+      "aliases": [
+        "Urawa Red Diamonds",
+        "Urawa Reds"
+      ],
+      "file": "japan-urawareddiamonds.png",
+      "sha256": "d1562e0ece02424d282f4ae17d5e9418005c440453fa488d13ac30079f876294",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/839ed13316edd9f0425966bb1f8134b588c0e98a"
+    },
+    {
+      "country": "Mexico",
+      "name": "CF America",
+      "aliases": [
+        "CF America",
+        "Club America",
+        "Club América"
+      ],
+      "file": "mexico-cfamerica.png",
+      "sha256": "bec005beaa89798d3c3dbc18dbf3de9fb3a640bfd602761c5a36ec0287cb08de",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/45e6088638d1b46c17494cc8b1439e3ef4f2259f"
+    },
+    {
+      "country": "Sweden",
+      "name": "Malmo FF",
+      "aliases": [
+        "Malmo FF",
+        "Malmö",
+        "Malmö FF"
+      ],
+      "file": "sweden-malmoff.png",
+      "sha256": "1ce34d859b1199d533b43abfe2a94bc3710d2b9c5f39046366840c8828ad5a55",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/207f2f40b44728a6334df4c3502cfb6b27b651f6"
+    },
+    {
+      "country": "Sweden",
+      "name": "Orebro SK",
+      "aliases": [
+        "Orebro SK",
+        "Örebro",
+        "Örebro SK"
+      ],
+      "file": "sweden-orebrosk.png",
+      "sha256": "8c1dd9e9b99907575391de09befe58b9bf2ef4df7b2012282fad348eb8a68447",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/69cbd198eca58311f30c9d5c2ae6d86de3ac2373"
+    },
+    {
+      "country": "Switzerland",
+      "name": "FC Zurich",
+      "aliases": [
+        "FC Zurich",
+        "FC Zürich",
+        "Zürich"
+      ],
+      "file": "switzerland-fczurich.png",
+      "sha256": "c951f1e877407964ff3767a35fb286e01a1dcd29953dcf4be80eb9ba42e24d84",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/7a5d6ae53f6b9596b6564420939424d12c857715"
+    },
+    {
+      "country": "South Korea",
+      "name": "Daegu FC",
+      "aliases": [
+        "Daegu FC"
+      ],
+      "file": "southkorea-daegufc.png",
+      "sha256": "8f8395e71eae405e0cd9c9197ad537c7973aa392e11291d0c7f89bc1b9f7c653",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e08bb8de7568aa4cde6a8cf8af9da7f6fe0fd05d"
+    },
+    {
+      "country": "South Korea",
+      "name": "Daejeon Hana Citizen",
+      "aliases": [
+        "Daejeon Hana Citizen"
+      ],
+      "file": "southkorea-daejeonhanacitizen.png",
+      "sha256": "86cd599e845e7ba87c1dfb1ce16737be94ebdf2c8b527457dcf5c55fba48805f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/8a8f8a6d8f0a559cf6a30b76aee70faa83f4c8e1"
+    },
+    {
+      "country": "South Korea",
+      "name": "FC Anyang",
+      "aliases": [
+        "FC Anyang"
+      ],
+      "file": "southkorea-fcanyang.png",
+      "sha256": "97d9b2571a182847ab5f39a9879cb25d6616e39bdfa703a5c9cb2eb93bd730aa",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/97defebc8a3dd1477ddcca1b831d97bc39ebe5b4"
+    },
+    {
+      "country": "South Korea",
+      "name": "FC Seoul",
+      "aliases": [
+        "FC Seoul"
+      ],
+      "file": "southkorea-fcseoul.png",
+      "sha256": "35a0835252803f96f9d2fc01a9f31312af8465cd25dd0cea014e072183a6b0fb",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/b5f395a3cf9b2fe3fb9080847bec844389d25e4b"
+    },
+    {
+      "country": "South Korea",
+      "name": "Gangwon FC",
+      "aliases": [
+        "Gangwon FC"
+      ],
+      "file": "southkorea-gangwonfc.png",
+      "sha256": "ed4dae2cc39aceec9b1692db262651574e0df965b9fcb7be35accef972146dae",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/f188a30129a5f3d0203b4e67633f8bff5d6b1018"
+    },
+    {
+      "country": "South Korea",
+      "name": "Gwangju FC",
+      "aliases": [
+        "Gwangju FC"
+      ],
+      "file": "southkorea-gwangjufc.png",
+      "sha256": "5b4b1755617fa2e09e0214bc4cdd4d6b15b5f804be4b01d7f61688a7f48349df",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/44fc30e2806fcdfca11ee9813694b7259ab526e5"
+    },
+    {
+      "country": "South Korea",
+      "name": "Incheon United",
+      "aliases": [
+        "Incheon United"
+      ],
+      "file": "southkorea-incheonunited.png",
+      "sha256": "45ffba9ab44ddd7224422f5a0008a505e98654852d50c23e250967e739d6cf24",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/e878cbec6c7ca3d27e59e04273a966d62d7d59c1"
+    },
+    {
+      "country": "South Korea",
+      "name": "Jeju SK FC",
+      "aliases": [
+        "Jeju SK FC"
+      ],
+      "file": "southkorea-jejuskfc.png",
+      "sha256": "039eba7f5238c039c35c0e95380f228bea6310bd817abeff3747cefa5237916b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/fc01209d7b45f80bdcccdfd2b9949ccf59766fc6"
+    },
+    {
+      "country": "South Korea",
+      "name": "Jeonbuk",
+      "aliases": [
+        "Jeonbuk"
+      ],
+      "file": "southkorea-jeonbuk.png",
+      "sha256": "3612088ead24ae3c1128c134130528d4a5cb43295112433aec451111f3dbe63f",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/0a0466f7cea76eaf1134e88e87657328b4f48b01"
+    },
+    {
+      "country": "South Korea",
+      "name": "Pohang Steelers",
+      "aliases": [
+        "Pohang Steelers"
+      ],
+      "file": "southkorea-pohangsteelers.png",
+      "sha256": "8ff11d8fbfa3565af0f0d866ee4d7e31f13bd6d0c4a15859c60058cf45601319",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/004dd115c955d2574cfa300a40ff4658b825ef78"
+    },
+    {
+      "country": "South Korea",
+      "name": "Suwon FC",
+      "aliases": [
+        "Suwon FC"
+      ],
+      "file": "southkorea-suwonfc.png",
+      "sha256": "8060cdb045fae4a48f9cb419f41cda8db8d35490f6bcd2b5189f529fc572c99b",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/9c0da9bdfe3fd6617fa88eb1adcbc9417e79c6b3"
+    },
+    {
+      "country": "South Korea",
+      "name": "Ulsan HD FC",
+      "aliases": [
+        "Ulsan HD FC"
+      ],
+      "file": "southkorea-ulsanhdfc.png",
+      "sha256": "0fc106b6944a110874e992a922189a98a44bda057dacad5cde8180c349670698",
+      "source": "https://api.github.com/repos/JoseArroyave/football-logos/git/blobs/a6799c88ee36cde5962581f195343068e065da45"
     }
   ]
 }

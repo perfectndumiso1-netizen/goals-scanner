@@ -66,7 +66,7 @@ def _leagues(tmp_path: Path) -> Path:
         "country": "South Africa", "league": "Premier League",
         "table": [
             {"team": "Kaizer Chiefs", "pos": 3, "pts": 21, "p": 11, "form": "WWDWL"},
-            {"team": "Orlando Pirates", "pos": 7, "pts": 17, "p": 11, "form": "LWDWW"},
+            {"team": "Orlando Pirates", "pos": 4, "pts": 17, "p": 11, "form": "LWDWW"},
             {"team": "Mamelodi Sundowns", "pos": 1, "pts": 25, "p": 11, "form": "WWWWD"},
             {"team": "Stellenbosch", "pos": 2, "pts": 23, "p": 11, "form": "WWDWW"},
         ],

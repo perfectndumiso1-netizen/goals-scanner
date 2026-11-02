@@ -917,7 +917,7 @@ def render_pick_evidence(pick: dict, i: int, n: int, bg: Path, dest: Path, *,
     for idx, key in enumerate(("home", "away")):
         row = teams.get(key)
         name = str(pick.get(key if key == "home" else "away") or "")
-        stand = reel_insights.standing_line(row, size_n) if row else "No league table published for this competition"
+        stand = reel_insights.standing_line(row, size_n) if row else "Standing unavailable in current data"
         form = str((row or {}).get("form") or pick.get("form_h" if idx == 0 else "form_a") or "")
         venue_line = venue[idx] if idx < len(venue) else ""
 
@@ -1124,19 +1124,27 @@ def render_closer(logo: Path, bg: Path, dest: Path, *, aspect: str | None = None
     im.convert("RGB").save(dest, quality=92)
 
 
-def fetch_badge(rel: str, dest: Path, fallback: Path) -> Path:
-    if dest.exists() and dest.stat().st_size > 100:
-        return dest
-    if rel:
-        try:
-            req = urllib.request.Request(BADGE_BASE + rel, headers={"User-Agent": "Mozilla/5.0 Mr 2 Odds"})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                dest.write_bytes(r.read())
-            if dest.stat().st_size > 100:
-                return dest
-        except Exception as exc:  # noqa: BLE001
-            log.warning("badge fetch failed %s: %s", rel, exc)
-    shutil.copy(fallback, dest)
+def fetch_badge(rel: str, dest: Path, fallback: Path, *, name=None, country=None) -> Path:
+    """Genuine prepared/local crest first; never reuse a previous match's slide badge.
+
+    ``fallback`` is retained for caller compatibility, NOT used as a club badge.
+    Named build calls were already prepared from their matched app fixture.
+    """
+    from PIL import Image
+    import club_crests
+    import crest_sources
+    image = club_crests.read(name, country) if name and country else None
+    if image is None and not (name and country):
+        image = crest_sources.fetch(rel, dest.parent / 'source-cache')
+    if image is None:
+        image = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+    else:
+        image.thumbnail((256, 256), Image.Resampling.LANCZOS)
+        square = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+        square.alpha_composite(image, ((256-image.width)//2, (256-image.height)//2))
+        image = square  # Preserve the real crest's aspect ratio inside circular video slots.
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    image.save(dest, format='PNG')
     return dest
 
 
@@ -1147,27 +1155,43 @@ def _fixture_key(values) -> tuple[str, str, str, str] | None:
 
 
 def fixture_for_pick(pick: dict, fixtures: list | None) -> dict | None:
-    """Resolve either the published fixture ID or shortlist's raw (date, country, home, away) key."""
-    by_id, by_key, by_teams = {}, {}, {}
-    for fixture in fixtures or []:
-        fid = str(fixture.get("id") or "")
-        if fid:
-            by_id[fid] = fixture
-        key = _fixture_key((fixture.get("date"), fixture.get("country"), fixture.get("home"), fixture.get("away")))
-        if key:
-            by_key[key] = fixture
-            by_teams[(key[0], key[2], key[3])] = fixture
-    fid = str(pick.get("fixture") or "")
-    if fid and fid in by_id:
-        return by_id[fid]
-    key = _fixture_key(pick.get("key"))
-    if key and key in by_key:
-        return by_key[key]
-    if not key:
-        key = _fixture_key((pick.get("date"), pick.get("country"), pick.get("home"), pick.get("away")))
-    if key:
-        return by_teams.get((key[0], key[2], key[3]))
-    return None
+    """Resolve published ID, serialized/raw shortlist key or kickoff-qualified names.
+
+    Country is always part of name matching. Duplicate matches are ambiguous,
+    not an excuse to choose another club's badge or league source.
+    """
+    import club_crests
+    def key(values):
+        raw = _fixture_key(values)
+        if not raw:
+            return None
+        date, country, home, away = raw
+        country = club_crests.country_key(country)
+        home, away = club_crests.identity(home, country), club_crests.identity(away, country)
+        return (date, country, home, away) if date and country and home and away else None
+
+    fid = str(pick.get('fixture') or '')
+    direct = [f for f in fixtures or [] if fid and str(f.get('id') or '') == fid]
+    if len(direct) == 1:
+        fixture = direct[0]
+        if pick.get('country') and club_crests.country_key(pick['country']) != club_crests.country_key(fixture.get('country')):
+            return None
+        for side in ('home', 'away'):
+            if pick.get(side) and club_crests.identity(pick[side], fixture.get('country')) != club_crests.identity(fixture.get(side), fixture.get('country')):
+                return None
+        date = str(pick.get('date') or pick.get('kickoff') or '')[:10]
+        if date and date != str(fixture.get('date') or fixture.get('kickoff') or '')[:10]:
+            return None
+        return fixture
+    wanted = key(pick.get('key'))
+    if wanted is None and fid.count('|') == 3:
+        wanted = key(fid.split('|'))
+    if wanted is None:
+        wanted = key((pick.get('date') or pick.get('kickoff'), pick.get('country'), pick.get('home'), pick.get('away')))
+    if wanted is None:
+        return None
+    matches = [f for f in fixtures or [] if key((f.get('date') or f.get('kickoff'), f.get('country'), f.get('home'), f.get('away'))) == wanted]
+    return matches[0] if len(matches) == 1 else None
 
 
 def badges_for_pick(pick: dict, fixtures: list | None) -> dict:
@@ -1765,6 +1789,7 @@ def build(picks: list, outfile: Path, *, assets: Path, work: Path | None = None,
 
     global _ACTIVE_SIZE
     prev_size = _ACTIVE_SIZE
+    crest_context = None
     _ACTIVE_SIZE = _resolve_size(aspect)
     try:
         ff = _ffmpeg()
@@ -1794,6 +1819,10 @@ def build(picks: list, outfile: Path, *, assets: Path, work: Path | None = None,
         crests = work / "crests"
         crests.mkdir(exist_ok=True)
 
+        import club_crests
+        import crest_sources
+        crest_context = club_crests.using_prepared(crest_sources.prepare(picks, fixtures, crests / 'source-cache'))
+        crest_context.__enter__()
         n = len(picks)
         if aspect == "9:16":
             # The Facebook cover/opening uses only the exact, already verified filmed matches.
@@ -1813,14 +1842,14 @@ def build(picks: list, outfile: Path, *, assets: Path, work: Path | None = None,
             pi += 1
             fx = fixture_for_pick(p, fixtures) or {}
             badges = p.get("badges") or fx.get("badges") or {}
-            hb = fetch_badge(badges.get("home"), crests / f"h{pi}.png", logo)
-            ab = fetch_badge(badges.get("away"), crests / f"a{pi}.png", logo)
+            hb = fetch_badge(badges.get("home"), crests / f"h{pi}.png", logo, name=p.get("home"), country=p.get("country"))
+            ab = fetch_badge(badges.get("away"), crests / f"a{pi}.png", logo, name=p.get("away"), country=p.get("country"))
             detail = load_detail(p, fx_dir)
             # The chart has to show the featured market as its tallest bar (user rule 2026-10-21), and the board's
             # own pick is not always the strongest market in the fixture detail — so the video features the
             # strongest market the match actually offers, still 65%+ and still priced. Everything else is untouched.
             # Preserve the exact market and price selected by the bounded card planner.
-            table = reel_insights.standing(tables, p) if tables else None
+            table = reel_insights.standing(tables, {**fx, **p}) if tables else None
             ev = reel_insights.evidence_lines(detail, p, table)
             bars = reel_insights.market_rows(detail, p)
             for stage in reel_insights.slide_plan(p, detail, table):
@@ -1882,6 +1911,8 @@ def build(picks: list, outfile: Path, *, assets: Path, work: Path | None = None,
                  outfile.stat().st_size // 1024, music.MUSIC_FILE)
         return outfile
     finally:
+        if crest_context is not None:
+            crest_context.__exit__(None, None, None)
         _ACTIVE_SIZE = prev_size
 
 

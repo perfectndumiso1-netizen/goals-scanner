@@ -431,7 +431,12 @@ def main(argv=None):
                     prepare_crests(post['graphic'],work/'crests')
                 if post.get('graphics'):
                     if kind!='editorial' or len(post['graphics'])!=4:raise ValueError('Exactly four editorial graphics required')
-                    post['images']=[str(render(spec,work/f'{kind}-{n+1}.jpg')) for n,spec in enumerate(post['graphics'])]
+                    import club_crests
+                    import crest_sources
+                    source = content.load(Path(args.source)/'latest.json', {})
+                    prepared = crest_sources.prepare(post['graphics'], source.get('fixtures', []), work/'app-crests')
+                    with club_crests.using_prepared(prepared):
+                        post['images']=[str(render(spec,work/f'{kind}-{n+1}.jpg')) for n,spec in enumerate(post['graphics'])]
                     post['image_sha256s']=[hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in post['images']]
                     post['image']=post['images'][0]
                 else:

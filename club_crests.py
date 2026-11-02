@@ -1,8 +1,11 @@
 """Offline, country-qualified club crest registry. No API/provider ID guessing.
 
-Only pinned, hash-verified local PNGs are read. Unknown identities omit artwork;
+Pinned local PNGs are preferred; callers may scope verified app-fixture artwork.
+Unknown identities omit artwork;
 never substitute another crest, an app logo, a flag or an invented badge.
 """
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 import hashlib
 import json
@@ -11,11 +14,40 @@ import re
 import unicodedata
 
 ROOT=Path(__file__).resolve().parent/'assets/club-crests'
+_PREPARED = ContextVar('club_crests_prepared', default={})
 
 
 def normal(value):
     if not isinstance(value,str):return ''
     return ''.join(c for c in unicodedata.normalize('NFKD',value).casefold() if c.isalnum())
+
+
+def country_key(country):
+    key = normal(country)
+    return {'turkiye': 'turkey', 'unitedstates': 'usa', 'unitedstatesofamerica': 'usa',
+            'czechia': 'czechrepublic', 'korearepublic': 'southkorea'}.get(key, key)
+
+
+def identity(name, country):
+    """Exact, reviewed country-qualified aliases only; no fuzzy club matching."""
+    key = country_key(country), normal(name)
+    if not all(key):
+        return ''
+    index = registry()
+    entry = index.get(key)
+    if key in index and entry is None:
+        return ''
+    return normal(entry['name']) if entry else key[1]
+
+
+@contextmanager
+def using_prepared(images):
+    """Artwork prepared by crest_sources; never stored in a post/ledger/spec."""
+    token = _PREPARED.set(images)
+    try:
+        yield
+    finally:
+        _PREPARED.reset(token)
 
 
 @lru_cache(maxsize=1)
@@ -25,7 +57,7 @@ def registry():
         if data['version']!=1 or len(data['entries'])>512:return {}
         index={}
         for entry in data['entries']:
-            country=normal(entry['country'])
+            country=country_key(entry['country'])
             for alias in entry['aliases']:
                 key=country,normal(alias)
                 if key in index and (index[key] is None or index[key]['file']!=entry['file']):
@@ -37,8 +69,10 @@ def registry():
 
 def read(name,country):
     if not normal(name) or not normal(country):return None
-    entry=registry().get((normal(country),normal(name)))
-    if not entry:return None
+    entry=registry().get((country_key(country),normal(name)))
+    if not entry:
+        image = _PREPARED.get().get((country_key(country), normal(name)))
+        return image.copy() if image is not None else None
     try:
         if not re.fullmatch(r'[a-z0-9-]+\.png',entry['file']):return None
         path=ROOT/entry['file']
