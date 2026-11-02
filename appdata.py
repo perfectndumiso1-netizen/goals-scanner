@@ -138,6 +138,11 @@ def _compact_evidence(ev: dict | None) -> dict | None:
     return out
 
 
+def fixture_badges(ls: dict | None) -> dict:
+    """Only this matched event's artwork; never a country-ambiguous name cache."""
+    return {side: (ls or {}).get(side + '_img') for side in ('home', 'away')}
+
+
 def update_badges(path: Path, rows: list, ls_map: dict, extra: dict | None = None, src: Path | None = None) -> dict:
     """Persistent {team short name: Livescore image path}; grows with every run, so league tables and
     history pages can show badges for teams that are not in today's fixtures. Reads `src` (the live file) when
@@ -483,6 +488,7 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d.get("diff") else 0, d.get("diff_pp"), d.get("ev")] for d in sels],
             "priced": bool(r.sb), "top": top, "safe": safe_best, "hi": hi, "bo": _board(sels), "odds_asof": getattr(r, "sb_asof", None),
             "badges": {"home": badges.get(fx["home"]), "away": badges.get(fx["away"])},
+            "fixture_badges": fixture_badges(ls),
             "livescore_id": eid,
             # full Sportybet event meta so the app can deep-link the match into Sportybet ("open in Sportybet")
             "sportybet_event": ({"id": r.sb_event["id"], "country": r.sb_event.get("country"),

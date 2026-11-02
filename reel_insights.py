@@ -210,65 +210,116 @@ def featured_pick(pick: dict, detail: dict | None, *, min_p: float = 0.65,
 
 # ----------------------------------------------------------------------------- standings
 
-def league_tables(leagues_dir: Path | None) -> dict:
-    """{(normalised country, normalised league): table rows}, read from the app's league files.
+class LeagueTables(dict):
+    """Keep every app table's source identity, including duplicate display labels."""
+    def __init__(self):
+        super().__init__()
+        self.entries = []
 
-    The league page already publishes the current-season table (`leagues.compute_table`), so the video shows the
-    same numbers the app shows. Only the leagues the app actually has a table for are loaded — everything else is
-    simply absent and the slide does without a standing.
-    """
-    out: dict = {}
+
+def league_tables(leagues_dir: Path | None) -> dict:
+    """Read existing app tables only. Missing/invalid files never trigger API calls."""
+    out = LeagueTables()
     if not leagues_dir:
         return out
-    d = Path(leagues_dir)
+    directory = Path(leagues_dir)
     try:
-        index = json.loads((d / "index.json").read_text(encoding="utf-8"))
+        index = json.loads((directory / "index.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return out
-    rows = index.get("leagues") if isinstance(index, dict) else index   # index.json = {count, leagues: [...]}
+    rows = index.get("leagues") if isinstance(index, dict) else index
     for entry in rows if isinstance(rows, list) else []:
-        if not entry.get("table") or not entry.get("slug"):
+        if not isinstance(entry, dict) or not entry.get("table"):
             continue
+        slug = entry.get("slug")
+        if not isinstance(slug, str) or Path(slug).name != slug or not slug.endswith('.json'):
+            continue
+        path = directory / slug
         try:
-            detail = json.loads((d / entry["slug"]).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            if path.is_symlink():
+                continue
+            detail = json.loads(path.read_text(encoding="utf-8"))
+            table = detail.get("table")
+            if not isinstance(table, list) or not table or not all(isinstance(r, dict) for r in table):
+                continue
+            from club_crests import country_key
+            country, league = entry.get('country'), entry.get('league')
+            if detail.get('country') and country_key(detail['country']) != country_key(country):
+                continue
+            if detail.get('league') and norm(detail['league']) != norm(league):
+                continue
+            out[(norm(country), norm(league))] = table
+            out.entries.append({'country': country, 'league': league, 'table': table,
+                                'div': detail.get('teams_div') or ('LS:' + detail['key'] if detail.get('key') else '')})
+        except (OSError, ValueError, TypeError, AttributeError):
             continue
-        table = detail.get("table") or []
-        if table:
-            out[(norm(entry.get("country")), norm(entry.get("league")))] = table
     return out
 
 
+def _league_identity(country, league):
+    from club_crests import country_key, normal
+    # Explicit display aliases only, never substring or country-free matching.
+    aliases = {
+        'spain': {'segundadivision': 'laliga2'},
+        'southafrica': {'premierleague': 'premiership', 'premiersoccerleague': 'premiership'},
+        'greece': {'superleague1': 'superleague'},
+        'portugal': {'ligaportugal': 'primeiraliga', 'ligaportugalbetclic': 'primeiraliga'},
+    }
+    value = normal(league)
+    return aliases.get(country_key(country), {}).get(value, value)
+
+
+def _table_candidates(tables, pick):
+    from club_crests import country_key
+    country = country_key(pick.get('country'))
+    league = _league_identity(country, pick.get('league'))
+    if not country or not league:
+        return []
+    entries = tables.entries if isinstance(tables, LeagueTables) else [
+        {'country': c, 'league': lg, 'table': table, 'div': ''} for (c, lg), table in tables.items()]
+    candidates = [e for e in entries if country_key(e['country']) == country and
+                  _league_identity(country, e['league']) == league]
+    div = pick.get('div')
+    if isinstance(div, str) and div.startswith('LS:') and any(e['div'] for e in candidates):
+        candidates = [e for e in candidates if e['div'] == div]
+    return candidates
+
+
 def _lookup_table(tables: dict, pick: dict) -> list[dict] | None:
-    if not tables:
-        return None
-    country, league = norm(pick.get("country")), norm(pick.get("league"))
-    if (country, league) in tables:
-        return tables[(country, league)]
-    for (c, lg), table in tables.items():
-        if lg == league and (not c or not country or c == country):
-            return table
-    if league:
-        for (c, lg), table in tables.items():
-            if lg and (lg in league or league in lg):
-                return table
-    return None
+    candidates = _table_candidates(tables or {}, pick)
+    return candidates[0]['table'] if len(candidates) == 1 else None
 
 
 def standing(tables: dict, pick: dict) -> dict | None:
-    """{'league':…, 'teams':[…], 'size':n} for both clubs, or None when the table does not list them."""
-    table = _lookup_table(tables or {}, pick)
-    if not table:
+    """Verified app rows, preserving a known club even if its opponent is missing.
+
+    Never borrow a similar league in another country or silently relabel a cup as
+    a domestic league. Conflicting source tables/club aliases stay unavailable.
+    """
+    from club_crests import identity
+    country = pick.get('country')
+    wanted = {side: identity(pick.get(side), country) for side in ('home', 'away')}
+    if not all(wanted.values()) or wanted['home'] == wanted['away']:
         return None
-    want = {norm(pick.get("home")): "home", norm(pick.get("away")): "away"}
-    found = {}
-    for row in table:
-        side = want.get(norm(row.get("team")))
-        if side:
-            found[side] = row
-    if len(found) < 2:
+    results = []
+    for entry in _table_candidates(tables or {}, pick):
+        table, found = entry['table'], {}
+        for side, name in wanted.items():
+            matches = [row for row in table if isinstance(row, dict) and identity(row.get('team'), country) == name]
+            if len(matches) != 1:
+                continue
+            row = matches[0]
+            if (type(row.get('pos')) is int and 1 <= row['pos'] <= len(table) and
+                type(row.get('p')) is int and 0 <= row['p'] <= 200 and
+                type(row.get('pts')) is int and -100 <= row['pts'] <= 600):
+                found[side] = row
+        if found:
+            results.append({'league': str(entry['league'] or ''), 'size': len(table), 'teams': found})
+    if not results:
         return None
-    return {"league": str(pick.get("league") or ""), "size": len(table), "teams": found}
+    best = max(len(r['teams']) for r in results)
+    results = [r for r in results if len(r['teams']) == best]
+    return results[0] if all(r == results[0] for r in results) else None
 
 
 def standing_line(row: dict | None, size: int) -> str:
