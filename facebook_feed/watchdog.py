@@ -19,6 +19,15 @@ from facebook_post import _NoRedirect
 
 MAX_ATTEMPTS = 3
 BACKOFF = (10, 20, 40)
+MAX_CATALOG_PAGES = 10  # Same safety ceiling enforced by cli.config.
+
+
+def preparation_allowance(package, max_pages):
+    """One source of truth for admission debits AND release validation."""
+    if type(max_pages) is not int or not 1 <= max_pages <= MAX_CATALOG_PAGES:
+        raise storage.StateError('Invalid watchdog page bound; no provider request allowed')
+    return 5 * max_pages + 6 if package else 3 * max_pages + 3
+
 SAFE_SKIPS = {
     'no distinct verified upcoming fixture for this slot',
     'No safely upcoming 1X2 selections on Bet Advisor; no filler',
@@ -129,6 +138,9 @@ def reconcile_known(state, now, factory=PageFeed):
 
 
 def assess(state, now, run_key, *, max_pages=10, daily_budget=100):
+    preparation_allowance(False, max_pages)
+    if type(daily_budget) is not int or not 1 <= daily_budget <= 100:
+        raise storage.StateError('Invalid watchdog daily bound; no provider request allowed')
     journal = sync(state, now)
     current = current_slot(state,now)
     if current is None:
@@ -183,7 +195,7 @@ def assess(state, now, run_key, *, max_pages=10, daily_budget=100):
     # Four-card slots can read two repeated season catalogs plus the day,
     # and at most six detail cross-checks. Keep crash debits conservative.
     package = key.rsplit(':',1)[-1].startswith('match')
-    hold = min((5 * max_pages + 6) if package else (3 * max_pages + 3), available)
+    hold = min(preparation_allowance(package, max_pages), available)
     budget['requests'] += hold
     row['quota_hold'] = {'utc_date': day, 'amount': hold, 'released': False}
     row['attempts'] += 1
@@ -203,7 +215,8 @@ def release_quota_hold(state, row):
     amount = hold.get('amount')
     if type(amount) is int and amount==0 and hold.get('source')=='published-bet-advisor' and hold.get('released') is False:
         hold['released']=True;return
-    if (hold.get('released') is not False or type(amount) is not int or not 1 <= amount <= 33 or
+    if (hold.get('released') is not False or type(amount) is not int or not 1 <= amount <= preparation_allowance(True, MAX_CATALOG_PAGES) or
+        type(budget.get('requests')) is not int or not 0 <= budget['requests'] <= 100 or
         hold.get('utc_date') != budget.get('utc_date') or budget.get('requests', 0) < amount):
         raise storage.StateError('Invalid watchdog quota hold; no provider request allowed')
     budget['requests'] -= amount
@@ -262,8 +275,30 @@ def audit(state, now, pipeline_ok=True):
     active = journal['slots'].get(current[0], {}) if current else {}
     retry_expected = active.get('status') in ('waiting', 'verifying') and active.get('attempts', 0) < MAX_ATTEMPTS
     if not pipeline_ok and not retry_expected:
-        incidents.append({'slot': f'pipeline:{now.date()}', 'diagnosis': 'workflow_step_failed', 'attempts': 0})
-    return {'checked_at': now.isoformat(), 'incidents': incidents, 'counts': {
+        incidents.append({'slot': f'pipeline:{now.date()}', 'diagnosis': 'workflow_step_failed', 'attempts': active.get('attempts', 0)})
+    # A missed, expired slot cannot be repaired by a later resend. Retain it
+    # verbatim in the journal/report, but do not present yesterday's terminal
+    # misses as today's pipeline failure. Old unknown publications remain active.
+    historical = [i for i in incidents if i['diagnosis'] == 'slot_expired_without_delivery'
+                  and content.local(journal['slots'][i['slot']]['start']).date() < now.date()]
+    incidents = [i for i in incidents if i not in historical]
+    budget = state.get('highlightly_api', {})
+    quota = {k: budget.get(k) for k in ('utc_date', 'requests', 'remaining')}
+    quota['requests_include_conservative_holds'] = True
+    quota['unreleased_hold_present'] = any(
+        r.get('quota_hold', {}).get('released') is False and
+        r['quota_hold'].get('utc_date') == budget.get('utc_date') and
+        type(r['quota_hold'].get('amount')) is int and r['quota_hold']['amount'] > 0
+        for r in journal['slots'].values())
+    if (budget.get('utc_date') == now.astimezone(timezone.utc).date().isoformat() and
+        budget.get('requests', 0) >= 100 and quota['unreleased_hold_present']):
+        # Do not hide a real current block just because its debit is conservative;
+        # also NEVER refund an old run's hold or infer unused remote allowance.
+        incidents.append({'slot': f'pipeline:{now.date()}',
+                          'diagnosis': 'provider_budget_held_after_interrupted_preparation',
+                          'attempts': active.get('attempts', 0)})
+    return {'checked_at': now.isoformat(), 'incidents': incidents, 'historical_incidents': historical,
+            'quota_accounting': quota, 'counts': {
         s: sum(r['status'] == s for r in journal['slots'].values())
         for s in ('delivered', 'skipped', 'waiting', 'pending', 'preparing', 'reserved', 'verifying', 'needs_attention')}}
 
@@ -282,21 +317,43 @@ def json_request(opener, url, payload=None, token=None):
 
 def notify(report, state=None, opener=None, *, allow_github=True):
     """Only fixed diagnosis enums, counts and run URLs leave the runner. No raw errors."""
-    if not report['incidents']:
+    active = report['incidents']
+    historical = report.get('historical_incidents', [])
+    if not active and not historical:
         return 'not_needed'
-    # Same root cause gets one notification per SAST day, not one for each
-    # downstream missed slot. New diagnoses still produce a fresh alert.
     day = report.get('checked_at', datetime.now(content.SAST).isoformat())[:10]
-    digest = hashlib.sha256(json.dumps({'day': day, 'diagnoses': sorted({i['diagnosis'] for i in report['incidents']})}, sort_keys=True).encode()).hexdigest()
     alerts = (state or {}).get('editorial_delivery', {}).setdefault('alerts', {})
-    if digest in alerts:
+    def fingerprint(day, items):
+        # Retain the existing marker format so already-notified old incidents
+        # are not announced again just because this code was upgraded.
+        return hashlib.sha256(json.dumps({'day': day, 'diagnoses': sorted({i['diagnosis'] for i in items})}, sort_keys=True).encode()).hexdigest()
+    active_key = fingerprint(day, active) if active else None
+    fresh_active = active if active_key not in alerts else []
+    groups = {}
+    for item in historical:
+        groups.setdefault(item['slot'].split(':')[1], []).append(item)
+    fresh_history = []
+    markers = [active_key] if fresh_active else []
+    for origin, items in groups.items():
+        marker = fingerprint(origin, items)
+        if marker not in alerts:
+            fresh_history.extend(items);markers.append(marker)
+    if not fresh_active and not fresh_history:
         return 'already_alerted'
+    digest = markers[0] if len(markers) == 1 else hashlib.sha256(json.dumps(sorted(markers)).encode()).hexdigest()
     repo = os.getenv('GITHUB_REPOSITORY', '')
     run = os.getenv('GITHUB_RUN_ID', '')
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo) or not run.isdigit():
         return 'unavailable'
-    text = 'Facebook posting needs attention.\n' + '\n'.join(
-        f"{i['slot']}: {i['diagnosis']} (attempts {i['attempts']})" for i in report['incidents'])
+    text = 'Facebook posting needs attention.' if fresh_active else 'Facebook historical delivery misses (not a current pipeline failure).'
+    if fresh_active:
+        text += '\nCurrent issues:\n' + '\n'.join(
+            f"{i['slot']}: {i['diagnosis']} (attempts {i['attempts']})" for i in fresh_active)
+    if fresh_history:
+        text += '\nHistorical expired slots — not replayed:\n' + '\n'.join(
+            f"{i['slot']}: {i['diagnosis']} (attempts {i['attempts']})" for i in fresh_history)
+    elif historical:
+        text += f'\nPreviously reported historical misses retained in audit: {len(historical)}.'
     text += f'\nNo blind resend was performed.\nhttps://github.com/{repo}/actions/runs/{run}'
     opener = opener or build_opener(_NoRedirect())
     bot, chat = os.getenv('TELEGRAM_BOT_TOKEN', ''), os.getenv('TELEGRAM_CHAT_ID', '')
@@ -340,7 +397,8 @@ def notify(report, state=None, opener=None, *, allow_github=True):
         except Exception:
             pass
     if delivered:
-        alerts[digest] = delivered
+        for marker in markers:
+            alerts[marker] = delivered
         # Bound notification metadata only, never publication/unknown evidence.
         while len(alerts) > 64:
             del alerts[next(iter(alerts))]
@@ -352,7 +410,7 @@ def main(argv=None):
     from .cli import config, output, scores_approved, editorial_source_approved
     from .editorial import schedule
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('assess', 'audit', 'alert'))
+    parser.add_argument('phase', choices=('assess', 'audit', 'alert', 'inspect'))
     parser.add_argument('--work', default='tmp/facebook-feed')
     args = parser.parse_args(argv)
     work = Path(args.work); path = work / 'checkpoint/state.json'
@@ -360,6 +418,30 @@ def main(argv=None):
     cfg = config('config/facebook-feed.json')
     repo, branch = os.getenv('GITHUB_REPOSITORY', ''), os.getenv('GITHUB_REF_NAME', '')
     run_key = os.getenv('GITHUB_RUN_ID', '') + '-' + os.getenv('GITHUB_RUN_ATTEMPT', '1')
+    if args.phase == 'inspect':
+        # Read-only PR/operator inspection. Never writes a production checkpoint,
+        # calls Page/provider endpoints, admits work or changes quota counters.
+        try:
+            if repo != 'perfectndumiso1-netizen/goals-scanner' or not os.getenv('GITHUB_REPOSITORY_ID','').isdigit():
+                raise storage.StateError('Inspection repository identity unavailable')
+            prefix = storage.namespace(repo, 'main', True)
+            inspected = storage.restore(repo, 'main', os.environ['GITHUB_REPOSITORY_ID'], prefix,
+                                        os.environ['GH_READ_TOKEN'], work/'inspect-restore')
+            if inspected is None:
+                raise storage.StateError('Inspection cannot establish durable state')
+            report = audit(inspected, now)
+            report['mode'] = 'read_only_snapshot_no_mutations'
+            report['latest_admissions'] = [
+                {'slot': key, **{k: row.get(k) for k in ('run_key','status','diagnosis','attempts')},
+                 'quota_hold': {k: row.get('quota_hold',{}).get(k) for k in ('utc_date','amount','released')}}
+                for key,row in inspected['editorial_delivery']['slots'].items()
+                if row.get('quota_hold',{}).get('utc_date') == inspected.get('highlightly_api',{}).get('utc_date')
+                and row.get('quota_hold',{}).get('released') is False]
+            print('::notice::Read-only editorial ledger audit: '+json.dumps(report,separators=(',',':')))
+            return 0
+        except Exception:
+            print('::error::Read-only editorial inspection unavailable; no state changed.')
+            return 1
     if branch != 'main' or os.getenv('WATCHDOG_REQUEST_PUBLISH') != 'true':
         output('allow_prepare', 'false')
         return 0
@@ -372,13 +454,16 @@ def main(argv=None):
             supplied = os.getenv('WATCHDOG_HEALTH', '')
             try:
                 health = json.loads(supplied)
-                safe = []
-                for item in health['incidents'][:100]:
-                    if (re.fullmatch(r'(?:editorial:\d{4}-\d{2}-\d{2}:[a-z]+|pipeline(?::\d{4}-\d{2}-\d{2})?|configuration)', item['slot']) and
-                        re.fullmatch(r'[a-z_]{1,70}', item['diagnosis']) and type(item['attempts']) is int and 0 <= item['attempts'] <= MAX_ATTEMPTS):
-                        safe.append({k: item[k] for k in ('slot', 'diagnosis', 'attempts')})
-                if safe:
-                    report['incidents'] = safe
+                parsed = {'incidents': [], 'historical_incidents': []}
+                for category in parsed:
+                    for item in health.get(category, [])[:100]:
+                        if (re.fullmatch(r'(?:editorial:\d{4}-\d{2}-\d{2}:(?:[a-z]+|match0[1-9])|pipeline(?::\d{4}-\d{2}-\d{2})?|configuration)', item['slot']) and
+                            re.fullmatch(r'[a-z_]{1,70}', item['diagnosis']) and type(item['attempts']) is int and 0 <= item['attempts'] <= MAX_ATTEMPTS):
+                            if category == 'historical_incidents' and (not item['slot'].startswith('editorial:') or item['diagnosis'] != 'slot_expired_without_delivery'):
+                                continue
+                            parsed[category].append({k: item[k] for k in ('slot', 'diagnosis', 'attempts')})
+                if any(parsed.values()):
+                    report.update(parsed)
             except (ValueError, KeyError, TypeError):
                 pass
             result = notify(report)
@@ -422,7 +507,7 @@ def main(argv=None):
         result = notify(report, state, allow_github=False)
         report['notification'] = result
         output('health_report', json.dumps(report, separators=(',', ':')))
-        output('alert_fallback', 'true' if report['incidents'] and result not in ('telegram', 'already_alerted') else 'false')
+        output('alert_fallback', 'true' if (report['incidents'] or report.get('historical_incidents')) and result not in ('telegram', 'already_alerted') else 'false')
         storage.write(work / 'watchdog-report.json', report)
         if state is not None:
             storage.write(path, state)
@@ -430,7 +515,7 @@ def main(argv=None):
         if os.getenv('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as target:
                 target.write('## Facebook delivery watchdog\n```json\n' + json.dumps(report, indent=2) + '\n```\n')
-        return 1 if report['incidents'] else 0
+        return 1 if report['incidents'] or result in ('failed','unavailable') else 0
     except Exception:
         # No raw network/config exception, credential, Graph message or signed URL.
         print('::error::Watchdog could not establish safe delivery state; no publishing or reset allowed.')
