@@ -206,7 +206,7 @@ class Client:
                     minute_limit = int(headers['X-RateLimit-Limit'])
                     minute_remaining = int(headers['X-RateLimit-Remaining'])
                     minute_reset = int(headers['X-RateLimit-Reset'])
-                    if minute_limit != 30 or not 0 <= minute_remaining <= minute_limit or not received.timestamp() < minute_reset <= received.timestamp() + 61:
+                    if not self.cfg['requests_per_minute'] <= minute_limit <= 600 or not 0 <= minute_remaining <= minute_limit or not received.timestamp() < minute_reset <= received.timestamp() + 61:
                         raise ValueError()
                     if minute_remaining == 0: book['after'] = max(book['after'], minute_reset)
                     expected = int((now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp())

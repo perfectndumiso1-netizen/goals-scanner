@@ -28,7 +28,7 @@ The new **KickoffAPI secondary readiness** workflow is manual-only, main-only, a
 
 - Key travels only in the `x-api-key` header to the fixed HTTPS API origin.
 - Verify `/account/status` before factual requests each UTC day. Use numerical daily allowance and usage, not a possibly stale plan-name string.
-- Read `X-RateLimit-Daily-*` for daily accounting; unprefixed headers describe the minute window. A paid/unknown allowance is refused by this Free-only profile.
+- Read `X-RateLimit-Daily-*` for daily accounting; unprefixed headers describe the minute window. A paid/unknown daily allowance is refused by this Free-only profile. A server minute window between the local cap and 600 is accepted, but the local rolling-minute ceiling remains 30; a looser server window never increases our allowance. The live Free key advertised 100/day and 60/minute, unlike the published 30/minute figure. Inclusive remaining values and one second of reset rounding are accepted without refunding locally charged attempts.
 - Import external server usage conservatively. Count uncertain/malformed/failed attempts; never refund them or automatically retry.
 - The 100th local request is valid; a 101st is blocked. Key changes do not reset the ledger. UTC rollover is not SAST midnight; cooldowns survive it. Observed monthly exhaustion also blocks calls.
 - Require a caller-supplied **durable checkpoint acknowledgement before every physical request**. Missing/corrupt state or an unacknowledged checkpoint fails closed. `initial_state` is explicit first-time initialization, not recovery from missing state.

@@ -159,7 +159,7 @@ def test_http_failures_remain_charged_redacted_and_never_retry(monkeypatch,code)
 
 
 @pytest.mark.parametrize('bad',[{'X-RateLimit-Daily-Limit':'7500'}, {'X-RateLimit-Daily-Remaining':'101'},
-                               {'X-RateLimit-Daily-Reset':'0'}, {'X-RateLimit-Limit':'120'}, {'Date':'invalid'}])
+                               {'X-RateLimit-Daily-Reset':'0'}, {'X-RateLimit-Limit':'0'}, {'Date':'invalid'}])
 def test_unverified_headers_never_unlock_facts(monkeypatch,bad):
     client,opener,state,_=setup(monkeypatch,Response(headers=bad))
     with pytest.raises(ko.KickoffError):client.request('account/status')
@@ -298,3 +298,12 @@ def test_rate_observation_never_retains_arbitrary_header_text_or_credentials(mon
     assert client.last_rate_observation['daily_limit'] is None
     assert 'synthetic-private-value' not in json.dumps(client.last_rate_observation)
     assert 'Authorization' not in client.last_rate_observation
+
+
+def test_live_free_server_sixty_minute_window_never_raises_local_thirty_cap(monkeypatch):
+    client,opener,state,_=setup(monkeypatch,Response(headers={'X-RateLimit-Limit':'60','X-RateLimit-Remaining':'59'}))
+    client.request('account/status')
+    assert client.cfg['requests_per_minute']==30 and state['kickoff_api']['requests']==1
+    state['kickoff_api']['minute']=[NOW.timestamp()]*30
+    with pytest.raises(ko.KickoffError,match='per-minute'):client.request('account/status')
+    assert len(opener.calls)==1
