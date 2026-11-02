@@ -101,3 +101,44 @@ def test_utc_expiry_and_missing_proof_never_credit():
     def fail(*a):raise storage.StateError('unavailable')
     with pytest.raises(storage.StateError):r.reconcile(state,NOW,'synthetic','1','unused',apply=True,reader=fail)
     assert state==before
+
+
+def test_correction_is_durable_with_new_admission_before_any_new_provider_work(tmp_path,monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from facebook_feed import cli,watchdog as w
+    from facebook_feed.editorial import schedule
+    states,data=fixture();original=deepcopy(states[r.PROOFS[-1]['artifact']])
+    original['editorial_delivery'].update(version=1,since='2026-11-02T08:00:00+02:00',
+                                         schedule=[list(x) for x in schedule(cli.config('config/facebook-feed.json'))])
+    original['editorial_delivery']['slots'][r.SLOT]['start']='2026-11-02T08:00:00+02:00'
+    class Clock(datetime):
+        @classmethod
+        def now(cls,tz=None):return NOW
+    monkeypatch.setattr(w,'datetime',Clock);monkeypatch.setattr(cli,'datetime',Clock)
+    for key,value in {'GITHUB_REPOSITORY':r.REPO,'GITHUB_REPOSITORY_ID':'1','GITHUB_REF_NAME':'main',
+                      'GITHUB_RUN_ID':'999','GITHUB_RUN_ATTEMPT':'1','GH_READ_TOKEN':'synthetic',
+                      'WATCHDOG_REQUEST_PUBLISH':'true','FACEBOOK_FEED_PUBLISH':'true'}.items():monkeypatch.setenv(key,value)
+    real=r.reconcile
+    monkeypatch.setattr(r,'reconcile',lambda state,now,token,rid,path,apply=False:
+                        real(state,now,token,rid,path,apply=apply,reader=lambda p,t:deepcopy(data[p]),
+                             loader=lambda proof,*a:(deepcopy(states[proof['artifact']]),'synthetic-state-hash')))
+    monkeypatch.setattr(storage,'restore',lambda *a:deepcopy(original))
+    monkeypatch.setattr(w,'PageFeed',lambda:SimpleNamespace())
+    assert w.main(['assess','--work',str(tmp_path)])==0
+    checkpoint=json.loads((tmp_path/'checkpoint/state.json').read_text())
+    assert checkpoint['highlightly_api']['requests']==56
+    assert checkpoint['editorial_delivery']['rejected_admission_reconciliation']['amount']==100
+    assert checkpoint['editorial_delivery']['slots'][r.SLOT]['status']=='needs_attention'  # No replay/reopen.
+    calls=[]
+    def build(kind,source,now,cfg,state,**kwargs):
+        assert state['highlightly_api']['requests']==0
+        assert state['editorial_delivery']['rejected_admission_reconciliation']['amount']==100
+        calls.append('provider');state['highlightly_api'].update(requests=1,remaining=99)
+        return None,'no distinct verified upcoming fixture for this slot'
+    monkeypatch.setattr(cli,'build',build)
+    monkeypatch.setattr(storage,'restore',lambda *a:pytest.fail('No restore over owned admission'))
+    assert cli.main(['prepare','--kind','editorial','--publish','--watchdog-checkpoint','--work',str(tmp_path)])==0
+    final=json.loads((tmp_path/'checkpoint/state.json').read_text())
+    assert calls==['provider'] and final['highlightly_api']['requests']==1
+    assert final['posts']==[] and final['editorial_delivery']['slots'][r.SLOT]['status']=='needs_attention'
