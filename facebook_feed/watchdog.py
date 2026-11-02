@@ -431,6 +431,12 @@ def main(argv=None):
                 raise storage.StateError('Inspection cannot establish durable state')
             report = audit(inspected, now)
             report['mode'] = 'read_only_snapshot_no_mutations'
+            from .rejected_admissions import reconcile as reconcile_rejected
+            try:
+                report['rejected_admission_proof'] = reconcile_rejected(
+                    inspected, now, os.environ['GH_READ_TOKEN'], os.environ['GITHUB_REPOSITORY_ID'], work/'rejected-proof', apply=False)
+            except Exception:
+                report['rejected_admission_proof'] = 'unavailable_no_credit'
             report['latest_admissions'] = [
                 {'slot': key, **{k: row.get(k) for k in ('run_key','status','diagnosis','attempts')},
                  'quota_hold': {k: row.get('quota_hold',{}).get(k) for k in ('utc_date','amount','released')}}
@@ -478,6 +484,16 @@ def main(argv=None):
             book(state,now,schedule(cfg))
             enabled = cfg['enabled'] and not cfg['dry_run'] and cfg.get('editorial', {}).get('enabled') and 'editorial' in cfg.get('authorized_kinds', []) and editorial_source_approved(cfg,now) and os.getenv('FACEBOOK_FEED_PUBLISH', '').lower() == 'true'
             if enabled:
+                # One named incident only; no generic crash-hold refunds. Positive
+                # immutable GitHub run/guard/artifact proof is mandatory.
+                from .rejected_admissions import reconcile as reconcile_rejected
+                try:
+                    correction = reconcile_rejected(state, now, os.environ['GH_READ_TOKEN'],
+                        os.environ.get('GITHUB_REPOSITORY_ID',''), work/'rejected-proof', apply=True)
+                except Exception:
+                    correction = 'unavailable_no_credit'
+                if correction != 'not_applicable':
+                    print('::notice::Rejected preparation admission accounting: '+correction)
                 reconcile_known(state, now)
                 allowed, reason = assess(state, now, run_key, max_pages=cfg['highlightly']['max_pages_per_poll'], daily_budget=cfg['highlightly']['daily_request_budget'])
                 if allowed:

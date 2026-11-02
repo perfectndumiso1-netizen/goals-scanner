@@ -41,10 +41,18 @@ The old audit retained these misses as active incidents across days. Consequentl
 
 ## Recovery boundaries
 
-No ledger reset/bootstrap, old-hold refund, new key, quota/permission change, content replay, forced dispatch or manual Facebook mutation is part of this repair. The shared 100/day transport limit and genuine UTC rollover remain unchanged. If old interrupted admissions have already consumed today's accounted allowance, this patch does not manufacture more allowance: it reports that block, and the normal UTC rollover is the safe automatic boundary. No SAST-midnight reset or key/revision workaround.
+The read-only production snapshot (job 125135861864, 08:46 SAST) confirmed accounted requests **100**, remote remaining **unknown**, and the second failed admission's unreleased **44**. This is a genuine current accounting block, not proof of 100 physical provider calls.
+
+`rejected_admissions.py` is a narrowly pinned correction, **not** a generic old/crash-hold refund or quota reset. It can unbook only these two positively proven, unused debits (56 + 44), only on 2 November's UTC day, and only when the live ledger exactly matches the known 100-unit incident. Before any credit it requires BOTH immutable original admission artifacts, exact protected source SHAs, correct repository/run/attempt ownership, successful admission saves, the exact pre-provider guard failure, and every later reservation/staging/send step skipped. The snapshots must prove the entire 0→56→100 debit chain and no publication entries for either rejected run. Missing, changed, expired or ambiguous evidence means **no credit**. Read-only PR inspection verifies this proof without applying it.
+
+Application subtracts just the proven unused admissions, retains remote header/cooldown fields and all publication/attempt history, and records both artifact hashes and run receipts. The existing durable admission-before-provider checkpoint persists the correction before any new source work. A saved reconciliation receipt forbids repeating the credit even after later genuine usage. Neither the expired slot nor any old Facebook post is reopened/replayed. Arbitrary crashed/unknown holds remain spent. If proof is unavailable, the current block remains visible until the normal UTC rollover; no SAST-midnight reset or key/revision workaround.
+
+No new key, provider allowance increase, permission change, content replay, forced dispatch or manual Facebook mutation is part of this repair. The shared 100/day transport limit, real response-header accounting, cooldowns and genuine UTC rollover remain unchanged.
 
 No existing workflow YAML, timer, posting window, news setting, match-stat model, factual source, graphic count, caption format or media staging protocol is changed. News remains preview-only. A repaired build is not proof of a delivered Facebook post: only acknowledgement and exact publication/media readback can establish that.
 
 ## Regression coverage
 
 `tests/test_watchdog_package_admission.py` uses the **real production package configuration**, not the old bulletin fixture. It covers all 1–10 page bounds and remaining-allowance clipping, a serialized 56-unit assess→CLI prepare hand-off, Page preflight failure, old crash-debit preservation, the 100th/no-101st boundary, corrupt/double-release rejection, historical notification migration, late first notification, numbered-slot issue fallback, old unknown-send blocking, actual pipeline attempt counts and UTC-vs-SAST cap reporting. All external I/O is synthetic.
+
+`tests/test_rejected_admission_reconciliation.py` additionally rejects changed source/owner/run/artifact/snapshot proofs, successful/ambiguous sends, other days, remote quota headers, incomplete proof and duplicate credits. Unrelated posts, cooldowns and unknown sends remain unchanged.

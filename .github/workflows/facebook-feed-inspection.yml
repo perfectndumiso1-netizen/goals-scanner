@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'facebook_feed/watchdog.py'
+      - 'facebook_feed/rejected_admissions.py'
       - 'tests/test_watchdog_package_admission.py'
       - '.github/workflows/facebook-feed-inspection.yml'
   workflow_dispatch:
