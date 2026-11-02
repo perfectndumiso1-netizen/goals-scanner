@@ -1,0 +1,39 @@
+name: KickoffAPI authenticated secondary test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'config/kickoff-secondary.json'
+      - 'kickoff_api.py'
+      - 'scripts/kickoff_probe.py'
+      - '.github/actions/kickoff-probe/**'
+      - '.github/workflows/kickoff-secondary-test.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: kickoff-free-secondary-${{ github.repository_id }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.head_ref == 'arena/94e9594d-goals-scanner' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install locked artifact checkpoint client (no lifecycle scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix .github/actions/kickoff-probe
+      - name: Verify Free account and one league reference (maximum two API calls)
+        uses: ./.github/actions/kickoff-probe
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+          KICKOFF_API_KEY: ${{ secrets.KICKOFF_API_KEY }}
