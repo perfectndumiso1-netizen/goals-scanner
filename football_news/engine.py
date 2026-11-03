@@ -22,7 +22,9 @@ def config(path='config/football-news.json'):
     if (data.get('version')!=1 or type(data.get('daily_news',False)) is not bool or type(data.get('link_posts_without_cleared_photo',False)) is not bool or type(data.get('live_enabled')) is not bool or
         type(data.get('allow_initial_preview_ledger')) is not bool or
         (data['live_enabled'] and data['allow_initial_preview_ledger']) or
-        (data.get('daily_news') and data.get('link_posts_without_cleared_photo') is not True) or
+        (type(data.get('article_photos',False)) is not bool) or
+        (data.get('article_photos') and data.get('link_posts_without_cleared_photo') is not False) or
+        (data.get('daily_news') and not data.get('article_photos') and data.get('link_posts_without_cleared_photo') is not True) or
         data.get('max_age_hours')!=12 or data.get('max_posts_per_day')!=(3 if data.get('daily_news') else 2) or
         data.get('min_interval_minutes')!=120 or data.get('schedule_sast')!=([f'{h:02d}:{m:02d}' for h in range(12,24) for m in (0,30)] if data.get('daily_news') else ['18:30','20:30']) or
         type(data.get('max_article_reads')) is not int or not 1<=data['max_article_reads']<=12):
@@ -43,7 +45,18 @@ def config(path='config/football-news.json'):
 def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 
 
-def caption(story,licence=None):
+def caption(story,licence=None,editorial=True):
+    if editorial:
+        headline=('TRANSFER RUMOUR — UNCONFIRMED\n' if story['topic']=='rumour' else '')+story['headline']
+        pieces=[headline]
+        if story.get('context'):pieces.append(story['context'])
+        question=QUESTIONS[story['topic']]
+        if story['topic']=='transfer' and re.search(r'\bcontract\b',story['headline'],re.I):question='What do you make of this contract update?'
+        pieces.extend([question, '#'+re.sub('[^A-Za-z0-9]','',LEAGUES[story['league']])+' #FootballNews'])
+        text='\n\n'.join(pieces)
+        if re.search(r'https?://|www\.|according to|full story:|source:',text,re.I):
+            raise ValueError('Public news caption must be standalone without URLs/source boilerplate')
+        return text
     # Bounded, attributed headline with original editorial framing. No copying
     # article paragraphs, invented direct quotes, rumours or LLM paraphrasing.
     headline=('TRANSFER RUMOUR — UNCONFIRMED\n' if story['topic']=='rumour' else '')+story['headline']
@@ -101,18 +114,27 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
     reason=admission(state,shared,now,cfg)
     if live and reason!='eligible':return None,reason
     counted=[p for p in state['posts'] if p.get('status') not in ('cancelled','rejected')]
+    photo_budget={'remaining':4};missing_photo=False
     for story in stories:
         if cfg.get('daily_news') and story.get('topic') not in cfg['allowed_topics']:continue
         if any(similar(story,p) for p in counted):continue
         # Freshness is checked again after acquisition and before publication.
         if not -timedelta(minutes=2)<=now-local(story['published_at'])<=timedelta(hours=cfg['max_age_hours']):continue
-        from .graphic import approved_photo
-        _,cleared=approved_photo(story,photos)
-        image=work/'news.jpg';licence=None
-        if cfg.get('link_posts_without_cleared_photo') and not cleared:
-            image=None  # Attributed text/link, never a fake-photo or branded substitute.
-        else:licence=render(story,image,photos)
-        post={'kind':'news','image':str(image) if image else None,'caption':caption(story,licence),'evidence':story,
+        image=work/'news.jpg';licence=None;photo_evidence=None
+        if cfg.get('article_photos'):
+            from .photos import acquire
+            photo_evidence=acquire(story,image,budget=photo_budget)
+            if not photo_evidence:
+                missing_photo=True;continue  # Never downgrade to a link, stock photo or synthetic card.
+        else:
+            from .graphic import approved_photo
+            _,cleared=approved_photo(story,photos)
+            if cfg.get('link_posts_without_cleared_photo') and not cleared:image=None
+            else:licence=render(story,image,photos)
+        try:public_caption=caption(story,licence,editorial=cfg.get('article_photos',False))
+        except ValueError:continue
+        post={'kind':'news','image':str(image) if image else None,'caption':public_caption,'evidence':story,
+              'photo_evidence':photo_evidence,
               'image_sha256':hashlib.sha256(image.read_bytes()).hexdigest() if image else None,
               'expires_at':(now+timedelta(minutes=5)).isoformat()}
         post['caption_hash']=hashlib.sha256(post['caption'].encode()).hexdigest()
@@ -122,9 +144,9 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
         if live:
             state['posts'].append({'status':'reserved','run_key':run_key,'at':now.isoformat(),
                 'slot':slot(now,cfg),'plan_hash':post['plan_hash'],'caption_hash':post['caption_hash'],
-                'image_sha256':post['image_sha256'],'evidence':story})
+                'image_sha256':post['image_sha256'],'evidence':story,'photo_evidence':photo_evidence})
         return post,'reserved' if live else 'unpublished_preview'
-    return None,'no_fresh_verified_unique_story'
+    return None,'no_current_article_photo' if missing_photo else 'no_fresh_verified_unique_story'
 
 
 class NewsPage(PageFeed):
@@ -169,6 +191,12 @@ def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage):
         entry['image_sha256']!=(hashlib.sha256(Path(post['image']).read_bytes()).hexdigest() if post.get('image') else None)):raise ValueError('News caption/image changed')
     if now>=local(post['expires_at']) or not slot(now,cfg):raise ValueError('News expired; no publication')
     if now-local(post['evidence']['published_at'])>timedelta(hours=cfg['max_age_hours']):raise ValueError('Story expired')
+    if cfg.get('article_photos'):
+        photo=post.get('photo_evidence') or {}
+        if (not post.get('image') or photo.get('article_url')!=post['evidence']['url'] or
+            photo.get('sha256')!=post['image_sha256'] or
+            post['caption']!=caption(post['evidence'],editorial=True)):
+            raise ValueError('Current article photo/standalone caption gate changed; nothing sent')
     page=publisher()  # Read-only credential identity preflight.
     now=datetime.now(SAST)
     if now>=local(post['expires_at']) or not slot(now,cfg):raise ValueError('News expired after preflight')

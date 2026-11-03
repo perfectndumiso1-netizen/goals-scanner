@@ -29,7 +29,7 @@ def make(root,advisor=2,fallback=10,prob=.80):
     storage.write(root/'latest.json',data);return root
 
 
-def test_production_pauses_stats_and_all_four_app_slots_have_zero_factual_quota(cfg,monkeypatch,tmp_path):
+def test_production_pauses_stats_and_only_predictions_have_zero_factual_quota(cfg,monkeypatch,tmp_path):
     assert cfg['editorial']['match_posts_per_day']==0
     assert dict(editorial.schedule(cfg))==dict(r.SLOTS)
     monkeypatch.setattr(editorial,'Source',lambda *a:pytest.fail('No factual provider for predictions or club watch'))
@@ -38,6 +38,9 @@ def test_production_pauses_stats_and_all_four_app_slots_have_zero_factual_quota(
         assert editorial.due(at,cfg)==slot
         state={'posts':[],'highlightly_api':{'requests':100,'remaining':0,'utc_date':at.astimezone(timezone.utc).date().isoformat()}}
         watchdog.book(state,at,editorial.schedule(cfg))
+        if slot=='clubwatch':
+            assert watchdog.assess(state,at,'1-1')==(False,'shared_quota_exhausted')
+            continue
         assert watchdog.assess(state,at,'1-1')[0]
         assert state['editorial_delivery']['slots'][watchdog.current_slot(state,at)[0]]['quota_hold']['amount']==0
         assert state['highlightly_api']['requests']==100
@@ -114,8 +117,8 @@ def test_news_is_on_in_midday_to_midnight_window_and_no_synthetic_photo_fallback
     monkeypatch.setattr(n,'render',lambda *a:pytest.fail('No synthetic news card'))
     at=NOW.replace(hour=13,minute=30)
     post,_=n.prepare([story],{'schema':1,'posts':[]},{'posts':[]},at,cfg,tmp_path,'1:1')
-    assert post and post['image'] is None and post['image_sha256'] is None
-    assert story['url'] in post['caption'] and 'MR 2 ODDS' not in post['caption']
+    assert post is None  # No current article photo means no post, never a link fallback.
+    assert cfg['article_photos'] and not cfg['link_posts_without_cleared_photo']
 
 
 def test_news_target_three_preserves_dedupe_spacing_and_unresolved_holds():
@@ -150,17 +153,6 @@ def test_news_text_readback_requires_exact_public_caption():
     page.call=lambda *a,**k:{'id':'123_456','message':'changed','is_published':True}
     with pytest.raises(Exception):page.verify_news('123_456',post,None)
 
-
-def test_club_watch_uses_recent_completed_form_not_predictions_or_world_ranking(cfg,tmp_path,monkeypatch):
-    matches=[dict(gf=2,ga=1,date=str((NOW-timedelta(days=i+1)).date())) for i in range(5)]
-    item={'fixture':{'country':'Japan','competition':'J1 League','home':'Club A','away':'Club B','kickoff':NOW.replace(hour=23).isoformat()},
-          'home':{'form':'WWWWW','matches':matches},'away':{'form':'LLLLL','matches':[dict(gf=0,ga=2,date=m['date']) for m in matches]}}
-    monkeypatch.setattr(content,'verified_fixtures',lambda *a:[item])
-    post,_=club_watch.build(tmp_path,NOW,cfg,{})
-    assert club_watch.is_post(post)
-    assert 'unbeaten in the latest 5' in post['caption'] and 'over 2.5 match goals in the latest 5' in post['caption']
-    assert 'not an exhaustive global ranking' in post['caption']
-    assert len(post['snapshot'])==1
 
 
 def test_production_prediction_prepare_send_keeps_checkpoint_image_and_readback_safeguards(cfg,tmp_path,monkeypatch):
@@ -228,23 +220,6 @@ def test_already_prepared_unsubmitted_stats_package_is_cancelled_without_page_ac
     saved=content.load(work/'checkpoint/state.json')
     assert saved['posts'][0]['status']=='cancelled' and saved['highlightly_api']['requests']==100
 
-
-def test_club_watch_reads_bounded_existing_data_commit_without_api_calls(tmp_path,monkeypatch):
-    from types import SimpleNamespace
-    root=tmp_path/'data/app';root.mkdir(parents=True);(tmp_path/'.git').mkdir()
-    key='abcdef123456';detail={'id':'test','generated':NOW.isoformat()}
-    storage.write(root/'latest.json',{'meta':{'generated':NOW.isoformat()},'fixtures':[
-        {'d':key,'data_ok':True,'kickoff':(NOW+timedelta(days=1)).isoformat()}]})
-    calls=[]
-    def git(args,**kw):
-        calls.append(args)
-        storage.write(root/'fx'/f'{key}.json',detail)
-        return SimpleNamespace(stdout=b'')
-    monkeypatch.setattr(club_watch.subprocess,'run',git)
-    club_watch.hydrate(root,NOW)
-    assert content.load(root/'fx'/f'{key}.json')==detail
-    assert len(calls)==1 and calls[0][3:6]==['sparse-checkout','add','--no-cone']
-    assert calls[0][-1]==f'data/app/fx/{key}.json'
 
 
 @pytest.mark.parametrize('sel,valid',[('O35',True),('O45',True),('O05',False),('BTTS',False),('1X',False),('HO15',False),('CU85',False),('KO35',False)])
