@@ -34,8 +34,16 @@ def main(argv=None):
         preview={'schema':1,'namespace':'news-source-preview-only','posts':[]}
         post,reason=engine.prepare(stories,preview,None,now,cfg,work,'source-preview',False)
         report={'mode':'unpublished_source_preview','status':reason,'verified_stories':len(stories),
-                'sources':diagnostics,'page_mutations':0,'stories':stories}
+                'sources':diagnostics,'page_mutations':0,'stories':stories,
+                'photo_ready':bool(post and post.get('image'))}
         storage.write(work/'report.json',report)
+        # A compact independent notice remains readable when the diagnostic
+        # article list exceeds GitHub's annotation truncation limit.
+        print('::notice::Unpublished news photo/caption preview: '+json.dumps({
+            'status':reason,'photo_ready':report['photo_ready'],'page_mutations':0,
+            'headline':post['evidence']['headline'] if post else None,
+            'caption':post['caption'] if post else None,
+            'image_sha256':post['image_sha256'] if post else None},separators=(',',':')))
         print('::notice::Football news source preview: '+json.dumps(report,separators=(',',':')))
         if os.getenv('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as stream:

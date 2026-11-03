@@ -112,7 +112,7 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
     reason=admission(state,shared,now,cfg)
     if live and reason!='eligible':return None,reason
     counted=[p for p in state['posts'] if p.get('status') not in ('cancelled','rejected')]
-    photo_budget={'remaining':4}
+    photo_budget={'remaining':4};missing_photo=False
     for story in stories:
         if cfg.get('daily_news') and story.get('topic') not in cfg['allowed_topics']:continue
         if any(similar(story,p) for p in counted):continue
@@ -122,7 +122,8 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
         if cfg.get('article_photos'):
             from .photos import acquire
             photo_evidence=acquire(story,image,budget=photo_budget)
-            if not photo_evidence:continue  # Never downgrade to a link, stock photo or synthetic card.
+            if not photo_evidence:
+                missing_photo=True;continue  # Never downgrade to a link, stock photo or synthetic card.
         else:
             from .graphic import approved_photo
             _,cleared=approved_photo(story,photos)
@@ -143,7 +144,7 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
                 'slot':slot(now,cfg),'plan_hash':post['plan_hash'],'caption_hash':post['caption_hash'],
                 'image_sha256':post['image_sha256'],'evidence':story,'photo_evidence':photo_evidence})
         return post,'reserved' if live else 'unpublished_preview'
-    return None,'no_fresh_verified_unique_story'
+    return None,'no_current_article_photo' if missing_photo else 'no_fresh_verified_unique_story'
 
 
 class NewsPage(PageFeed):

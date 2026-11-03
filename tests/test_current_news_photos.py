@@ -119,3 +119,37 @@ def test_rumour_remains_unconfirmed_without_public_source_boilerplate():
     text=engine.caption(s,editorial=True)
     assert text.startswith('TRANSFER RUMOUR — UNCONFIRMED') and 'not a confirmed signing' in text
     assert URL not in text and 'Arsenal shared' not in text
+
+
+@pytest.mark.parametrize('readback_ok',[True,False])
+def test_new_photo_send_preserves_unknown_hold_single_attempt_and_exact_readback(tmp_path,monkeypatch,readback_ok):
+    from datetime import datetime
+    from facebook_feed.publisher import PublishError
+    at=NOW.replace(hour=19,minute=30);cfg=engine.config();state=ledger();calls=[]
+    monkeypatch.setattr(photos,'read',lambda u:(image(),u))
+    engine.prepare([story()],state,{'posts':[]},at,cfg,tmp_path,'1:1',live=True)
+    class Clock(datetime):
+        @classmethod
+        def now(cls,tz=None):return at
+    monkeypatch.setattr(engine,'datetime',Clock)
+    class Page:
+        photo_id='789'
+        def send(self,post):
+            checkpoint=json.loads((tmp_path/'checkpoint/state.json').read_text())
+            assert checkpoint['posts'][0]['status']=='unknown'
+            assert post['photo_evidence']['sha256']==post['image_sha256']
+            calls.append('create');return '123_456'
+        def verify_news(self,identity,post,photo_id):
+            calls.append('readback')
+            assert identity=='123_456' and photo_id=='789' and 'https://' not in post['caption']
+            if not readback_ok:raise PublishError('Readback unavailable; no resend')
+    if readback_ok:
+        assert engine.send(tmp_path,state,'1:1',at,cfg,True,publisher=Page)=='123_456'
+        assert state['posts'][0]['status']=='published'
+    else:
+        with pytest.raises(PublishError):engine.send(tmp_path,state,'1:1',at,cfg,True,publisher=Page)
+        saved=json.loads((tmp_path/'checkpoint/state.json').read_text())
+        assert saved['posts'][0]['status']=='unknown' and saved['posts'][0]['photo_id']=='789'
+    with pytest.raises(ValueError,match='ownership/status'):
+        engine.send(tmp_path,state,'1:1',at,cfg,True,publisher=Page)
+    assert calls==['create','readback']
