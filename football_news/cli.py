@@ -5,11 +5,12 @@ import json
 import os
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 from facebook_feed import storage
 from facebook_feed.content import SAST
 from . import engine
-from .sources import collect
+from .sources import collect,fetch,verify,url
 
 
 def output(key,value):
@@ -54,11 +55,20 @@ def main(argv=None):
           os.getenv('NEWS_REQUEST_PUBLISH')=='true')
     if live and (branch!='main' or repo!='perfectndumiso1-netizen/goals-scanner' or not re.fullmatch(r'\d+:\d+',run_key)):
         raise ValueError('News live scope refused')
+    manual_url=os.getenv('NEWS_MANUAL_STORY_URL','').strip()
+    manual_source=None
+    if manual_url:
+        if not live or os.getenv('GITHUB_EVENT_NAME')!='workflow_dispatch':
+            raise ValueError('Manual story requires an explicit live workflow dispatch')
+        manual_source=next((s for s in cfg['sources'] if url(manual_url,s)==manual_url and
+                            urlsplit(manual_url).path.startswith(s['article_prefix']) and
+                            manual_url.rstrip('/')!=s['url'].rstrip('/')),None)
+        if manual_source is None:raise ValueError('Manual story must be an approved article URL')
     if args.phase=='send':
         if not live:raise ValueError('News publishing not enabled')
         state=json.loads(statepath.read_text())
         try:
-            identity=engine.send(work,state,run_key,now,cfg,args.checkpoint)
+            identity=engine.send(work,state,run_key,now,cfg,args.checkpoint,**({'manual_story_url':manual_url} if manual_url else {}))
             print('::notice::News publication/readback confirmed: '+identity)
             return 0
         except Exception:
@@ -91,17 +101,21 @@ def main(argv=None):
     if state.get('namespace')!=prefix:raise ValueError('News namespace mismatch; no reset')
     # Prepare previews even when the live gate is off, but preserve all live
     # reservations and ledger state; previews never count as published posts.
-    if live and engine.admission(state,shared,now,cfg)!='eligible':
-        stories=[];diagnostics=[];reason=engine.admission(state,shared,now,cfg);post=None
+    if live and engine.admission(state,shared,now,cfg,manual_url or None)!='eligible':
+        stories=[];diagnostics=[];reason=engine.admission(state,shared,now,cfg,manual_url or None);post=None
     else:
-        stories,diagnostics=collect(cfg,now)
+        if manual_source:
+            story=verify(fetch(manual_url,manual_source),manual_url,manual_source,now,cfg['max_age_hours'])
+            stories=[story] if story else []
+            diagnostics=[{'source':manual_source['id'],'status':'verified' if story else 'no_verified_article'}]
+        else:stories,diagnostics=collect(cfg,now)
         photos_path=Path('config/football-news-images.json')
         photos=json.loads(photos_path.read_text())['entries'] if photos_path.exists() else []
-        post,reason=engine.prepare(stories,state,shared,now,cfg,work,run_key,live,photos)
+        post,reason=engine.prepare(stories,state,shared,now,cfg,work,run_key,live,photos,manual_story_url=manual_url or None)
     storage.write(statepath,state)
     report={'mode':'live_requested' if live else 'preview_only','status':reason,
             'verified_stories':len(stories),'sources':diagnostics,'page_mutations':0,
-            'photo_policy':'reuse-cleared real photo; otherwise attributed text/link, never copied photos or branded substitute'}
+            'photo_policy':'article-primary real photo; licence not verified; no link or synthetic fallback' if cfg.get('article_photos') else 'legacy photo policy'}
     storage.write(work/'report.json',report)
     output('state_ready','true');output('prefix',prefix)
     output('should_publish','true' if live and post else 'false')

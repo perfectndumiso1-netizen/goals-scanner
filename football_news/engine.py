@@ -85,7 +85,7 @@ def similar(story,entry):
     return bool(a and b and len(a & b)/len(a | b)>=.65)
 
 
-def admission(state,shared,now,cfg):
+def admission(state,shared,now,cfg,manual_story_url=None):
     if state.get('schema')!=1 or not isinstance(state.get('posts'),list):raise ValueError('Corrupt news ledger; never reset')
     if any(not isinstance(p,dict) or p.get('status') not in ('reserved','unknown','published','cancelled','rejected') or not p.get('evidence') for p in state['posts']):
         raise ValueError('Invalid news evidence/status; never reset')
@@ -97,6 +97,9 @@ def admission(state,shared,now,cfg):
     if active and now-max(local(p['at']) for p in active)<timedelta(minutes=cfg['min_interval_minutes']):return 'news_spacing'
     counted=[p for p in shared.get('posts',[]) if p.get('status') not in ('cancelled','rejected')]
     if counted and now-max(local(p['at']) for p in counted)<timedelta(minutes=45):return 'shared_feed_spacing'
+    if manual_story_url:
+        current='news:manual:'+digest(manual_story_url)[:24]
+        return 'slot_already_attempted' if any(p.get('slot')==current for p in active) else 'eligible'
     # Never overlap the existing morning/noon/evening Reel quiet windows.
     if any(a<=now.strftime('%H:%M')<=b for a,b in [('04:30','07:45'),('10:30','12:45'),('15:30','17:45')]):return 'reel_quiet_window'
     if cfg.get('daily_news'):
@@ -109,13 +112,14 @@ def admission(state,shared,now,cfg):
     return 'eligible'
 
 
-def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
+def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=(),manual_story_url=None):
     work=Path(work);work.mkdir(parents=True,exist_ok=True)
-    reason=admission(state,shared,now,cfg)
+    reason=admission(state,shared,now,cfg,manual_story_url)
     if live and reason!='eligible':return None,reason
     counted=[p for p in state['posts'] if p.get('status') not in ('cancelled','rejected')]
     photo_budget={'remaining':4};missing_photo=False
     for story in stories:
+        if manual_story_url and story['url']!=manual_story_url:continue
         if cfg.get('daily_news') and story.get('topic') not in cfg['allowed_topics']:continue
         if any(similar(story,p) for p in counted):continue
         # Freshness is checked again after acquisition and before publication.
@@ -137,13 +141,14 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
               'photo_evidence':photo_evidence,
               'image_sha256':hashlib.sha256(image.read_bytes()).hexdigest() if image else None,
               'expires_at':(now+timedelta(minutes=5)).isoformat()}
+        if manual_story_url:post['manual_story_url']=manual_story_url
         post['caption_hash']=hashlib.sha256(post['caption'].encode()).hexdigest()
         post['plan_hash']=digest(post)
         storage.write(work/'plan.json',post)
         (work/'caption.txt').write_text(post['caption'],encoding='utf-8')
         if live:
             state['posts'].append({'status':'reserved','run_key':run_key,'at':now.isoformat(),
-                'slot':slot(now,cfg),'plan_hash':post['plan_hash'],'caption_hash':post['caption_hash'],
+                'slot':('news:manual:'+digest(manual_story_url)[:24]) if manual_story_url else slot(now,cfg),'plan_hash':post['plan_hash'],'caption_hash':post['caption_hash'],
                 'image_sha256':post['image_sha256'],'evidence':story,'photo_evidence':photo_evidence})
         return post,'reserved' if live else 'unpublished_preview'
     return None,'no_current_article_photo' if missing_photo else 'no_fresh_verified_unique_story'
@@ -178,7 +183,7 @@ class NewsPage(PageFeed):
         if found!=[photo_id]:raise PublishError('Photo identity not verified; no resend')
 
 
-def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage):
+def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage,manual_story_url=None):
     if not cfg['live_enabled'] or cfg.get('allow_initial_preview_ledger') is not False or not checkpointed:raise ValueError('Live gate/checkpoint absent')
     work=Path(work);post=json.loads((work/'plan.json').read_text())
     claimed=post.pop('plan_hash',None)
@@ -187,9 +192,13 @@ def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage):
     entries=[p for p in state['posts'] if p.get('run_key')==run_key and p.get('plan_hash')==claimed]
     if len(entries)!=1 or entries[0]['status']!='reserved':raise ValueError('Reservation ownership/status mismatch; no resend')
     entry=entries[0]
+    manual=bool(manual_story_url and post.get('manual_story_url')==manual_story_url==post['evidence']['url'] and
+                entry.get('slot')=='news:manual:'+digest(manual_story_url)[:24])
+    if bool(manual_story_url or post.get('manual_story_url')) and not manual:
+        raise ValueError('Manual story scope changed; nothing sent')
     if (entry['caption_hash']!=hashlib.sha256(post['caption'].encode()).hexdigest() or
         entry['image_sha256']!=(hashlib.sha256(Path(post['image']).read_bytes()).hexdigest() if post.get('image') else None)):raise ValueError('News caption/image changed')
-    if now>=local(post['expires_at']) or not slot(now,cfg):raise ValueError('News expired; no publication')
+    if now>=local(post['expires_at']) or not (manual or slot(now,cfg)):raise ValueError('News expired; no publication')
     if now-local(post['evidence']['published_at'])>timedelta(hours=cfg['max_age_hours']):raise ValueError('Story expired')
     if cfg.get('article_photos'):
         photo=post.get('photo_evidence') or {}
@@ -199,7 +208,7 @@ def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage):
             raise ValueError('Current article photo/standalone caption gate changed; nothing sent')
     page=publisher()  # Read-only credential identity preflight.
     now=datetime.now(SAST)
-    if now>=local(post['expires_at']) or not slot(now,cfg):raise ValueError('News expired after preflight')
+    if now>=local(post['expires_at']) or not (manual or slot(now,cfg)):raise ValueError('News expired after preflight')
     entry['status']='unknown';storage.write(work/'checkpoint/state.json',state)
     identity=page.send(post)  # Exactly ONE creation attempt; no automatic retry.
     entry.update(post_id=identity,photo_id=page.photo_id);storage.write(work/'checkpoint/state.json',state)
