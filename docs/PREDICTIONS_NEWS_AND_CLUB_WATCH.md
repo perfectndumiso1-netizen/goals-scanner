@@ -44,7 +44,7 @@ The photo rights registry is empty. Therefore news uses **attributed text/link p
 
 ## Daily clubs to watch
 
-The optional 20:30 post reads verified, recent completed results already published by the app, without any football-data API request. Its separate app-only watchdog admission costs zero Highlightly quota. The sparse data checkout already contains Git objects: up to 200 upcoming fixture-detail blobs are materialised locally from that pinned commit if necessary, not downloaded from another provider.
+The optional 20:30 post reads verified, recent completed results already published by the app, without any football-data API request. Its separate app-only watchdog admission costs zero Highlightly quota. Up to 200 upcoming fixture-detail paths are materialised in one bounded sparse-checkout operation from the pinned data commit. Git may retrieve missing blobs from this same GitHub repository; there are no football-data API calls or per-fixture provider requests.
 
 It lists up to five clubs with a latest-five unbeaten streak of at least four, scoring in five, or an Over-2.5 match-goal streak of at least four. All five results must be within 60 days, with the latest within 14 days. Fixture/team identity, dates, actual scores and competitive-result checks come from the existing app verifier. The list covers **available leagues worldwide**, not just the six news leagues, but is expressly **not an exhaustive global ranking**. Streak lengths are bounded to five and are not falsely labelled a club's full unbeaten record. No 78/80% model estimate is treated as match-history evidence.
 

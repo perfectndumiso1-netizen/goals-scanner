@@ -1,6 +1,5 @@
 """Daily worldwide-coverage form watch, bounded to real available app histories."""
 from datetime import timedelta
-import json
 from pathlib import Path
 import re
 import subprocess
@@ -8,7 +7,7 @@ from . import content
 
 
 def hydrate(root,now):
-    """Read up to 200 existing detail blobs from the checked-out data commit; no network/API."""
+    """Materialise up to 200 published blobs in one Git operation; no football-data API."""
     root=Path(root);repo=root.parents[1]
     if not (repo/'.git').exists():return
     payload=content.load(root/'latest.json',{})
@@ -21,19 +20,14 @@ def hydrate(root,now):
         try:
             if f.get('data_ok') is True and re.fullmatch(r'[a-f0-9]{12}',str(f.get('d'))) and now<content.local(f['kickoff'])<now+timedelta(days=7):choices.append(f)
         except (TypeError,ValueError,KeyError):continue
-    for f in sorted(choices,key=lambda f:(f['kickoff'],f['d']))[:200]:
-        target=root/'fx'/f"{f['d']}.json"
-        if target.exists():continue
-        blob=f"HEAD:data/app/fx/{f['d']}.json"
-        try:
-            size=subprocess.run(['git','-C',str(repo),'cat-file','-s',blob],capture_output=True,timeout=3,check=True)
-            if not 0<int(size.stdout)<=2*1024*1024:continue
-            result=subprocess.run(['git','-C',str(repo),'show',blob],capture_output=True,timeout=3,check=True)
-            data=json.loads(result.stdout)
-            if not isinstance(data,dict):continue
-            from .storage import write
-            write(target,data)
-        except (ValueError,OSError,subprocess.SubprocessError):continue
+    # Sparse checkout uses a partial clone. Batch the bounded paths so Git can
+    # obtain missing blobs together, instead of a lazy network fetch per club.
+    paths=[f"data/app/fx/{f['d']}.json" for f in sorted(choices,key=lambda f:(f['kickoff'],f['d']))[:200]]
+    if not paths:return
+    try:
+        subprocess.run(['git','-C',str(repo),'sparse-checkout','add','--no-cone',*paths],
+                       capture_output=True,timeout=90,check=True)
+    except (OSError,subprocess.SubprocessError):return
 
 
 def build(root,now,cfg,state):

@@ -238,11 +238,13 @@ def test_club_watch_reads_bounded_existing_data_commit_without_api_calls(tmp_pat
     calls=[]
     def git(args,**kw):
         calls.append(args)
-        return SimpleNamespace(stdout=b'100' if args[3]=='cat-file' else json.dumps(detail).encode())
+        storage.write(root/'fx'/f'{key}.json',detail)
+        return SimpleNamespace(stdout=b'')
     monkeypatch.setattr(club_watch.subprocess,'run',git)
     club_watch.hydrate(root,NOW)
     assert content.load(root/'fx'/f'{key}.json')==detail
-    assert len(calls)==2 and all(args[-1]==f'HEAD:data/app/fx/{key}.json' for args in calls)
+    assert len(calls)==1 and calls[0][3:6]==['sparse-checkout','add','--no-cone']
+    assert calls[0][-1]==f'data/app/fx/{key}.json'
 
 
 @pytest.mark.parametrize('sel,valid',[('O35',True),('O45',True),('O05',False),('BTTS',False),('1X',False),('HO15',False),('CU85',False),('KO35',False)])
