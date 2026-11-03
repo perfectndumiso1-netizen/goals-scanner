@@ -155,6 +155,35 @@ def observations(text):
     return result
 
 
+def primary_images(obj,page,canonical):
+    """Use only this article's declared primary image, never related-story thumbnails."""
+    from .photos import media_url
+    result=[]
+    values=obj.get('image',[])
+    values=values if isinstance(values,list) else [values]
+    values=values[:4]+[page.meta.get('og:image'),page.meta.get('twitter:image')]
+    for value in values:
+        if isinstance(value,dict):value=value.get('url') or value.get('contentUrl')
+        if not isinstance(value,str):continue
+        value=media_url(urljoin(canonical,value))
+        if value and value not in [r['url'] for r in result]:result.append({'url':value,'article_url':canonical})
+    return result[:2]
+
+
+def context_sentence(obj,headline):
+    # A short, source-supported detail, not an invented summary or quotation.
+    # Only explicit articleBody, not navigation/main-page text. Max 40 words.
+    body=clean(obj.get('articleBody'))
+    words=set(re.findall(r'[a-z]{4,}',headline.lower()))
+    for sentence in re.split(r'(?<=[.!?])\s+',body)[:8]:
+        if not 50<=len(sentence)<=280 or len(sentence.split())>40:continue
+        if sentence.casefold().rstrip('.!?')==headline.casefold().rstrip('.!?'):continue
+        if re.search(r'https?://|www\.|according to|subscribe|newsletter|read more|copyright|all rights reserved',sentence,re.I):continue
+        if len(words & set(re.findall(r'[a-z]{4,}',sentence.lower())))<min(3,len(words)):continue
+        return sentence
+    return ''
+
+
 def verify(text, target, source, now, max_age=12):
     if source.get('league') not in LEAGUES or not url(target,source):return None
     page=Page(text)
@@ -193,7 +222,9 @@ def verify(text, target, source, now, max_age=12):
         if any(q.casefold() not in body.casefold() for q in quotes):continue
         return {'url':url(canonical,source),'source_id':source['id'],'source':source['name'],
                 'league':source['league'],'headline':headline,'published_at':stamp.isoformat(),
-                'verified_at':now.isoformat(),'topic':topic,'content_sha256':hashlib.sha256(text.encode()).hexdigest()}
+                'verified_at':now.isoformat(),'topic':topic,'content_sha256':hashlib.sha256(text.encode()).hexdigest(),
+                'image_candidates':primary_images(obj,page,url(canonical,source)),
+                'context':context_sentence(obj,headline)}
     return None
 
 

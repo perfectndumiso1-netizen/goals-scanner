@@ -108,7 +108,7 @@ def editorial_source_approved(cfg,now):
     from .editorial import due
     if cfg.get('editorial',{}).get('prediction_images_only'):
         from .prediction_rotation import prediction_slot
-        return prediction_slot(due(now,cfg)) or due(now,cfg)=='clubwatch'
+        return prediction_slot(due(now,cfg)) or (due(now,cfg)=='clubwatch' and scores_approved(cfg))
     return (cfg.get('editorial',{}).get('morning_bulletin')=='advisor_1x2'
             if due(now,cfg)=='predictions' else scores_approved(cfg))
 
@@ -325,6 +325,8 @@ def main(argv=None):
                 if not advisor:
                     entry['status']='cancelled';entry['error']='Match stats image posts paused';storage.write(statepath,state);continue
             source_approved=(cfg.get('editorial',{}).get('morning_bulletin')=='advisor_1x2') if advisor else (cfg.get('score_source')=='highlightly' and scores_approved(cfg))
+            if post.get('topic','').startswith('clubwatch:'):
+                source_approved=cfg.get('score_source')=='highlightly' and scores_approved(cfg) and all(r.get('source')=='highlightly' for r in post.get('snapshot',[]))
             if post['kind']=='editorial' and (not source_approved or not cfg.get('editorial',{}).get('enabled') or os.getenv('GITHUB_REF_NAME','local')!='main'):
                 raise ValueError('Editorial publication gates changed; nothing sent')
             score_content=post['kind'] in ('live','roundup')

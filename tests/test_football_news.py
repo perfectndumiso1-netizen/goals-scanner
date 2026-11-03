@@ -37,7 +37,7 @@ def ledger():return {'schema':1,'namespace':'mr2odds-news-state-v1-','posts':[]}
 @pytest.fixture
 def cfg():
     # Keep the former photo workflow contracts covered without activating them.
-    data=e.config();data.update(live_enabled=False,allow_initial_preview_ledger=True,daily_news=False,link_posts_without_cleared_photo=False,max_posts_per_day=2,schedule_sast=['18:30','20:30'])
+    data=e.config();data.update(article_photos=False,live_enabled=False,allow_initial_preview_ledger=True,daily_news=False,link_posts_without_cleared_photo=False,max_posts_per_day=2,schedule_sast=['18:30','20:30'])
     data['sources']=[x for x in data['sources'] if x['id'] not in ('bbc','sky')]
     return data
 

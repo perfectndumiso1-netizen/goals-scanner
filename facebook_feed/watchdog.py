@@ -163,11 +163,11 @@ def assess(state, now, run_key, *, max_pages=10, daily_budget=100):
     if row['attempts'] >= MAX_ATTEMPTS:
         row.update(status='needs_attention', diagnosis='bounded_retries_exhausted')
         return False, row['diagnosis']
-    if key.rsplit(':',1)[-1] in ('predictions','predictions-midday','predictions-evening','clubwatch'):
+    if key.rsplit(':',1)[-1] in ('predictions','predictions-midday','predictions-evening'):
         # This slot only reads the published Advisor JSON, never Highlightly.
         row['attempts']+=1
         row.update(status='preparing',diagnosis='admitted',run_key=run_key,
-                   quota_hold={'amount':0,'source':'published-app-history' if key.endswith(':clubwatch') else 'published-bet-advisor','released':False},
+                   quota_hold={'amount':0,'source':'published-bet-advisor','released':False},
                    next_at=(now+timedelta(minutes=BACKOFF[row['attempts']-1])).isoformat())
         return True,'admitted'
     budget = state.get('highlightly_api', {})
@@ -198,7 +198,8 @@ def assess(state, now, run_key, *, max_pages=10, daily_budget=100):
     # Four-card slots can read two repeated season catalogs plus the day,
     # and at most six detail cross-checks. Keep crash debits conservative.
     package = key.rsplit(':',1)[-1].startswith('match')
-    hold = min(preparation_allowance(package, max_pages), available)
+    from .form_api import MAX_REQUESTS
+    hold = min(MAX_REQUESTS if key.endswith(':clubwatch') else preparation_allowance(package, max_pages), available)
     budget['requests'] += hold
     row['quota_hold'] = {'utc_date': day, 'amount': hold, 'released': False}
     row['attempts'] += 1

@@ -1,6 +1,7 @@
 """Direct Highlightly football transport, isolated from predictions and API-Sports.
 
-Only documented matches routes are allowed. No redirects, raw provider messages,
+Only documented matches routes are allowed by default. The factual club-form
+client additionally enables leagues, standings and last-five-games. No redirects, raw provider messages,
 video downloads, key rotation, fabricated scores, or cross-provider ID reuse.
 """
 from datetime import timedelta, timezone
@@ -82,8 +83,9 @@ class Highlightly:
         self.reason='not_attempted';self.attempted=False
 
     def request(self,path,params=None):
-        if path!='matches' and not re.fullmatch(r'matches/[1-9]\d*',path):raise ProviderError('Unsupported Highlightly route')
-        if path!='matches' and not self.budget.get('plan_verified_at'):raise ProviderError('Highlightly Free plan must be checked before details')
+        form_route=getattr(self,'form_routes',False) and path in ('leagues','standings','last-five-games')
+        if not form_route and path!='matches' and not re.fullmatch(r'matches/[1-9]\d*',path):raise ProviderError('Unsupported Highlightly route')
+        if path not in ('matches','leagues') and not self.budget.get('plan_verified_at'):raise ProviderError('Highlightly Free plan must be checked before details')
         if not self.key:self.reason='not_configured';raise ProviderError('HIGHLIGHTLY_API_KEY is not configured')
         if self.budget.get('after') and self.now<local(self.budget['after']):
             self.reason='account_cooldown';raise ProviderError('Highlightly cooldown active; no retry')
