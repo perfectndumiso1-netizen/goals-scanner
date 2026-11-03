@@ -11,6 +11,8 @@ on:
       - 'football_news/**'
       - 'config/football-news*.json'
       - '.github/workflows/football-news.yml'
+  repository_dispatch:
+    types: [football-news-manual]
   schedule:
     # Midday to midnight SAST. At most 3 unique posts, 2h apart; recovery opportunities only.
     - cron: '0,30 10-21 * * *'
@@ -24,6 +26,14 @@ on:
         description: 'Explicit one-off approved story URL; empty keeps the normal schedule. Retains caps, spacing, dedupe and unknown holds.'
         type: string
         default: ''
+      repost_of:
+        description: 'Optional exact verified published post ID to repost once with a revised caption. Unknown outcomes remain blocked.'
+        type: string
+        default: ''
+      include_source_link:
+        description: Include a verified genuine short source link with this photo post
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -69,8 +79,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      NEWS_MANUAL_STORY_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && inputs.story_url || '' }}
-      NEWS_REQUEST_PUBLISH: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+      NEWS_DISPATCH_ACTION: ${{ github.event.action || '' }}
+      NEWS_MANUAL_STORY_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && inputs.story_url || (github.event_name == 'repository_dispatch' && github.event.action == 'football-news-manual' && github.event.client_payload.publish == true && github.event.client_payload.story_url) || '' }}
+      NEWS_REPOST_OF: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && inputs.repost_of || (github.event_name == 'repository_dispatch' && github.event.action == 'football-news-manual' && github.event.client_payload.publish == true && github.event.client_payload.repost_of) || '' }}
+      NEWS_INCLUDE_SOURCE_LINK: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish && inputs.include_source_link) || (github.event_name == 'repository_dispatch' && github.event.action == 'football-news-manual' && github.event.client_payload.publish == true && github.event.client_payload.include_source_link == true) }}
+      NEWS_REQUEST_PUBLISH: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'repository_dispatch' && github.event.action == 'football-news-manual' && github.event.client_payload.publish == true) }}
       FOOTBALL_NEWS_PUBLISH: ${{ vars.FACEBOOK_FEED_PUBLISH || 'false' }}
     steps:
       - name: Check out isolated news feature

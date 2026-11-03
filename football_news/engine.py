@@ -29,6 +29,7 @@ def config(path='config/football-news.json'):
         data.get('min_interval_minutes')!=120 or data.get('schedule_sast')!=([f'{h:02d}:{m:02d}' for h in range(12,24) for m in (0,30)] if data.get('daily_news') else ['18:30','20:30']) or
         type(data.get('max_article_reads')) is not int or not 1<=data['max_article_reads']<=12):
         raise ValueError('Unapproved news bounds')
+    if data.get('source_link_topics',[]) not in ([],['rumour']):raise ValueError('Unapproved source-link policy')
     if data.get('daily_news') and data.get('allowed_topics')!=['interview','transfer','rumour','team','manager','reaction']:raise ValueError('Unapproved news topics')
     sources=data.get('sources')
     if not isinstance(sources,list) or not 6<=len(sources)<=20 or len({s['id'] for s in sources})!=len(sources):
@@ -45,7 +46,7 @@ def config(path='config/football-news.json'):
 def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 
 
-def caption(story,licence=None,editorial=True):
+def caption(story,licence=None,editorial=True,source_link=None):
     if editorial:
         paragraph=story.get('paragraph','')
         if (not isinstance(paragraph,str) or not 30<=len(paragraph.split())<=85 or
@@ -54,6 +55,11 @@ def caption(story,licence=None,editorial=True):
         text=('TRANSFER RUMOUR — UNCONFIRMED: ' if story['topic']=='rumour' else '')+paragraph
         if re.search(r'https?://|www\.|according to|full story:|source:',text,re.I):
             raise ValueError('Public news caption must be standalone without URLs/source boilerplate')
+        if source_link:
+            from .links import SHORT
+            if source_link.get('article_url')!=story['url'] or not SHORT.fullmatch(source_link.get('short_url','')):
+                raise ValueError('Source link is not bound to this article')
+            text+=' Read more: '+source_link['short_url']
         return text
     # Bounded, attributed headline with original editorial framing. No copying
     # article paragraphs, invented direct quotes, rumours or LLM paraphrasing.
@@ -83,7 +89,21 @@ def similar(story,entry):
     return bool(a and b and len(a & b)/len(a | b)>=.65)
 
 
-def admission(state,shared,now,cfg,manual_story_url=None):
+def repost_target(state,manual_story_url,reference):
+    if not manual_story_url or not re.fullmatch(r'[1-9]\d*(?:_[1-9]\d*)?',reference or ''):
+        raise ValueError('Repost needs an exact manual story and prior published post ID')
+    matches=[p for p in state['posts'] if p.get('post_id')==reference or str(p.get('post_id','')).split('_')[-1]==reference]
+    if (len(matches)!=1 or matches[0].get('status')!='published' or not matches[0].get('verified_at') or
+        matches[0].get('evidence',{}).get('url')!=manual_story_url or not matches[0].get('caption_hash')):
+        raise ValueError('Repost target is not the verified published copy of this story')
+    return matches[0]
+
+
+def manual_slot(story_url,repost_of=None):
+    return ('news:manual-repost:'+digest([story_url,repost_of])[:24] if repost_of else 'news:manual:'+digest(story_url)[:24])
+
+
+def admission(state,shared,now,cfg,manual_story_url=None,repost_of=None):
     if state.get('schema')!=1 or not isinstance(state.get('posts'),list):raise ValueError('Corrupt news ledger; never reset')
     if any(not isinstance(p,dict) or p.get('status') not in ('reserved','unknown','published','cancelled','rejected') or not p.get('evidence') for p in state['posts']):
         raise ValueError('Invalid news evidence/status; never reset')
@@ -92,11 +112,14 @@ def admission(state,shared,now,cfg,manual_story_url=None):
     if any(p.get('status') in ('reserved','unknown') for p in shared.get('posts',[])):return 'unresolved_shared_feed'
     active=[p for p in state['posts'] if p.get('status') not in ('cancelled','rejected')]
     if sum(local(p['at']).date()==now.date() for p in active)>=cfg['max_posts_per_day']:return 'news_daily_cap'
-    if active and now-max(local(p['at']) for p in active)<timedelta(minutes=cfg['min_interval_minutes']):return 'news_spacing'
+    if repost_of:
+        repost_target(state,manual_story_url,repost_of)
+        if any(p.get('repost_of')==repost_of for p in active):return 'repost_already_attempted'
+    if not repost_of and active and now-max(local(p['at']) for p in active)<timedelta(minutes=cfg['min_interval_minutes']):return 'news_spacing'
     counted=[p for p in shared.get('posts',[]) if p.get('status') not in ('cancelled','rejected')]
     if counted and now-max(local(p['at']) for p in counted)<timedelta(minutes=45):return 'shared_feed_spacing'
     if manual_story_url:
-        current='news:manual:'+digest(manual_story_url)[:24]
+        current=manual_slot(manual_story_url,repost_of)
         return 'slot_already_attempted' if any(p.get('slot')==current for p in active) else 'eligible'
     # Never overlap the existing morning/noon/evening Reel quiet windows.
     if any(a<=now.strftime('%H:%M')<=b for a,b in [('04:30','07:45'),('10:30','12:45'),('15:30','17:45')]):return 'reel_quiet_window'
@@ -110,16 +133,16 @@ def admission(state,shared,now,cfg,manual_story_url=None):
     return 'eligible'
 
 
-def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=(),manual_story_url=None):
+def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=(),manual_story_url=None,repost_of=None,include_source_link=False):
     work=Path(work);work.mkdir(parents=True,exist_ok=True)
-    reason=admission(state,shared,now,cfg,manual_story_url)
+    reason=admission(state,shared,now,cfg,manual_story_url,repost_of)
     if live and reason!='eligible':return None,reason
     counted=[p for p in state['posts'] if p.get('status') not in ('cancelled','rejected')]
     photo_budget={'remaining':4};missing_photo=False
     for story in stories:
         if manual_story_url and story['url']!=manual_story_url:continue
         if cfg.get('daily_news') and story.get('topic') not in cfg['allowed_topics']:continue
-        if any(similar(story,p) for p in counted):continue
+        if any(similar(story,p) for p in counted if not (repost_of and p.get('post_id')==repost_of)):continue
         # Freshness is checked again after acquisition and before publication.
         if not -timedelta(minutes=2)<=now-local(story['published_at'])<=timedelta(hours=cfg['max_age_hours']):continue
         try:public_caption=caption(story,editorial=cfg.get('article_photos',False)) if cfg.get('article_photos') else None
@@ -135,21 +158,30 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=(),manua
             _,cleared=approved_photo(story,photos)
             if cfg.get('link_posts_without_cleared_photo') and not cleared:image=None
             else:licence=render(story,image,photos)
+        source_link=None
+        if include_source_link or story['topic'] in cfg.get('source_link_topics',[]):
+            from .links import obtain
+            source_link=obtain(story['url'],state,now,preferred=(story.get('editorial_review') or {}).get('short_url'))
+            public_caption=caption(story,editorial=True,source_link=source_link)
         try:public_caption=public_caption or caption(story,licence,editorial=False)
         except ValueError:continue
+        if repost_of and hashlib.sha256(public_caption.encode()).hexdigest()==repost_target(state,manual_story_url,repost_of)['caption_hash']:
+            raise ValueError('Requested repost must have the revised caption')
         post={'kind':'news','image':str(image) if image else None,'caption':public_caption,'evidence':story,
-              'photo_evidence':photo_evidence,
+              'photo_evidence':photo_evidence,'source_link':source_link,
               'image_sha256':hashlib.sha256(image.read_bytes()).hexdigest() if image else None,
               'expires_at':(now+timedelta(minutes=5)).isoformat()}
         if manual_story_url:post['manual_story_url']=manual_story_url
+        if repost_of:post['repost_of']=repost_of
         post['caption_hash']=hashlib.sha256(post['caption'].encode()).hexdigest()
         post['plan_hash']=digest(post)
         storage.write(work/'plan.json',post)
         (work/'caption.txt').write_text(post['caption'],encoding='utf-8')
         if live:
             state['posts'].append({'status':'reserved','run_key':run_key,'at':now.isoformat(),
-                'slot':('news:manual:'+digest(manual_story_url)[:24]) if manual_story_url else slot(now,cfg),'plan_hash':post['plan_hash'],'caption_hash':post['caption_hash'],
-                'image_sha256':post['image_sha256'],'evidence':story,'photo_evidence':photo_evidence})
+                'slot':manual_slot(manual_story_url,repost_of) if manual_story_url else slot(now,cfg),'plan_hash':post['plan_hash'],'caption_hash':post['caption_hash'],
+                'image_sha256':post['image_sha256'],'evidence':story,'photo_evidence':photo_evidence,
+                'source_link':source_link,**({'repost_of':repost_of} if repost_of else {})})
         return post,'reserved' if live else 'unpublished_preview'
     return None,'no_current_article_photo' if missing_photo else 'no_fresh_verified_unique_story'
 
@@ -183,7 +215,7 @@ class NewsPage(PageFeed):
         if found!=[photo_id]:raise PublishError('Photo identity not verified; no resend')
 
 
-def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage,manual_story_url=None):
+def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage,manual_story_url=None,repost_of=None,include_source_link=False):
     if not cfg['live_enabled'] or cfg.get('allow_initial_preview_ledger') is not False or not checkpointed:raise ValueError('Live gate/checkpoint absent')
     work=Path(work);post=json.loads((work/'plan.json').read_text())
     claimed=post.pop('plan_hash',None)
@@ -192,8 +224,12 @@ def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage,manual
     entries=[p for p in state['posts'] if p.get('run_key')==run_key and p.get('plan_hash')==claimed]
     if len(entries)!=1 or entries[0]['status']!='reserved':raise ValueError('Reservation ownership/status mismatch; no resend')
     entry=entries[0]
+    if post.get('repost_of')!=repost_of or bool(post.get('source_link'))!=(include_source_link or post['evidence']['topic'] in cfg.get('source_link_topics',[])):
+        raise ValueError('Repost/link scope changed; nothing sent')
+    prior=repost_target(state,manual_story_url,repost_of) if repost_of else None
+    if prior and entry.get('repost_of')!=repost_of:raise ValueError('Repost reservation mismatch')
     manual=bool(manual_story_url and post.get('manual_story_url')==manual_story_url==post['evidence']['url'] and
-                entry.get('slot')=='news:manual:'+digest(manual_story_url)[:24])
+                entry.get('slot')==manual_slot(manual_story_url,repost_of))
     if bool(manual_story_url or post.get('manual_story_url')) and not manual:
         raise ValueError('Manual story scope changed; nothing sent')
     if (entry['caption_hash']!=hashlib.sha256(post['caption'].encode()).hexdigest() or
@@ -204,9 +240,13 @@ def send(work,state,run_key,now,cfg,checkpointed=False,publisher=NewsPage,manual
         photo=post.get('photo_evidence') or {}
         if (not post.get('image') or photo.get('article_url')!=post['evidence']['url'] or
             photo.get('sha256')!=post['image_sha256'] or
-            post['caption']!=caption(post['evidence'],editorial=True)):
+            post['caption']!=caption(post['evidence'],editorial=True,source_link=post.get('source_link'))):
             raise ValueError('Current article photo/standalone caption gate changed; nothing sent')
+    if post.get('source_link'):
+        from .links import verify
+        verify(post['source_link']['short_url'],post['evidence']['url'])
     page=publisher()  # Read-only credential identity preflight.
+    if prior:page.verify_hash(prior['post_id'],prior['caption_hash'])
     now=datetime.now(SAST)
     if now>=local(post['expires_at']) or not (manual or slot(now,cfg)):raise ValueError('News expired after preflight')
     entry['status']='unknown';storage.write(work/'checkpoint/state.json',state)

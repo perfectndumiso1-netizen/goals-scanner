@@ -132,5 +132,8 @@
     "manager",
     "reaction"
   ],
-  "article_photos": true
+  "article_photos": true,
+  "source_link_topics": [
+    "rumour"
+  ]
 }
