@@ -136,7 +136,7 @@ def test_news_target_three_preserves_dedupe_spacing_and_unresolved_holds():
 def test_credible_transfer_rumour_is_labelled_not_confirmed_and_wrong_scope_is_blocked():
     cfg=n.config();bbc=next(s for s in cfg['sources'] if s['id']=='bbc');url='https://www.bbc.com/sport/football/articles/example-gossip'
     title='Arsenal reportedly linked with new transfer signing'
-    body=(title+' The Premier League club is mentioned in this report, but there is no confirmed agreement. ')*3
+    body=title+' The Premier League club is mentioned in this report, but there is no confirmed agreement. The club has not announced a transfer or signing for the player, whose future remains unconfirmed.'
     html=article(url=url,headline=title,articleBody=body,datePublished=NOW.isoformat())
     story=sources.verify(html,url,bbc,NOW)
     assert story and story['topic']=='rumour'

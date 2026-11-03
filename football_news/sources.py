@@ -68,9 +68,14 @@ class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
         self.links=[]; self.content_links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]; self.nav=0; self.canonical=None; self.excluded=0; self.div_depth=0; self.body_divs=[]
-        self.paragraph_parts=None;self.paragraphs=[]
+        self.paragraph_parts=None;self.paragraphs=[];self.block_parts=[];self.text_blocks=[]
         self.feed(text)
+    def flush_block(self):
+        value=clean(' '.join(self.block_parts))
+        if value and len(self.text_blocks)<250:self.text_blocks.append(value)
+        self.block_parts=[]
     def handle_starttag(self, tag, attrs):
+        if tag in ('div','p','section','h1','h2','h3','h4','nav'):self.flush_block()
         a=dict(attrs)
         if tag in ('script','style'):self.excluded+=1
         if tag=='div':
@@ -91,9 +96,10 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self.script:self.parts.append(data)
         elif (self.article or self.body_divs) and not self.nav and not self.excluded:
-            self.body.append(data)
+            self.body.append(data);self.block_parts.append(data)
             if self.paragraph_parts is not None:self.paragraph_parts.append(data)
     def handle_endtag(self, tag):
+        if tag in ('div','p','section','h1','h2','h3','h4','main','article','nav'):self.flush_block()
         if tag=='p' and self.paragraph_parts is not None:
             if len(self.paragraphs)<100:self.paragraphs.append(clean(' '.join(self.paragraph_parts)))
             self.paragraph_parts=None
@@ -139,7 +145,7 @@ def evidence_nodes(page):
     if page.meta.get('og:type')=='article' and page.canonical:
         yield {'@type':'Article','url':page.canonical,'headline':page.meta.get('og:title'),
                'datePublished':page.meta.get('article:published_time') or page.meta.get('datePublished'),
-               'articleBody':' '.join(page.body)}
+               'articleBody':' '.join(page.body),'_body_from_page':True}
 
 
 def article_body(obj,page):
@@ -193,6 +199,52 @@ def context_sentence(obj,headline,page=None):
     return ''
 
 
+def news_paragraph(obj,headline,page):
+    """A full, bounded paragraph of source-supported detail, never headline filler.
+
+    Keep whole sentences and source order. The lead must be grounded in the
+    verified headline; follow-up sentences must share its subjects or be an
+    immediate pronoun continuation in the same paragraph. No invented prose.
+    """
+    explicit=obj.get('articleBody') if not obj.get('_body_from_page') else None
+    blocks=[]
+    if isinstance(explicit,str) and clean(explicit):
+        if re.search(r'<(?:p|div|section)\b',explicit,re.I):
+            blocks=Page('<article>'+explicit+'</article>').text_blocks
+        else:blocks=[clean(explicit)]
+    if not blocks:blocks=[p for p in page.text_blocks if p]
+    # Some publishers use custom rich-text elements instead of HTML <p>.
+    # The article/main body is already independently verified, not a snippet.
+    if not blocks:blocks=[clean(' '.join(page.body))]
+    words=set(re.findall(r'[a-z]{4,}',headline.lower()))-{'with','this','that','from','says','said','news','after'}
+    selected=[];count=0;lead=False;prior=False
+    banned=re.compile(r'https?://|www\.|according to|subscribe|newsletter|read more|copyright|all rights reserved|cookies?|privacy|external content|allow .*content|recommended editorial|watch:|related (news|videos)|advertisement|getty|imago|latest .*deals|stream .*games|stream .*live|sign up|subscription|sponsored',re.I)
+    for block in blocks[:100]:
+        if re.match(r'^(Related (news|videos)|About the (clubs|players))\b',block,re.I):break
+        for sentence in re.split(r'(?<=[.!?])\s+',block)[:100]:
+            sentence=sentence.strip()
+            # Do not lift arbitrary page furniture or incomplete sentence fragments.
+            if not 35<=len(sentence)<=600 or not re.search(r'[.!?][”\"\']?$',sentence):continue
+            if '?' in sentence:prior=False;continue
+            if banned.search(sentence):continue
+            if sentence.casefold().rstrip('.!?')==headline.casefold().rstrip('.!?'):continue
+            tokens=set(re.findall(r'[a-z]{4,}',sentence.lower()))
+            overlap=len(words & tokens)
+            if not lead:
+                if overlap<min(3,len(words)) or not re.search(r'\b(is|are|was|were|has|have|had|says|said|will|confirm|confirms|confirmed|signs|signed|announces|announced|appoints|appointed)\b',sentence,re.I):continue
+            elif overlap<min(2,len(words)) and not (prior and re.match(r'(He|His|She|Her|They|Their|The club|The team|The manager|Talks)\b',sentence)):
+                prior=False;continue
+            size=len(sentence.split())
+            if count+size>85:
+                if lead:break
+                continue
+            if sentence.casefold() in {s.casefold() for s in selected}:continue
+            selected.append(sentence);count+=size;lead=True;prior=True
+            if count>=55 or len(selected)>=3:break
+        if count>=55 or len(selected)>=3:break
+    return ' '.join(selected) if count>=30 else ''
+
+
 def verify(text, target, source, now, max_age=12):
     if source.get('league') not in LEAGUES or not url(target,source):return None
     page=Page(text)
@@ -233,7 +285,8 @@ def verify(text, target, source, now, max_age=12):
                 'league':source['league'],'headline':headline,'published_at':stamp.isoformat(),
                 'verified_at':now.isoformat(),'topic':topic,'content_sha256':hashlib.sha256(text.encode()).hexdigest(),
                 'image_candidates':primary_images(obj,page,url(canonical,source)),
-                'context':context_sentence(obj,headline,page)}
+                'context':context_sentence(obj,headline,page),
+                'paragraph':news_paragraph(obj,headline,page)}
     return None
 
 

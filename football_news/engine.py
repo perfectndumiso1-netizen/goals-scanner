@@ -47,13 +47,11 @@ def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separato
 
 def caption(story,licence=None,editorial=True):
     if editorial:
-        headline=('TRANSFER RUMOUR — UNCONFIRMED\n' if story['topic']=='rumour' else '')+story['headline']
-        pieces=[headline]
-        if story.get('context'):pieces.append(story['context'])
-        question=QUESTIONS[story['topic']]
-        if story['topic']=='transfer' and re.search(r'\bcontract\b',story['headline'],re.I):question='What do you make of this contract update?'
-        pieces.extend([question, '#'+re.sub('[^A-Za-z0-9]','',LEAGUES[story['league']])+' #FootballNews'])
-        text='\n\n'.join(pieces)
+        paragraph=story.get('paragraph','')
+        if (not isinstance(paragraph,str) or not 30<=len(paragraph.split())<=85 or
+            '\n' in paragraph or not re.search(r'[.!?][”\"\']?$',paragraph)):
+            raise ValueError('A full source-supported news paragraph is required; no headline-only fallback')
+        text=('TRANSFER RUMOUR — UNCONFIRMED: ' if story['topic']=='rumour' else '')+paragraph
         if re.search(r'https?://|www\.|according to|full story:|source:',text,re.I):
             raise ValueError('Public news caption must be standalone without URLs/source boilerplate')
         return text
@@ -124,6 +122,8 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=(),manua
         if any(similar(story,p) for p in counted):continue
         # Freshness is checked again after acquisition and before publication.
         if not -timedelta(minutes=2)<=now-local(story['published_at'])<=timedelta(hours=cfg['max_age_hours']):continue
+        try:public_caption=caption(story,editorial=cfg.get('article_photos',False)) if cfg.get('article_photos') else None
+        except ValueError:continue
         image=work/'news.jpg';licence=None;photo_evidence=None
         if cfg.get('article_photos'):
             from .photos import acquire
@@ -135,7 +135,7 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=(),manua
             _,cleared=approved_photo(story,photos)
             if cfg.get('link_posts_without_cleared_photo') and not cleared:image=None
             else:licence=render(story,image,photos)
-        try:public_caption=caption(story,licence,editorial=cfg.get('article_photos',False))
+        try:public_caption=public_caption or caption(story,licence,editorial=False)
         except ValueError:continue
         post={'kind':'news','image':str(image) if image else None,'caption':public_caption,'evidence':story,
               'photo_evidence':photo_evidence,

@@ -23,7 +23,8 @@ def article(**changes):
     data={'@type':'NewsArticle','url':URL,'headline':'Example United confirm new manager appointment',
           'datePublished':(NOW-timedelta(hours=1)).isoformat(),
           'articleBody':'Example United confirm new manager appointment in their official club announcement. '+
-                        'The club have published the details of the appointment and an introduction to the new manager.'}
+                        'The club have published the details of the appointment and an introduction to the new manager. '+
+                        'The manager will lead the first team in training on Tuesday.'}
     data.update(changes)
     return '<script type="application/ld+json">'+json.dumps(data)+'</script>'
 

@@ -115,9 +115,10 @@ def test_send_rejects_old_link_plan_before_publisher_preflight(tmp_path):
 
 
 def test_rumour_remains_unconfirmed_without_public_source_boilerplate():
-    s=dict(story(),topic='rumour',headline='Arsenal linked with a transfer for Example Player')
+    s=dict(story(),topic='rumour',headline='Arsenal linked with a transfer for Example Player',
+        paragraph='Arsenal are reportedly interested in signing Example Player, but there is no confirmed agreement between the clubs. The player remains under contract with his current team while the reported interest is unconfirmed.')
     text=engine.caption(s,editorial=True)
-    assert text.startswith('TRANSFER RUMOUR — UNCONFIRMED') and 'not a confirmed signing' in text
+    assert text.startswith('TRANSFER RUMOUR — UNCONFIRMED') and 'no confirmed agreement' in text
     assert URL not in text and 'Arsenal shared' not in text
 
 
@@ -159,7 +160,7 @@ def test_editorial_context_can_use_real_article_paragraphs_but_not_nav_or_descri
     detail='Example United have confirmed the new manager appointment on a two-year contract.'
     html=article(articleBody='')+'<nav><p>Example United manager appointment navigation.</p></nav>'
     html+='<article><h1>Example United confirm new manager appointment</h1><p>'+detail+'</p>'
-    html+='<p>The team will introduce the new manager to supporters later this week following the announcement.</p></article>'
+    html+='<p>The team will introduce the new manager to supporters later this week following the announcement at their training ground.</p></article>'
     s=sources.verify(html,URL,SOURCE,NOW)
     assert s and s['context']==detail
     assert detail in engine.caption(s) and 'https://' not in engine.caption(s)
