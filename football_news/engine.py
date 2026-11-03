@@ -50,7 +50,9 @@ def caption(story,licence=None,editorial=True):
         headline=('TRANSFER RUMOUR — UNCONFIRMED\n' if story['topic']=='rumour' else '')+story['headline']
         pieces=[headline]
         if story.get('context'):pieces.append(story['context'])
-        pieces.extend([QUESTIONS[story['topic']], '#'+re.sub('[^A-Za-z0-9]','',LEAGUES[story['league']])+' #FootballNews'])
+        question=QUESTIONS[story['topic']]
+        if story['topic']=='transfer' and re.search(r'\bcontract\b',story['headline'],re.I):question='What do you make of this contract update?'
+        pieces.extend([question, '#'+re.sub('[^A-Za-z0-9]','',LEAGUES[story['league']])+' #FootballNews'])
         text='\n\n'.join(pieces)
         if re.search(r'https?://|www\.|according to|full story:|source:',text,re.I):
             raise ValueError('Public news caption must be standalone without URLs/source boilerplate')

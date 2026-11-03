@@ -68,6 +68,7 @@ class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
         self.links=[]; self.content_links=[]; self.structured=[]; self.meta={}; self.script=None; self.parts=[]; self.article=0; self.body=[]; self.nav=0; self.canonical=None; self.excluded=0; self.div_depth=0; self.body_divs=[]
+        self.paragraph_parts=None;self.paragraphs=[]
         self.feed(text)
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
@@ -78,6 +79,7 @@ class Page(HTMLParser):
                 {'entry-content','post-content','et_pb_post_content','elementor-widget-theme-post-content','article-body'}):
                 self.body_divs.append(self.div_depth)
         if tag in ('article','main'):self.article+=1
+        if tag=='p' and (self.article or self.body_divs) and not self.nav and not self.excluded:self.paragraph_parts=[]
         if tag=='nav':self.nav+=1
         if tag=='link' and a.get('rel','').lower()=='canonical':self.canonical=a.get('href')
         if tag=='a' and not self.nav and a.get('href'):
@@ -88,8 +90,13 @@ class Page(HTMLParser):
             self.script=True;self.parts=[]
     def handle_data(self, data):
         if self.script:self.parts.append(data)
-        elif (self.article or self.body_divs) and not self.nav and not self.excluded:self.body.append(data)
+        elif (self.article or self.body_divs) and not self.nav and not self.excluded:
+            self.body.append(data)
+            if self.paragraph_parts is not None:self.paragraph_parts.append(data)
     def handle_endtag(self, tag):
+        if tag=='p' and self.paragraph_parts is not None:
+            if len(self.paragraphs)<100:self.paragraphs.append(clean(' '.join(self.paragraph_parts)))
+            self.paragraph_parts=None
         if tag in ('script','style'):self.excluded=max(0,self.excluded-1)
         if tag=='div':
             self.body_divs=[d for d in self.body_divs if d<self.div_depth]
@@ -170,10 +177,12 @@ def primary_images(obj,page,canonical):
     return result[:2]
 
 
-def context_sentence(obj,headline):
+def context_sentence(obj,headline,page=None):
     # A short, source-supported detail, not an invented summary or quotation.
-    # Only explicit articleBody, not navigation/main-page text. Max 40 words.
+    # Prefer explicit articleBody, otherwise actual article/main paragraphs;
+    # never metadata descriptions, nav or arbitrary main-page text. Max 40 words.
     body=clean(obj.get('articleBody'))
+    if not body and page:body=' '.join(page.paragraphs[:20])
     words=set(re.findall(r'[a-z]{4,}',headline.lower()))
     for sentence in re.split(r'(?<=[.!?])\s+',body)[:8]:
         if not 50<=len(sentence)<=280 or len(sentence.split())>40:continue
@@ -224,7 +233,7 @@ def verify(text, target, source, now, max_age=12):
                 'league':source['league'],'headline':headline,'published_at':stamp.isoformat(),
                 'verified_at':now.isoformat(),'topic':topic,'content_sha256':hashlib.sha256(text.encode()).hexdigest(),
                 'image_candidates':primary_images(obj,page,url(canonical,source)),
-                'context':context_sentence(obj,headline)}
+                'context':context_sentence(obj,headline,page)}
     return None
 
 

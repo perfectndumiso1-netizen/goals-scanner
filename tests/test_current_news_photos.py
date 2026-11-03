@@ -153,3 +153,13 @@ def test_new_photo_send_preserves_unknown_hold_single_attempt_and_exact_readback
     with pytest.raises(ValueError,match='ownership/status'):
         engine.send(tmp_path,state,'1:1',at,cfg,True,publisher=Page)
     assert calls==['create','readback']
+
+
+def test_editorial_context_can_use_real_article_paragraphs_but_not_nav_or_descriptions():
+    detail='Example United have confirmed the new manager appointment on a two-year contract.'
+    html=article(articleBody='')+'<nav><p>Example United manager appointment navigation.</p></nav>'
+    html+='<article><h1>Example United confirm new manager appointment</h1><p>'+detail+'</p>'
+    html+='<p>The team will introduce the new manager to supporters later this week following the announcement.</p></article>'
+    s=sources.verify(html,URL,SOURCE,NOW)
+    assert s and s['context']==detail
+    assert detail in engine.caption(s) and 'https://' not in engine.caption(s)
