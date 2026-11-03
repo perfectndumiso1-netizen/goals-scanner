@@ -56,3 +56,15 @@ def test_paragraph_does_not_repeat_sentences_or_exceed_bounded_extract():
     s=verified(article(headline=TITLE,articleBody=BODY+' '+BODY+' '+BODY))
     text=engine.caption(s)
     assert text.count(LEAD)==1 and text.count(DETAIL)==1 and len(text.split())<=85
+
+
+def test_structured_html_keeps_adverts_out_of_a_following_supported_sentence():
+    html='<p>'+LEAD+'</p><div>Latest sports deals or stream live games with no contract.</div><p>'+DETAIL+'</p>'
+    s=verified(article(headline=TITLE,articleBody=html))
+    assert s['paragraph']==BODY and 'stream' not in engine.caption(s)
+
+
+def test_inline_advert_and_quote_are_not_republished_together():
+    body=LEAD+' '+DETAIL+' Latest sports deals or stream PL games with no contract. '
+    s=verified(article(headline=TITLE,articleBody=body))
+    assert s['paragraph']==BODY and 'deals' not in engine.caption(s)

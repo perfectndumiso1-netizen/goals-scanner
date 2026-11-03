@@ -207,20 +207,26 @@ def news_paragraph(obj,headline,page):
     immediate pronoun continuation in the same paragraph. No invented prose.
     """
     explicit=obj.get('articleBody') if not obj.get('_body_from_page') else None
-    blocks=[clean(explicit)] if isinstance(explicit,str) and clean(explicit) else []
+    blocks=[]
+    if isinstance(explicit,str) and clean(explicit):
+        if re.search(r'<(?:p|div|section)\b',explicit,re.I):
+            blocks=Page('<article>'+explicit+'</article>').text_blocks
+        else:blocks=[clean(explicit)]
     if not blocks:blocks=[p for p in page.text_blocks if p]
     # Some publishers use custom rich-text elements instead of HTML <p>.
     # The article/main body is already independently verified, not a snippet.
     if not blocks:blocks=[clean(' '.join(page.body))]
     words=set(re.findall(r'[a-z]{4,}',headline.lower()))-{'with','this','that','from','says','said','news','after'}
     selected=[];count=0;lead=False;prior=False
-    banned=re.compile(r'https?://|www\.|according to|subscribe|newsletter|read more|copyright|all rights reserved|cookies?|privacy|external content|allow .*content|recommended editorial|watch:|related (news|videos)|advertisement|getty|imago',re.I)
+    banned=re.compile(r'https?://|www\.|according to|subscribe|newsletter|read more|copyright|all rights reserved|cookies?|privacy|external content|allow .*content|recommended editorial|watch:|related (news|videos)|advertisement|getty|imago|latest .*deals|stream .*games|stream .*live|sign up|subscription|sponsored',re.I)
     for block in blocks[:100]:
+        if re.match(r'^(Related (news|videos)|About the (clubs|players))\b',block,re.I):break
         for sentence in re.split(r'(?<=[.!?])\s+',block)[:100]:
             sentence=sentence.strip()
             # Do not lift arbitrary page furniture or incomplete sentence fragments.
             if not 35<=len(sentence)<=600 or not re.search(r'[.!?][”\"\']?$',sentence):continue
-            if '?' in sentence or banned.search(sentence):prior=False;continue
+            if '?' in sentence:prior=False;continue
+            if banned.search(sentence):continue
             if sentence.casefold().rstrip('.!?')==headline.casefold().rstrip('.!?'):continue
             tokens=set(re.findall(r'[a-z]{4,}',sentence.lower()))
             overlap=len(words & tokens)
