@@ -1,3 +1,4 @@
+from legacy_feed_config import legacy
 """Offline four-card editorial contracts. Every club/result here is synthetic."""
 from copy import deepcopy
 from datetime import timedelta
@@ -18,7 +19,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
-def cfg():return cli.config(ROOT/'config/facebook-feed.json')
+def cfg():return legacy(cli.config(ROOT/'config/facebook-feed.json'))
 
 
 def test_four_cards_share_one_fixture_and_actual_evidence(cfg):

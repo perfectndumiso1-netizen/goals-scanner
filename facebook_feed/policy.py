@@ -43,6 +43,8 @@ def allowed(post, state, now, config):
         if any(p.get('slot_key')==post.get('slot_key') for p in counted):
             return False,'daily editorial slot already attempted'
         today_editorial=[p for p in counted if p.get('kind')=='editorial' and local(p['at']).date()==now.date()]
+        if config['editorial'].get('prediction_images_only'):
+            today_editorial=[p for p in today_editorial if p.get('topic','').startswith(('advisor-1x2:','clubwatch:'))]
         if len(today_editorial)>=config['editorial']['max_posts_per_day']:return False,'editorial daily cap'
         if config['editorial'].get('package_mode') and post.get('topic','').startswith('feature:') and sum(p.get('topic','').startswith('feature:') for p in today_editorial)>=9:
             return False,'editorial nine-match cap'

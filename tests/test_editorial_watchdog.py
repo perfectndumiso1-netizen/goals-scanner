@@ -273,7 +273,7 @@ def env_main(monkeypatch):
     def legacy_config(path):
         data=original_config(path)
         from facebook_feed.editorial import SLOTS
-        data['editorial'].update(package_mode=False,max_posts_per_day=10,schedule_sast=dict(SLOTS))
+        data['editorial'].update(prediction_images_only=False,package_mode=False,max_posts_per_day=10,schedule_sast=dict(SLOTS))
         return data
     monkeypatch.setattr(cli,'config',legacy_config)
     monkeypatch.setattr(w,'datetime',Clock);monkeypatch.setattr(cli,'datetime',Clock)

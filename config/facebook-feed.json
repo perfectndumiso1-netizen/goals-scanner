@@ -184,7 +184,7 @@
     "poll_interval_minutes": 20,
     "max_pages_per_poll": 10,
     "max_details_per_poll": 2,
-    "scope": "Live publishing remains paused. Nine distinct pre-match editorial packages at 08:00\u201316:00 SAST, from the six approved leagues, each with comparison and last-five-results cards from the same verified samples. Shared 100/day allocation, factual checks, cooldowns and durable publication safeguards remain. No betting support or video reuse.",
+    "scope": "Match stats image generation paused by owner. Prediction images read published Bet Advisor then 80+ Home markets only; club watch reads verified app history only. No football-data API lookups for these posts. Existing factual-only rights and shared 100/day safeguards remain unchanged.",
     "verification_reference": "Owner-triggered run 41164360718 at 2026-10-31T05:26:13+02:00: verified_read_only, complete_day, 868 rows/9 pages, match_detail_verified=true, ready_for_activation=true; 0 Facebook requests.",
     "monitor_mode": "selected",
     "watchlist": {
@@ -203,7 +203,7 @@
   },
   "editorial": {
     "enabled": true,
-    "max_posts_per_day": 10,
+    "max_posts_per_day": 4,
     "comparison_mode": "prematch",
     "sample_matches": 5,
     "source_check": "repeat_catalog_latest_detail",
@@ -212,18 +212,13 @@
     "picture_branding": true,
     "schedule_sast": {
       "07:30": "predictions",
-      "08:00": "match01",
-      "09:00": "match02",
-      "10:00": "match03",
-      "11:00": "match04",
-      "12:00": "match05",
-      "13:00": "match06",
-      "14:00": "match07",
-      "15:00": "match08",
-      "16:00": "match09"
+      "12:30": "predictions-midday",
+      "18:30": "predictions-evening",
+      "20:30": "clubwatch"
     },
     "package_mode": true,
-    "match_posts_per_day": 9,
-    "morning_bulletin": "advisor_1x2"
+    "match_posts_per_day": 0,
+    "morning_bulletin": "advisor_1x2",
+    "prediction_images_only": true
   }
 }

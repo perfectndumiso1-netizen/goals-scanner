@@ -1,3 +1,4 @@
+from legacy_feed_config import legacy
 """Production-config regression for the Nov 2 four-picture admission failure.
 
 Unlike legacy bulletin tests, these never switch package_mode off. All I/O is
@@ -27,7 +28,7 @@ def row(s,at=NOW):return s['editorial_delivery']['slots'][w.current_slot(s,at)[0
 
 
 def production_book(s,at=NOW):
-    cfg=cli.config(ROOT/'config/facebook-feed.json')
+    cfg=legacy(cli.config(ROOT/'config/facebook-feed.json'))
     assert cfg['editorial']['package_mode'] is True
     w.book(s,at,schedule(cfg))
     return cfg
@@ -83,6 +84,8 @@ def test_failed_prior_attempt_hold_is_not_refunded_by_later_attempt():
 
 
 def env(monkeypatch):
+    original=cli.config
+    monkeypatch.setattr(cli,'config',lambda path:legacy(original(path)))
     class Clock(datetime):
         @classmethod
         def now(cls,tz=None):return NOW

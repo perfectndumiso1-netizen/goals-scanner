@@ -1,3 +1,4 @@
+from legacy_feed_config import legacy
 """Nine real-match opportunities and durable two-photo publication; entirely offline."""
 from copy import deepcopy
 from datetime import datetime,timedelta,timezone
@@ -47,7 +48,7 @@ class Fake(BaseFake):
 
 
 @pytest.fixture
-def cfg():return cli.config(ROOT/'config/facebook-feed.json')
+def cfg():return legacy(cli.config(ROOT/'config/facebook-feed.json'))
 
 
 @pytest.mark.parametrize('hour',range(8,17))
@@ -70,7 +71,7 @@ def test_config_and_workflow_only_nine_primary_plus_same_slot_backups(cfg):
     assert cfg['editorial']['schedule_sast']==dict(packages.schedule(cfg))
     wf=yaml.safe_load((ROOT/'.github/workflows/facebook-editorial.yml').read_text())
     on=wf.get('on',wf.get(True))
-    assert on['schedule']==[{'cron':'30 5 * * *'},{'cron':'50 5 * * *'},{'cron':'0 6-14 * * *'},{'cron':'50 6-14 * * *'}]
+    assert on['schedule']==[{'cron':'30 5,10,16,18 * * *'},{'cron':'20 6,11,17,19 * * *'}]
     assert wf['jobs']['content']['with']['bootstrap'] is False
     assert cfg['authorized_kinds']==['editorial','results'] and cfg['highlightly']['daily_request_budget']==100
 

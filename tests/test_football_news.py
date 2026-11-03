@@ -35,7 +35,11 @@ def ledger():return {'schema':1,'namespace':'mr2odds-news-state-v1-','posts':[]}
 
 
 @pytest.fixture
-def cfg():return e.config()
+def cfg():
+    # Keep the former photo workflow contracts covered without activating them.
+    data=e.config();data.update(live_enabled=False,allow_initial_preview_ledger=True,daily_news=False,link_posts_without_cleared_photo=False,max_posts_per_day=2,schedule_sast=['18:30','20:30'])
+    data['sources']=[x for x in data['sources'] if x['id'] not in ('bbc','sky')]
+    return data
 
 
 def test_official_article_not_headline_or_publisher_claim_alone():
@@ -96,7 +100,7 @@ def test_news_config_is_separate_and_defaults_to_unpublished_big_five_plus_psl(c
     assert cfg['max_posts_per_day']==2
     assert json.loads((ROOT/'config/football-news-images.json').read_text())['entries']==[]
     existing=json.loads((ROOT/'config/facebook-feed.json').read_text())
-    assert existing['editorial']['match_posts_per_day']==9 and existing['authorized_kinds']==['editorial','results']
+    assert existing['editorial']['match_posts_per_day']==0 and existing['authorized_kinds']==['editorial','results']
 
 
 def test_typographic_preview_is_readable_and_not_a_photo_rights_claim(cfg,tmp_path):

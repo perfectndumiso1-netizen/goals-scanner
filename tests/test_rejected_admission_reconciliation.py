@@ -108,6 +108,9 @@ def test_correction_is_durable_with_new_admission_before_any_new_provider_work(t
     from types import SimpleNamespace
     from facebook_feed import cli,watchdog as w
     from facebook_feed.editorial import schedule
+    from legacy_feed_config import legacy
+    original_config=cli.config
+    monkeypatch.setattr(cli,'config',lambda path:legacy(original_config(path)))
     states,data=fixture();original=deepcopy(states[r.PROOFS[-1]['artifact']])
     original['editorial_delivery'].update(version=1,since='2026-11-02T08:00:00+02:00',
                                          schedule=[list(x) for x in schedule(cli.config('config/facebook-feed.json'))])

@@ -8,6 +8,9 @@ SLOTS = (('07:30','fixtures'),) + MATCH_SLOTS
 
 
 def schedule(cfg=None):
+    if (cfg or {}).get('editorial',{}).get('prediction_images_only'):
+        from .prediction_rotation import SLOTS
+        return SLOTS
     morning='predictions' if (cfg or {}).get('editorial',{}).get('morning_bulletin')=='advisor_1x2' else 'fixtures'
     return (('07:30',morning),)+MATCH_SLOTS
 
@@ -31,6 +34,7 @@ def recent_spec(post):
 
 
 def build(cfg,state,now,api=None):
+    if cfg.get('editorial',{}).get('prediction_images_only'):return None,'Match stats image posts paused'
     now=content.local(now);slot=due(now,cfg)
     if slot=='predictions':
         return None,'Advisor predictions require the published Advisor source; no Highlightly fallback'

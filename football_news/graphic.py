@@ -46,9 +46,6 @@ def render(story,path,photos=()):
         draw.polygon(((980,340),(1080,240),(1080,480)),fill='#c9323d')
     def font(size,bold=False):
         return ImageFont.truetype(str(ROOT/'assets/fonts'/('LiberationSans-Bold.ttf' if bold else 'LiberationSans-Regular.ttf')),size)
-    logo=Image.open(ROOT/'assets/reel/logo.png').convert('RGBA');logo.thumbnail((85,85))
-    image.paste(logo,(50,26),logo)
-    draw.text((160,47),'MR 2 ODDS',font=font(32,True),fill='#e8dfbd')
     draw.rectangle((0,126,1080,133),fill='#e43d46')
     from .sources import LEAGUES
     draw.text((62,185),LEAGUES[story['league']].upper(),font=font(29,True),fill='#e8dfbd',stroke_width=1,stroke_fill='#071521')
