@@ -20,6 +20,10 @@ on:
         description: Request live posting only AFTER preview/source review and both live gates are enabled
         type: boolean
         default: false
+      story_url:
+        description: 'Explicit one-off approved story URL; empty keeps the normal schedule. Retains caps, spacing, dedupe and unknown holds.'
+        type: string
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -65,6 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
+      NEWS_MANUAL_STORY_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && inputs.story_url || '' }}
       NEWS_REQUEST_PUBLISH: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
       FOOTBALL_NEWS_PUBLISH: ${{ vars.FACEBOOK_FEED_PUBLISH || 'false' }}
     steps:
