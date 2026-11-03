@@ -51,7 +51,7 @@ def main(argv=None):
         state=json.loads(statepath.read_text())
         try:
             identity=engine.send(work,state,run_key,now,cfg,args.checkpoint)
-            print('::notice::News photo publication/readback confirmed: '+identity)
+            print('::notice::News publication/readback confirmed: '+identity)
             return 0
         except Exception:
             print('::error::News publication unconfirmed. Reservation retained; no retry or raw error output.')
@@ -93,7 +93,7 @@ def main(argv=None):
     storage.write(statepath,state)
     report={'mode':'live_requested' if live else 'preview_only','status':reason,
             'verified_stories':len(stories),'sources':diagnostics,'page_mutations':0,
-            'photo_policy':'reuse-cleared asset or original branded graphic'}
+            'photo_policy':'reuse-cleared real photo; otherwise attributed text/link, never copied photos or branded substitute'}
     storage.write(work/'report.json',report)
     output('state_ready','true');output('prefix',prefix)
     output('should_publish','true' if live and post else 'false')

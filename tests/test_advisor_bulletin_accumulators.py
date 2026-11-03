@@ -1,3 +1,4 @@
+from legacy_feed_config import legacy
 """Production morning routing, real-edition boundaries and brand, entirely offline."""
 from copy import deepcopy
 from datetime import datetime,timedelta
@@ -22,7 +23,7 @@ DAY='2026-10-30'
 
 
 @pytest.fixture
-def cfg():return cli.config(ROOT/'config/facebook-feed.json')
+def cfg():return legacy(cli.config(ROOT/'config/facebook-feed.json'))
 
 
 def pick(i=0,**kw):

@@ -5,6 +5,9 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def render(spec,path):
+    if spec.get('kind')=='prediction-rotation':
+        from .prediction_rotation import render as rotation_render
+        return rotation_render(spec,path)
     if spec.get('kind')=='advisor-selections':
         from .advisor_graphic import render as render_advisor
         return render_advisor(spec,path)

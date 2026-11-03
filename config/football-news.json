@@ -1,22 +1,127 @@
 {
   "version": 1,
-  "live_enabled": false,
-  "allow_initial_preview_ledger": true,
+  "live_enabled": true,
+  "allow_initial_preview_ledger": false,
   "max_age_hours": 12,
-  "max_posts_per_day": 2,
+  "max_posts_per_day": 3,
   "min_interval_minutes": 120,
-  "schedule_sast": ["18:30", "20:30"],
-  "max_article_reads": 6,
+  "schedule_sast": [
+    "12:00",
+    "12:30",
+    "13:00",
+    "13:30",
+    "14:00",
+    "14:30",
+    "15:00",
+    "15:30",
+    "16:00",
+    "16:30",
+    "17:00",
+    "17:30",
+    "18:00",
+    "18:30",
+    "19:00",
+    "19:30",
+    "20:00",
+    "20:30",
+    "21:00",
+    "21:30",
+    "22:00",
+    "22:30",
+    "23:00",
+    "23:30"
+  ],
+  "max_article_reads": 12,
   "sources": [
-    {"id":"psl","name":"PSL","league":"psl","url":"https://www.psl.co.za/news","article_prefix":"/news/article/"},
-    {"id":"pirates","name":"Orlando Pirates","league":"psl","url":"https://www.orlandopiratesfc.com/news/","article_prefix":"/news/"},
-    {"id":"chiefs","name":"Kaizer Chiefs","league":"psl","url":"https://www.kaizerchiefs.com/news","article_prefix":"/news/"},
-    {"id":"epl","name":"Premier League","league":"epl","url":"https://www.premierleague.com/en/news","article_prefix":"/en/news/"},
-    {"id":"arsenal","name":"Arsenal","league":"epl","url":"https://www.arsenal.com/news","article_prefix":"/news/"},
-    {"id":"liverpool","name":"Liverpool FC","league":"epl","url":"https://www.liverpoolfc.com/news","article_prefix":"/news/"},
-    {"id":"laliga","name":"LaLiga","league":"laliga","url":"https://www.laliga.com/en-GB/news","article_prefix":"/en-GB/news/"},
-    {"id":"seriea","name":"Lega Serie A","league":"seriea","url":"https://www.legaseriea.it/en/media/serie-a","article_prefix":"/en/media/serie-a/"},
-    {"id":"bundesliga","name":"Bundesliga","league":"bundesliga","url":"https://www.bundesliga.com/en/bundesliga/news","article_prefix":"/en/bundesliga/news/"},
-    {"id":"ligue1","name":"Ligue 1","league":"ligue1","url":"https://ligue1.com/en/articles","article_prefix":"/en/articles/"}
-  ]
+    {
+      "id": "psl",
+      "name": "PSL",
+      "league": "psl",
+      "url": "https://www.psl.co.za/news",
+      "article_prefix": "/news/article/"
+    },
+    {
+      "id": "pirates",
+      "name": "Orlando Pirates",
+      "league": "psl",
+      "url": "https://www.orlandopiratesfc.com/news/",
+      "article_prefix": "/news/"
+    },
+    {
+      "id": "chiefs",
+      "name": "Kaizer Chiefs",
+      "league": "psl",
+      "url": "https://www.kaizerchiefs.com/news",
+      "article_prefix": "/news/"
+    },
+    {
+      "id": "epl",
+      "name": "Premier League",
+      "league": "epl",
+      "url": "https://www.premierleague.com/en/news",
+      "article_prefix": "/en/news/"
+    },
+    {
+      "id": "arsenal",
+      "name": "Arsenal",
+      "league": "epl",
+      "url": "https://www.arsenal.com/news",
+      "article_prefix": "/news/"
+    },
+    {
+      "id": "liverpool",
+      "name": "Liverpool FC",
+      "league": "epl",
+      "url": "https://www.liverpoolfc.com/news",
+      "article_prefix": "/news/"
+    },
+    {
+      "id": "laliga",
+      "name": "LaLiga",
+      "league": "laliga",
+      "url": "https://www.laliga.com/en-GB/news",
+      "article_prefix": "/en-GB/news/"
+    },
+    {
+      "id": "seriea",
+      "name": "Lega Serie A",
+      "league": "seriea",
+      "url": "https://www.legaseriea.it/en/media/serie-a",
+      "article_prefix": "/en/media/serie-a/"
+    },
+    {
+      "id": "bundesliga",
+      "name": "Bundesliga",
+      "league": "bundesliga",
+      "url": "https://www.bundesliga.com/en/bundesliga/news",
+      "article_prefix": "/en/bundesliga/news/"
+    },
+    {
+      "id": "ligue1",
+      "name": "Ligue 1",
+      "league": "ligue1",
+      "url": "https://ligue1.com/en/articles",
+      "article_prefix": "/en/articles/"
+    },
+    {
+      "id": "bbc",
+      "name": "BBC Sport",
+      "league": "epl",
+      "url": "https://www.bbc.com/sport/football/premier-league",
+      "article_prefix": "/sport/football/articles/",
+      "allow_rumours": true,
+      "required_context": "\\b(Premier League|Arsenal|Liverpool|Chelsea|Tottenham|Manchester United|Manchester City|Newcastle)\\b"
+    },
+    {
+      "id": "sky",
+      "name": "Sky Sports",
+      "league": "epl",
+      "url": "https://www.skysports.com/football/news",
+      "article_prefix": "/football/news/",
+      "allow_rumours": true,
+      "required_context": "\\b(Premier League|Arsenal|Liverpool|Chelsea|Tottenham|Manchester United|Manchester City|Newcastle)\\b"
+    }
+  ],
+  "daily_news": true,
+  "link_posts_without_cleared_photo": true
 }

@@ -1,13 +1,10 @@
 name: Facebook scheduled posts (nine matches + 1X2)
 on:
   schedule:
-    # Owner replaced the combined fixtures bulletin with published Advisor 1X2 predictions.
-    - cron: "30 5 * * *"
-    - cron: "50 5 * * *"
-    # Nine hourly two-picture match posts, 08:00–16:00 SAST (UTC+2).
-    - cron: "0 6-14 * * *"
-    # One +50-minute backup per SAME slot, not nine additional posts.
-    - cron: "50 6-14 * * *"
+    # Three prediction images and one optional verified club-form watch, SAST UTC+2.
+    - cron: "30 5,10,16,18 * * *"
+    # Same-slot backups, not extra posts.
+    - cron: "20 6,11,17,19 * * *"
   workflow_dispatch:
     inputs:
       publish:

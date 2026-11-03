@@ -95,7 +95,7 @@ def config(path):
     if 'editorial' in data:
         from .editorial import schedule
         e=data['editorial']
-        if (type(e.get('enabled')) is not bool or e.get('max_posts_per_day')!=10 or e.get('package_mode') and e.get('match_posts_per_day')!=9 or
+        if (type(e.get('prediction_images_only',False)) is not bool or type(e.get('enabled')) is not bool or e.get('max_posts_per_day')!=(4 if e.get('prediction_images_only') else 10) or e.get('package_mode') and e.get('match_posts_per_day')!=(0 if e.get('prediction_images_only') else 9) or
             e.get('morning_bulletin','fixtures') not in ('fixtures','advisor_1x2') or e.get('comparison_mode')!='prematch' or e.get('sample_matches')!=5 or
             e.get('source_check')!='repeat_catalog_latest_detail' or e.get('native_poll_enabled') is not False or
             e.get('caption_branding') is not False or e.get('picture_branding') is not True or
@@ -106,6 +106,9 @@ def config(path):
 
 def editorial_source_approved(cfg,now):
     from .editorial import due
+    if cfg.get('editorial',{}).get('prediction_images_only'):
+        from .prediction_rotation import prediction_slot
+        return prediction_slot(due(now,cfg)) or due(now,cfg)=='clubwatch'
     return (cfg.get('editorial',{}).get('morning_bulletin')=='advisor_1x2'
             if due(now,cfg)=='predictions' else scores_approved(cfg))
 
@@ -149,6 +152,13 @@ def build(kind,root,now,cfg,state,preview=False):
         return None,'not due'
     if kind=='editorial':
         from .editorial import build as editorial_build,due
+        if cfg.get('editorial',{}).get('prediction_images_only'):
+            from .prediction_rotation import build as rotation_build,prediction_slot
+            if prediction_slot(due(now,cfg)):return rotation_build(root,now,cfg,state)
+            if due(now,cfg)=='clubwatch':
+                from .club_watch import build as club_build
+                return club_build(root,now,cfg,state)
+            return None,'Match stats image posts paused'
         if due(now,cfg)=='predictions':
             from .advisor_predictions import build as advisor_build
             return advisor_build(root,now,cfg,state)
@@ -308,6 +318,12 @@ def main(argv=None):
             entry=entries[0]
             from .advisor_predictions import is_post as advisor_post
             advisor=advisor_post(post)
+            if cfg.get('editorial',{}).get('prediction_images_only') and post['kind']=='editorial':
+                from .prediction_rotation import is_post as rotation_post
+                from .club_watch import is_post as club_post
+                advisor=rotation_post(post) or club_post(post)
+                if not advisor:
+                    entry['status']='cancelled';entry['error']='Match stats image posts paused';storage.write(statepath,state);continue
             source_approved=(cfg.get('editorial',{}).get('morning_bulletin')=='advisor_1x2') if advisor else (cfg.get('score_source')=='highlightly' and scores_approved(cfg))
             if post['kind']=='editorial' and (not source_approved or not cfg.get('editorial',{}).get('enabled') or os.getenv('GITHUB_REF_NAME','local')!='main'):
                 raise ValueError('Editorial publication gates changed; nothing sent')

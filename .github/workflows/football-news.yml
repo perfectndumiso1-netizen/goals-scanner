@@ -1,4 +1,4 @@
-name: Football news (preview-first)
+name: Football news (verified sources)
 on:
   pull_request:
     paths:
@@ -12,8 +12,8 @@ on:
       - 'config/football-news*.json'
       - '.github/workflows/football-news.yml'
   schedule:
-    # Separate evening opportunities, SAST UTC+2. Initially previews ONLY.
-    - cron: '30 16,18 * * *'
+    # Midday to midnight SAST. At most 3 unique posts, 2h apart; recovery opportunities only.
+    - cron: '0,30 10-21 * * *'
   workflow_dispatch:
     inputs:
       publish:
@@ -92,7 +92,7 @@ jobs:
           path: tmp/football-news/checkpoint/state.json
           retention-days: 30
           if-no-files-found: error
-      - name: Send exactly once and verify photo identity and public post
+      - name: Send exactly once and verify public caption and any photo identity
         if: steps.prepare.outputs.should_publish == 'true' && steps.reserve.outcome == 'success'
         env:
           FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}

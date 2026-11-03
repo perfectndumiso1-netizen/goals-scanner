@@ -42,9 +42,11 @@ SAFE_SKIPS = {
     'Recent head-to-head results unavailable; no four-picture package',
     'Recent regulation-time result unavailable; no four-picture package',
     'Head-to-head regulation-time score unavailable',
+    'No verified club form available',
 }
 TRANSIENT = {'Highlightly network/response validation failed; details omitted',
-             'Bet Advisor publication unavailable or stale; no predictions'}
+             'Bet Advisor publication unavailable or stale; no predictions',
+             'Published prediction sources unavailable or stale','No valid upcoming Advisor or 80+ selections available'}
 
 
 def slot_at(now, slots=None):
@@ -161,11 +163,11 @@ def assess(state, now, run_key, *, max_pages=10, daily_budget=100):
     if row['attempts'] >= MAX_ATTEMPTS:
         row.update(status='needs_attention', diagnosis='bounded_retries_exhausted')
         return False, row['diagnosis']
-    if key.endswith(':predictions'):
+    if key.rsplit(':',1)[-1] in ('predictions','predictions-midday','predictions-evening','clubwatch'):
         # This slot only reads the published Advisor JSON, never Highlightly.
         row['attempts']+=1
         row.update(status='preparing',diagnosis='admitted',run_key=run_key,
-                   quota_hold={'amount':0,'source':'published-bet-advisor','released':False},
+                   quota_hold={'amount':0,'source':'published-app-history' if key.endswith(':clubwatch') else 'published-bet-advisor','released':False},
                    next_at=(now+timedelta(minutes=BACKOFF[row['attempts']-1])).isoformat())
         return True,'admitted'
     budget = state.get('highlightly_api', {})
