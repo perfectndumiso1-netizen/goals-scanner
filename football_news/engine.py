@@ -27,6 +27,7 @@ def config(path='config/football-news.json'):
         data.get('min_interval_minutes')!=120 or data.get('schedule_sast')!=([f'{h:02d}:{m:02d}' for h in range(12,24) for m in (0,30)] if data.get('daily_news') else ['18:30','20:30']) or
         type(data.get('max_article_reads')) is not int or not 1<=data['max_article_reads']<=12):
         raise ValueError('Unapproved news bounds')
+    if data.get('daily_news') and data.get('allowed_topics')!=['interview','transfer','rumour','team','manager','reaction']:raise ValueError('Unapproved news topics')
     sources=data.get('sources')
     if not isinstance(sources,list) or not 6<=len(sources)<=20 or len({s['id'] for s in sources})!=len(sources):
         raise ValueError('Invalid official sources')
@@ -101,6 +102,7 @@ def prepare(stories,state,shared,now,cfg,work,run_key,live=False,photos=()):
     if live and reason!='eligible':return None,reason
     counted=[p for p in state['posts'] if p.get('status') not in ('cancelled','rejected')]
     for story in stories:
+        if cfg.get('daily_news') and story.get('topic') not in cfg['allowed_topics']:continue
         if any(similar(story,p) for p in counted):continue
         # Freshness is checked again after acquisition and before publication.
         if not -timedelta(minutes=2)<=now-local(story['published_at'])<=timedelta(hours=cfg['max_age_hours']):continue

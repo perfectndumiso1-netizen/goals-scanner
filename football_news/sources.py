@@ -21,7 +21,7 @@ UNCERTAIN = re.compile(r'\b(rumou?rs?|reportedly|could|might|allegedly|betting|o
 TOPICS = [('interview',r'\b(interview|press conference|pre-match conference)\b'),('transfer',r'\b(signs?|signed|signing|contract|transfer)\b'),
           ('team',r'\b(injury|injured|fitness|squad|team news|ruled out)\b'),
           ('manager',r'\b(appoints?|appointed|appointment|manager|coach)\b'),
-          ('reaction',r'\b(reaction|reacts?|reflects?|verdict|press conference)\b'),
+          ('reaction',r'\b(reaction|reacts?|reflects?|verdict|press conference|warns?|says|said|insists?|comments?)\b'),
           ('match',r'\b(win|wins|won|draw|defeat|victory|report|result|goals?|spoils|triumph|beaten|thrashed)\b')]
 
 
@@ -163,6 +163,7 @@ def verify(text, target, source, now, max_age=12):
         if not isinstance(types,list) or not any(t in ('NewsArticle','SportsArticle','Article') for t in types):continue
         canonical=obj.get('url') or obj.get('mainEntityOfPage')
         if isinstance(canonical,dict):canonical=canonical.get('@id') or canonical.get('url')
+        if isinstance(canonical,str):canonical=urljoin(target,canonical)
         if isinstance(canonical,str) and urlsplit(canonical).fragment in ('webpage','article'):
             canonical=canonical.rsplit('#',1)[0]
         if not isinstance(canonical,str) or not equivalent(canonical,target,source):continue
@@ -197,7 +198,14 @@ def verify(text, target, source, now, max_age=12):
 
 
 def collect(config, now, reader=fetch):
-    stories=[]; diagnostics=[]; reads=0
+    stories=[]; diagnostics=[]; reads=0; extras=[]
+    def read_article(target,source):
+        html=reader(target,source)
+        story=verify(html,target,source,now,config['max_age_hours'])
+        if story and config.get('daily_news') and story['topic'] not in config['allowed_topics']:story=None
+        if story:stories.append(story)
+        diagnostics.append({'source':source['id'],'status':'verified' if story else 'no_verified_article',
+                            'candidate_url':target,'article_metadata':observations(html)})
     # One league source each before additional club sources. Rotate non-PSL
     # order daily so a global read cap never permanently starves a league.
     others=[k for k in LEAGUES if k!='psl']; shift=now.date().toordinal()%len(others)
@@ -215,18 +223,22 @@ def collect(config, now, reader=fetch):
                     target.rstrip('/')!=source['url'].rstrip('/') and target not in links):
                     slug=urlsplit(target).path.rstrip('/').rsplit('/',1)[-1]
                     if re.search(r'calendar-import|membership|hospitality|newsletter|cookie|privacy',slug,re.I):continue
-                    if (slug.isdecimal() and len(slug)>=4) or (len(slug)>=10 and '-' in slug):links.append(target)
-            # One article per source, no per-site scraping/backfill or fallback
-            # after access failures. Scope deliberately bounded across all sites.
+                    if (slug.isdecimal() and len(slug)>=4) or (len(slug)>=10 and '-' in slug) or (source['id']=='bbc' and re.fullmatch(r'[a-z0-9]{10,16}',slug)):links.append(target)
+            # Fair first candidate per source; a second candidate may use spare
+            # budget below. Never retry a failed access or exceed the shared cap.
             if links and reads<config['max_article_reads']:
                 reads+=1
-                html=reader(links[0],source)
-                story=verify(html,links[0],source,now,config['max_age_hours'])
-                if story:stories.append(story)
-                diagnostics.append({'source':source['id'],'status':'verified' if story else 'no_verified_article',
-                                    'candidate_url':links[0],'article_metadata':observations(html)})
+                read_article(links[0],source)
+                if len(links)>1:extras.append((source,links[1]))
             else:diagnostics.append({'source':source['id'],'status':'no_article_admitted'})
         except Exception:
             diagnostics.append({'source':source['id'],'status':'source_unavailable'})
+    # A fair first read per site precedes a second candidate; share the SAME hard cap.
+    # Prioritise bounded credible reporting over an old pinned official-site article.
+    for source,target in sorted(extras,key=lambda pair:pair[0]['id'] not in ('bbc','sky')):
+        if reads>=config['max_article_reads']:break
+        reads+=1
+        try:read_article(target,source)
+        except Exception:diagnostics.append({'source':source['id'],'status':'source_unavailable'})
     stories.sort(key=lambda s:(datetime.fromisoformat(s['published_at']).timestamp(),s['league']=='psl'),reverse=True)
     return stories,diagnostics

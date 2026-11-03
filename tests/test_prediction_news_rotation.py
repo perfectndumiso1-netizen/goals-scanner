@@ -254,3 +254,34 @@ def test_rotation_uses_approved_published_market_families_without_legacy_mix_lim
     post,_=r.build(root,NOW,cfg,{})
     assert bool(post) is valid
     if valid:assert r.label(post['snapshot'][0])==f'Over {int(sel[1:])/10:g} goals'
+
+
+def test_sky_relative_canonical_is_resolved_only_on_the_same_trusted_host():
+    sky=next(s for s in n.config()['sources'] if s['id']=='sky')
+    target='https://www.skysports.com/football/news/13607320/example-interview'
+    title='Premier League manager interview before the weekend'
+    body=(title+' This was the press conference and the manager discussed the current squad and upcoming fixture. ')*4
+    html=article(url='/football/news/13607320/example-interview',headline=title,articleBody=body,datePublished=NOW.isoformat())
+    story=sources.verify(html,target,sky,NOW)
+    assert story and story['url']==target and story['topic']=='interview'
+    assert sources.verify(article(url='//evil.example/football/news/13607320/example-interview',headline=title,articleBody=body,datePublished=NOW.isoformat()),target,sky,NOW) is None
+
+
+def test_bbc_native_article_ids_and_second_candidate_share_the_same_global_read_cap():
+    cfg=n.config();reads=[]
+    def reader(target,source):
+        if target==source['url']:
+            return '<main><a href="/sport/football/articles/c1234567890a">First</a><a href="/sport/football/articles/c1234567890b">Second</a></main>' if source['id']=='bbc' else '<main></main>'
+        reads.append(target)
+        title='Premier League manager interview before the weekend'
+        return article(url=target,headline=title,articleBody=(title+' This press conference discusses the current squad and latest team updates. ')*4,datePublished=NOW.isoformat())
+    stories,report=sources.collect(cfg,NOW,reader)
+    assert len(stories)==2 and len(reads)==2 and len(reads)<=cfg['max_article_reads']
+    assert all(s['source_id']=='bbc' and s['topic']=='interview' for s in stories)
+
+
+def test_daily_news_does_not_fill_with_award_votes_or_match_result_bulletins(tmp_path):
+    cfg=n.config()
+    story=dict(url='https://www.bundesliga.com/en/bundesliga/news/example-story',source='Bundesliga',source_id='bundesliga',
+        league='bundesliga',headline='Vote for the goal of the month',topic='match',published_at=NOW.isoformat())
+    assert n.prepare([story],{'schema':1,'posts':[]},{'posts':[]},NOW,cfg,tmp_path,'1:1')[0] is None

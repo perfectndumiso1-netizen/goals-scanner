@@ -123,5 +123,13 @@
     }
   ],
   "daily_news": true,
-  "link_posts_without_cleared_photo": true
+  "link_posts_without_cleared_photo": true,
+  "allowed_topics": [
+    "interview",
+    "transfer",
+    "rumour",
+    "team",
+    "manager",
+    "reaction"
+  ]
 }
