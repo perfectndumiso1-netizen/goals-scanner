@@ -281,12 +281,15 @@ def verify(text, target, source, now, max_age=12):
         # Quoted headline fragments must actually appear in the source body.
         quotes=re.findall(r'[“\"]([^”\"]{8,})[”\"]',headline)
         if any(q.casefold() not in body.casefold() for q in quotes):continue
+        from .editorial import reviewed
+        review=reviewed(url(canonical,source),body)
         return {'url':url(canonical,source),'source_id':source['id'],'source':source['name'],
                 'league':source['league'],'headline':headline,'published_at':stamp.isoformat(),
                 'verified_at':now.isoformat(),'topic':topic,'content_sha256':hashlib.sha256(text.encode()).hexdigest(),
                 'image_candidates':primary_images(obj,page,url(canonical,source)),
                 'context':context_sentence(obj,headline,page),
-                'paragraph':news_paragraph(obj,headline,page)}
+                'paragraph':review['paragraph'] if review is not None else news_paragraph(obj,headline,page),
+                'editorial_review':review}
     return None
 
 
