@@ -84,12 +84,17 @@ PR.views.more=function(){
  html+=row('sparkle','Best of the day','Grounded daily shortlist','best');
  html+=row('info','Market guide','How markets and probabilities work','guide');
  html+=row('doc','Full analysis','Daily model report','analysis');
+ html+=section('Research tools','ADDITIONAL FOOTBALL WORKSPACES');
+ html+='<div class="pr-editorial-grid"><button class="pr-editorial-tile" data-pr-tab="days"><span class="tile-icon">'+icon('calendar')+'</span><span><strong>Match archive</strong><small>Daily results and reports</small></span></button><button class="pr-editorial-tile" data-pr-tab="leagues"><span class="tile-icon">'+icon('trophy')+'</span><span><strong>Leagues</strong><small>Competitions and tables</small></span></button><button class="pr-editorial-tile" data-pr-tab="lowodds"><span class="tile-icon">'+icon('tag')+'</span><span><strong>Low odds</strong><small>Price-filtered selections</small></span></button><button class="pr-editorial-tile" data-pr-tab="shortlist"><span class="tile-icon">'+icon('star')+'</span><span><strong>Shortlist</strong><small>High-conviction selections</small></span></button><button class="pr-editorial-tile" data-pr-tab="x12"><span class="tile-icon">'+icon('trend')+'</span><span><strong>1X2</strong><small>Home, draw and away markets</small></span></button><button class="pr-editorial-tile" data-pr-tab="sequences"><span class="tile-icon">'+icon('clock')+'</span><span><strong>Sequences</strong><small>Time-window selections</small></span></button></div>';
+ html+=row('users','Teams','Team form, statistics and trends','teams');
+ html+=row('swap','All markets','Full daily market comparison','marketsboard');
  html+=section('Application','PREFERENCES & SUPPORT');
  html+=row('settings','Settings','Appearance, notifications and preferences','settings');
  html+='<button class="pr-action-row" id="pr-export"><span class="tile-icon">'+icon('download')+'</span><span class="grow"><strong>Export today’s data</strong><small>Download the current match window as CSV</small></span>'+icon('next')+'</button>';
  html+='<div class="tiny muted" style="padding:18px 2px">PlayReport · '+esc(PR.APP_VERSION||'')+' · Football intelligence</div>';
  $('#view').innerHTML=html;
- $$('[data-pr-page]').forEach(b=>b.onclick=()=>{if(b.dataset.prPage==='fav'){state.matchFilter='fav';setTab('matches');return;}if(b.dataset.prPage==='tracked'){state.liveView='tracked';setTab('live');return;}push({type:b.dataset.prPage});});
+ $('[data-pr-page]').forEach(b=>b.onclick=()=>{if(b.dataset.prPage==='fav'){state.matchFilter='fav';setTab('matches');return;}if(b.dataset.prPage==='tracked'){state.liveView='tracked';setTab('live');return;}push({type:b.dataset.prPage});});
+ $('[data-pr-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.prTab));
  const ex=$('#pr-export');if(ex)ex.onclick=()=>PR.downloadDayCsv();
 };
 })(window.PR);
