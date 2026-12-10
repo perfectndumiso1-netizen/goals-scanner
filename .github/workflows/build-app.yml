@@ -44,8 +44,11 @@ jobs:
           root = Path("android/app/src/main/assets/www")
           html = (root / "index.html").read_text()
           js = (root / "redesign-v2.js").read_text()
-          css = (root / "redesign-v2.css").read_text()\n          mobile = (root / "mobile-quality-v3.css").read_text()
-          assert "redesign-v2.css" in html and "redesign-v2.js" in html\n          assert "mobile-quality-v3.css" in html\n          assert "100dvh" in mobile and "overflow-x:clip" in mobile and "#tabs" in mobile
+          css = (root / "redesign-v2.css").read_text()
+          mobile = (root / "mobile-quality-v3.css").read_text()
+          assert "redesign-v2.css" in html and "redesign-v2.js" in html
+          assert "mobile-quality-v3.css" in html
+          assert "100dvh" in mobile and "overflow-x:clip" in mobile and "#tabs" in mobile
           for screen in ("home", "bets", "live", "matches", "more"):
               assert f"PR.views.{screen}=function" in js
           assert "--v2-paper" in css and ".v2-cover" in css and ".v2-analysis-lead" in css
@@ -214,6 +217,9 @@ jobs:
         run: |
           TAG="app-v${APP_VERSION_NAME}"
           # release notes = android/RELEASE_NOTES.md (shown inside the app before and after updating)
-          { cat android/RELEASE_NOTES.md; printf '\n\nPlayReport for Android v%s (build %s). Android verifies the signature and asks you to confirm the install.\n' "$APP_VERSION_NAME" "$APP_VERSION_CODE"; } > "$RUNNER_TEMP/notes.md"
+          { cat android/RELEASE_NOTES.md; printf '
+
+PlayReport for Android v%s (build %s). Android verifies the signature and asks you to confirm the install.
+' "$APP_VERSION_NAME" "$APP_VERSION_CODE"; } > "$RUNNER_TEMP/notes.md"
           cp "$RUNNER_TEMP/Mr2Odds.apk" "$RUNNER_TEMP/Mr2Odds-${APP_VERSION_NAME}.apk"
           gh release create "$TAG" "$RUNNER_TEMP/Mr2Odds-${APP_VERSION_NAME}.apk" "$RUNNER_TEMP/Mr2Odds.apk.sha256" --repo "$GITHUB_REPOSITORY" --title "PlayReport v${APP_VERSION_NAME}" --notes-file "$RUNNER_TEMP/notes.md" --latest
