@@ -30,9 +30,20 @@ def test_discover_visuals_are_responsive_and_respect_reduced_motion():
     assert ":focus-visible" in css
 
 
-def test_release_version_is_16090():
+def test_release_version_is_16091():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
-    assert '?: "90").toInt()' in gradle
-    assert '?: "1.6.90"' in gradle
-    assert notes.startswith("## What’s new — PlayReport 1.6.90")
+    assert '?: "91").toInt()' in gradle
+    assert '?: "1.6.91"' in gradle
+    assert notes.startswith("## What’s new — PlayReport 1.6.91")
+
+
+def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
+    html = (WWW / "index.html").read_text()
+    css = (WWW / "mobile-quality-v3.css").read_text()
+    native = (ROOT / "android/app/src/main/java/com/playreport/app/MainActivity.kt").read_text()
+    assert 'href="mobile-quality-v3.css"' in html
+    assert "100dvh" in css
+    assert "#tabs" in css and ".tbl" in css
+    assert "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" in native
+    assert "WindowInsetsCompat.Type.displayCutout()" in native

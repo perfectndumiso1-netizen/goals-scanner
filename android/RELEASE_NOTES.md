@@ -1,3 +1,11 @@
+## What’s new — PlayReport 1.6.91
+
+- **True immersive full-screen Android layout.** The app now uses the full display; status and navigation bars can be temporarily revealed with a swipe. Display cutouts and the keyboard remain safely inset.
+- **Responsive layout corrections across all five destinations.** Shared layout rules now constrain content to the device width, prevent flex/grid children from forcing horizontal overflow, and improve narrow-phone and tablet behaviour.
+- **Match-history and statistics tables.** Tables stay within the content viewport, support deliberate horizontal scrolling where the data requires it, and wrap headings/cell text instead of clipping silently.
+- **Improved navigation and overlays.** Bottom navigation, header actions, menus and dialogs respect the full-height viewport and device safe areas.
+- **Presentation-only update.** Existing football calculations, probabilities, live data, tickets, saved matches, preferences, storage bridge, package identity and release signing remain unchanged. Install over the existing app; do not uninstall first.
+
 ## What’s new — PlayReport 1.6.90
 
 - **A more visual Discover experience.** Original, locally bundled vector stadium artwork, a richer editorial hero, a designed match-in-focus cover and clearer matchday hierarchy.
