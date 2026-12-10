@@ -47,3 +47,22 @@ def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
     assert "#tabs" in css and ".tbl" in css
     assert "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" in native
     assert "WindowInsetsCompat.Type.displayCutout()" in native
+
+
+def test_playreport_1692_five_destination_product_redesign_is_loaded():
+    html = (WWW / "index.html").read_text()
+    css = (WWW / "redesign-v3.css").read_text()
+    js = (WWW / "redesign-v3.js").read_text()
+    gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+    workflow = (ROOT / ".github/workflows/build-app.yml").read_text()
+    notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
+    assert 'href="redesign-v3.css"' in html
+    assert 'src="redesign-v3.js"' in html
+    assert "PR.views[tab]" in js
+    assert ".v2-pagehead" in css and ".v2-analysis-lead" in css
+    assert ".v2-live-event" in css and ".v2-library-grid" in css
+    assert "pr92-meter" in js and "PUBLISHED FIXTURE INDEX" in js
+    assert '?: "92").toInt()' in gradle
+    assert '?: "1.6.92"' in gradle
+    assert 'APP_VERSION_NAME: "1.6.92"' in workflow
+    assert notes.startswith("## What’s new — PlayReport 1.6.92")

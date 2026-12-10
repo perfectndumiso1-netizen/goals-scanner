@@ -2,7 +2,7 @@ name: Build Android app
 
 on:
   push:
-    branches: [main, playreport-redesign-v2, playreport-fullscreen-responsive-v1]
+    branches: [main, playreport-redesign-v2, playreport-fullscreen-responsive-v1, playreport-1.6.92-product-redesign]
     paths:
       - "android/**"
       - ".github/workflows/build-app.yml"
@@ -38,16 +38,16 @@ jobs:
           gradle-version: "8.11.1"
       - name: Validate redesigned WebView assets
         run: |
-          node --check android/app/src/main/assets/www/redesign-v2.js
+          node --check android/app/src/main/assets/www/redesign-v2.js\n          node --check android/app/src/main/assets/www/redesign-v3.js
           python - <<'PY'
           from pathlib import Path
           root = Path("android/app/src/main/assets/www")
           html = (root / "index.html").read_text()
           js = (root / "redesign-v2.js").read_text()
           css = (root / "redesign-v2.css").read_text()
-          mobile = (root / "mobile-quality-v3.css").read_text()
+          mobile = (root / "mobile-quality-v3.css").read_text()\n          v3 = (root / "redesign-v3.css").read_text()\n          js3 = (root / "redesign-v3.js").read_text()
           assert "redesign-v2.css" in html and "redesign-v2.js" in html
-          assert "mobile-quality-v3.css" in html
+          assert "mobile-quality-v3.css" in html\n          assert "redesign-v3.css" in html and "redesign-v3.js" in html\n          assert "pr92-meter" in js3 and ".v2-live-event" in v3 and ".v2-library-grid" in v3
           assert "100dvh" in mobile and "overflow-x:clip" in mobile and "#tabs" in mobile
           for screen in ("home", "bets", "live", "matches", "more"):
               assert f"PR.views.{screen}=function" in js
@@ -91,7 +91,7 @@ jobs:
     timeout-minutes: 30
     env:
       APP_VERSION_CODE: ${{ github.run_number }}
-      APP_VERSION_NAME: "1.6.91"
+      APP_VERSION_NAME: "1.6.92"
       APP_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4.4.0
