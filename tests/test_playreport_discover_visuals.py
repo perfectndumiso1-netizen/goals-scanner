@@ -30,12 +30,12 @@ def test_discover_visuals_are_responsive_and_respect_reduced_motion():
     assert ":focus-visible" in css
 
 
-def test_release_version_is_16091():
+def test_release_version_is_16092():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
-    assert '?: "91").toInt()' in gradle
-    assert '?: "1.6.91"' in gradle
-    assert notes.startswith("## What’s new — PlayReport 1.6.91")
+    assert '?: "92").toInt()' in gradle
+    assert '?: "1.6.92"' in gradle
+    assert notes.startswith("## What’s new — PlayReport 1.6.92")
 
 
 def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
