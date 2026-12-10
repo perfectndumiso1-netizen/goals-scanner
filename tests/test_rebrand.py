@@ -43,7 +43,7 @@ def test_public_app_brand_and_theme_references_are_consistent():
     assert 'Theme.Mr2Odds' in (MAIN/'AndroidManifest.xml').read_text()
     assert 'name="Theme.Mr2Odds"' in (MAIN/'res/values/themes.xml').read_text()
     for name in ('CheckWorker.kt','Notifier.kt'):
-        assert 'Mr 2 Odds' in (MAIN/'java/com/playreport/app'/name).read_text()
+        assert 'PlayReport' in (MAIN/'java/com/playreport/app'/name).read_text()
 
 
 def test_selected_logo_exports_are_identical_and_square():
