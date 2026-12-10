@@ -655,7 +655,7 @@ window.PR = (function () {
   // ------------------------------------------------------------------ navigation (primary shell: Home / Scan / Live / Matches / More —
   // Low odds, Shortlist, Sequences, Days and Leagues remain valid secondary destinations under More)
   const TABS = ['home', 'bets', 'live', 'matches', 'lowodds', 'shortlist', 'x12', 'sequences', 'days', 'leagues', 'more'];
-  const TAB_TITLE = { home: 'Mr 2 Odds', bets: 'Scan', live: 'Live', matches: 'Matches', lowodds: 'Low odds 1.19 – 1.45', more: 'More', days: 'Days', leagues: 'Leagues', shortlist: 'Shortlist', x12: '1X2', sequences: 'Sequences' };
+  const TAB_TITLE = { home: 'PlayReport', bets: 'Analysis', live: 'Live', matches: 'Fixtures', lowodds: 'Low odds 1.19 – 1.45', more: 'My Play', days: 'Days', leagues: 'Leagues', shortlist: 'Shortlist', x12: '1X2', sequences: 'Sequences' };
   const MORE_TABS = ['lowodds', 'shortlist', 'x12', 'sequences', 'days', 'leagues'];
   const NAV_PREF_KEYS = ['sort', 'matchFilter', 'matchesView', 'homeTab', 'homeSort', 'homeMk', 'homeShow', 'slMk', 'betsView', 'liveView', 'lgSort', 'lgTableSort', 'betGroup', 'board'];
   function navKey() {
@@ -692,7 +692,7 @@ window.PR = (function () {
   loadNav();
   function paintChrome(tab) {
     const navTab = MORE_TABS.includes(tab) ? 'more' : tab;
-    const ttl = $('#top .title'); if (ttl) ttl.textContent = TAB_TITLE[tab] || 'Mr 2 Odds';
+    const ttl = $('#top .title'); if (ttl) ttl.textContent = TAB_TITLE[tab] || 'PlayReport';
     $$('#tabs button').forEach((b) => {
       const active = b.dataset.tab === navTab;
       b.classList.toggle('active', active);

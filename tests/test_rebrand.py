@@ -30,17 +30,20 @@ def test_app_identity_and_saved_records_survive_rebrand():
 
 def test_public_app_brand_and_theme_references_are_consistent():
     names = ET.parse(MAIN/'res/values/strings.xml').getroot()
-    assert names.find("string[@name='app_name']").text == 'Mr 2 Odds'
-    assert '<title>Mr 2 Odds</title>' in (WWW/'index.html').read_text()
+    assert names.find("string[@name='app_name']").text == 'PlayReport'
+    index = (WWW/'index.html').read_text()
+    assert '<title>PlayReport</title>' in index
+    assert '<div class="title">PlayReport</div>' in index
+    assert 'data-tab="home"' in index and '>Discover</button>' in index
+    assert 'data-tab="bets"' in index and '>Analysis</button>' in index
+    assert 'data-tab="matches"' in index and '>Fixtures</button>' in index
+    assert 'data-tab="more"' in index and '>My Play</button>' in index
+    assert 'redesign.css' in index and 'redesign.js' in index
+    assert 'PlayReport' in (WWW/'redesign.css').read_text()
     assert 'Theme.Mr2Odds' in (MAIN/'AndroidManifest.xml').read_text()
     assert 'name="Theme.Mr2Odds"' in (MAIN/'res/values/themes.xml').read_text()
-    for path in WWW.glob('*'):
-        if path.suffix not in ('.js','.html','.css') or path.name=='marked.min.js':continue
-        for line in path.read_text().splitlines():
-            # These are display aliases for older reports/release notes, not old brand copy.
-            if 'PlayReport' in line:assert '.replace(/PlayReport' in line, (path,line)
     for name in ('CheckWorker.kt','Notifier.kt'):
-        assert 'Mr 2 Odds' in (MAIN/'java/com/playreport/app'/name).read_text()
+        assert 'PlayReport' in (MAIN/'java/com/playreport/app'/name).read_text()
 
 
 def test_selected_logo_exports_are_identical_and_square():
