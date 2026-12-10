@@ -27,9 +27,31 @@ PR.views.home=function(){
  $('#view').innerHTML=html;wireMatches();$$('[data-pr-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.prTab));
 };
 PR.views.bets=function(){
- original.bets();
- const v=$('#view'); if(!v)return;
- v.insertAdjacentHTML('afterbegin','<div class="pr-page-intro"><div class="pr-kicker">PLAYREPORT / INTELLIGENCE</div><div class="pr-title">Analysis desk.</div><div class="pr-subtitle">Explore the model, inspect its evidence and compare the available markets.</div></div>');
+ const d=state.data||{};
+ if(state.analysisMode==='board'){
+  original.bets();
+  const v=$('#view');if(!v)return;
+  v.insertAdjacentHTML('afterbegin','<div class="pr-page-intro"><button class="link" id="pr-analysis-back">← Analysis overview</button><div class="pr-kicker">PLAYREPORT / MARKET INVESTIGATION</div><div class="pr-title">Explore the model.</div><div class="pr-subtitle">This is the existing model board, with its original filters, probabilities and selection rules.</div></div>');
+  const back=$('#pr-analysis-back');if(back)back.onclick=()=>{state.analysisMode='overview';PR.render();};
+  return;
+ }
+ const all=(d.safe&&d.safe.bets||[]).filter(b=>b&&!PR.isDropped(b.sel)).sort((a,b)=>(b.p||0)-(a.p||0));
+ const top=all[0],fixtures=d.fixtures||[],priced=fixtures.filter(f=>f.priced).length,coverage=d.meta&&d.meta.coverage||{};
+ const market=(key,label,sub,ico)=>'<button class="pr-editorial-tile" data-pr-market="'+key+'"><span class="tile-icon">'+icon(ico)+'</span><span><strong>'+label+'</strong><small>'+sub+'</small></span></button>';
+ let html='<div class="pr-editorial-intro"><div class="pr-kicker">PLAYREPORT / INTELLIGENCE</div><div class="pr-title">Read the game.<br>Test the evidence.</div><div class="pr-subtitle">Investigate model signals, compare market views and open the evidence behind each match.</div></div>';
+ html+='<div class="pr-play-summary"><div class="pr-play-stat"><b>'+fixtures.length+'</b><span>Fixtures</span></div><div class="pr-play-stat"><b>'+all.length+'</b><span>Qualified signals</span></div><div class="pr-play-stat"><b>'+priced+'</b><span>Priced</span></div></div>';
+ if(top){
+  html+='<section class="pr-feature"><div class="pr-feature-meta">TOP QUALIFYING SIGNAL · '+esc(top.league||'MATCH')+'</div><div class="pr-feature-title">'+esc(top.label||'Model selection')+'</div><div class="pr-teams"><div class="pr-team">'+esc(top.home)+'</div><div class="pr-vs">VS</div><div class="pr-team">'+esc(top.away)+'</div></div><div class="pr-feature-foot"><span>Model '+pct(top.p)+' · '+(top.odds?'Price '+PR.f2(top.odds):'No verified price')+'</span><button class="pr-open" data-pr-match="'+esc(top.fixture)+'">Inspect evidence ↗</button></div></section>';
+ }else{html+='<div class="pr-briefing"><strong>No qualifying signals in the current publication.</strong><p>That is a valid model outcome. Do not manufacture a selection when the evidence does not meet the filters.</p></div>';}
+ html+=section('Choose an investigation','MARKET INTELLIGENCE');
+ html+='<div class="pr-editorial-grid">'+market('safest','High probability','Strongest qualifying signal per match','target')+market('goals','Goals analysis','Scoring patterns and goal markets','ball')+market('corners','Corners analysis','Corner trends and model output','corner')+market('picks','Model comparisons','Explore the model’s match shortlist','chart')+'</div>';
+ html+=section('Signals to inspect','RANKED BY MODEL PROBABILITY');
+ html+='<div class="pr-match-list">'+(all.length?all.slice(0,7).map(b=>'<button class="pr-match-item" data-pr-match="'+esc(b.fixture)+'"><span class="pr-match-time">'+esc(b.odds?PR.f2(b.odds):'—')+'</span><span class="pr-match-main"><span class="pr-match-teams">'+esc(b.home)+' <span style="color:var(--muted);font-weight:500">vs</span> '+esc(b.away)+'</span><span class="pr-match-comp">'+esc(b.label||'Model selection')+' · '+esc(b.league||'')+' · '+(b.q?'Data '+esc(b.q):'Data quality not stated')+'</span></span><span class="pr-match-p">'+pct(b.p)+'</span></button>').join(''):'<div class="empty">No qualifying signals are available in this publication.</div>')+'</div>';
+ html+='<div class="pr-briefing"><div class="pr-kicker">READ THE NUMBERS CORRECTLY</div><strong>Probability is not certainty.</strong><p>Model probability, bookmaker odds, expected value and data quality describe different things. A selection can have a high model probability and still lose. Missing or stale information should reduce confidence, not be hidden.</p></div>';
+ html+='<button class="btn wide" id="pr-full-board">Open the complete model board →</button>';
+ $('#view').innerHTML=html;wireMatches();
+ $('[data-pr-market]').forEach(b=>b.onclick=()=>{state.betsView=b.dataset.prMarket;state.analysisMode='board';PR.render();});
+ const full=$('#pr-full-board');if(full)full.onclick=()=>{state.betsView='today';state.analysisMode='board';PR.render();};
 };
 PR.views.live=function(){
  original.live();
