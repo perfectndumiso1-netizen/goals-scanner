@@ -1,10 +1,13 @@
-## What’s new — PlayReport 1.6.91
+## What’s new — PlayReport 1.6.92
 
-- **True immersive full-screen Android layout.** The app now uses the full display; status and navigation bars can be temporarily revealed with a swipe. Display cutouts and the keyboard remain safely inset.
-- **Responsive layout corrections across all five destinations.** Shared layout rules now constrain content to the device width, prevent flex/grid children from forcing horizontal overflow, and improve narrow-phone and tablet behaviour.
-- **Match-history and statistics tables.** Tables stay within the content viewport, support deliberate horizontal scrolling where the data requires it, and wrap headings/cell text instead of clipping silently.
-- **Improved navigation and overlays.** Bottom navigation, header actions, menus and dialogs respect the full-height viewport and device safe areas.
-- **Presentation-only update.** Existing football calculations, probabilities, live data, tickets, saved matches, preferences, storage bridge, package identity and release signing remain unchanged. Install over the existing app; do not uninstall first.
+- **Five-destination product redesign.** Discover, Analysis, Live, Fixtures and My Play receive a unified editorial football identity with distinct screen hierarchies.
+- **Discover:** stronger matchday edition treatment, clearer fixture cards and improved matchday information hierarchy.
+- **Analysis:** redesigned model metric panels, featured selection, market filters and probability-strength indicators derived from existing published model values.
+- **Live:** clearer score hierarchy, live summary and responsive match-centre cards.
+- **Fixtures:** improved search and filter controls, responsive schedule cards and clearer fixture presentation.
+- **My Play:** upgraded personal workspace metrics, research library cards and ticket/favourite navigation.
+- **Responsive visual system:** revised typography, card surfaces, spacing and focus states across all five primary destinations.
+- **Preservation:** no changes to football calculations, published probabilities, odds, live-data providers, ticket records, saved matches, storage, package identity or signing. Install over the existing app; do not uninstall first.
 
 ## What’s new — PlayReport 1.6.90
 
