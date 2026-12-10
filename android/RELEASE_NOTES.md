@@ -1,3 +1,10 @@
+## What’s new — PlayReport 1.6.90
+
+- **A more visual Discover experience.** Original, locally bundled vector stadium artwork, a richer editorial hero, a designed match-in-focus cover and clearer matchday hierarchy.
+- **Stronger match identity.** Match focus uses real available team badges, with restrained initials-based fallback marks when a badge is unavailable; no fabricated club logos.
+- **Refined mobile presentation.** Improved match cards, typography, spacing, touch feedback, focus states and reduced-motion handling.
+- **Existing football data and model calculations are unchanged.** This is a presentation-layer update; live scores, published probabilities, ticket records, saved matches and the Android storage bridge remain intact.
+
 ## What’s new — PlayReport 1.6.89
 
 - **A complete five-destination interface redesign.** Discover, Analysis, Live, Fixtures and My Play each have a distinct editorial workspace, rebuilt around the existing football data and analysis engine.
