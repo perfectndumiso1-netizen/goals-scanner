@@ -22,7 +22,7 @@ def test_match_focus_has_non_logo_fallback_and_editorial_visual():
 
 
 def test_discover_visuals_are_responsive_and_respect_reduced_motion():
-    css = (WWW / "app.css").read_text()
+    css = (WWW / "redesign-v2.css").read_text()
     assert ".v3-discover-hero" in css
     assert ".v3-match-cover" in css
     assert "@media(max-width:390px)" in css
