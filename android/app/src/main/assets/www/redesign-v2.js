@@ -16,7 +16,7 @@ const escv=esc;
 function section(kicker,title,action){return '<div class="v2-section"><div><span>'+kicker+'</span><h2>'+title+'</h2></div>'+(action||'')+'</div>';}
 function badgeMark(f,side){return fxBadge?fxBadge(f,side):'';}
 function clubStamp(name,side){
- const initials=String(name||'FC').trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'FC';
+ const initials=String(name||'FC').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'FC';
  return '<span class="v3-club-stamp '+(side==='away'?'away':'home')+'" aria-hidden="true">'+escv(initials)+'</span>';
 }
 function stadiumArtwork(){
