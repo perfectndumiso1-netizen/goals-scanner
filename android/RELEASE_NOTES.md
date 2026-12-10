@@ -1,3 +1,11 @@
+## What’s new — PlayReport 1.6.89
+
+- **A complete five-destination interface redesign.** Discover, Analysis, Live, Fixtures and My Play each have a distinct editorial workspace, rebuilt around the existing football data and analysis engine.
+- **New matchday visual language.** A custom pitch illustration, match-focused editorial layouts, redesigned scoreboards, analysis summaries, filters and personal workspaces are bundled locally; no external image download is required.
+- **Analysis integrity preserved.** Existing model calculations, published probabilities, data sources, price handling, live polling, tickets, saved matches, match reports and Android storage remain in place.
+- **Improved fixture and live navigation.** Search and filter the fixture schedule, switch between worldwide live scores and tracked matches, and open the existing full match investigation.
+- **Install over your current PlayReport app.** Keep the existing installation; do not uninstall first.
+
 ## What’s new — Mr 2 Odds 1.6.88
 
 - **Tap the Matchday Picture counters.** Fixtures opens today’s fixtures; Analysed opens all published analysed matches for today; Signals opens today’s high-probability selections; Live opens the in-play view matching its counter.

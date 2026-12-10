@@ -2,7 +2,7 @@ name: Build Android app
 
 on:
   push:
-    branches: [main]
+    branches: [main, playreport-redesign-v2]
     paths:
       - "android/**"
       - ".github/workflows/build-app.yml"
@@ -17,12 +17,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-app-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  group: build-app-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   validate:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -36,19 +36,53 @@ jobs:
         uses: gradle/actions/setup-gradle@v3.5.0
         with:
           gradle-version: "8.11.1"
+      - name: Validate redesigned WebView assets
+        run: |
+          node --check android/app/src/main/assets/www/redesign-v2.js
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("android/app/src/main/assets/www")
+          html = (root / "index.html").read_text()
+          js = (root / "redesign-v2.js").read_text()
+          css = (root / "redesign-v2.css").read_text()
+          assert "redesign-v2.css" in html and "redesign-v2.js" in html
+          for screen in ("home", "bets", "live", "matches", "more"):
+              assert f"PR.views.{screen}=function" in js
+          assert "--v2-paper" in css and ".v2-cover" in css and ".v2-analysis-lead" in css
+          print("PlayReport v2 web assets validated")
+          PY
       - name: Compile Android resources and run native security tests (no release secrets)
         run: |
           cd android
           gradle --no-daemon assembleDebug testDebugUnitTest
+      - name: Android emulator visual smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n com.playreport.app/.MainActivity
+            sleep 15
+            adb shell screencap -p /sdcard/playreport-v2-screen.png
+            adb pull /sdcard/playreport-v2-screen.png "$RUNNER_TEMP/PlayReport-v2-screen.png"
+
+      - name: Upload emulator screen for visual inspection
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: PlayReport-v2-emulator-screen
+          path: ${{ runner.temp }}/PlayReport-v2-screen.png
+          if-no-files-found: error
   apk:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       APP_VERSION_CODE: ${{ github.run_number }}
-      APP_VERSION_NAME: "1.6.88"
+      APP_VERSION_NAME: "1.6.89"
       APP_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4.4.0
@@ -155,7 +189,7 @@ jobs:
             adb install "$RUNNER_TEMP/previous.apk"
             adb install -r "$RUNNER_TEMP/Mr2Odds.apk"
             adb shell am start -W -n com.playreport.app/.MainActivity
-            adb shell dumpsys package com.playreport.app | grep 'versionName=1.6.88'
+            adb shell dumpsys package com.playreport.app | grep 'versionName=1.6.89'
 
       - name: Unit tests (host allowlist, update digest)
         run: |
@@ -174,6 +208,6 @@ jobs:
         run: |
           TAG="app-v${APP_VERSION_NAME}"
           # release notes = android/RELEASE_NOTES.md (shown inside the app before and after updating)
-          { cat android/RELEASE_NOTES.md; printf '\n\nMr 2 Odds for Android v%s (build %s). Android verifies the signature and asks you to confirm the install.\n' "$APP_VERSION_NAME" "$APP_VERSION_CODE"; } > "$RUNNER_TEMP/notes.md"
+          { cat android/RELEASE_NOTES.md; printf '\n\nPlayReport for Android v%s (build %s). Android verifies the signature and asks you to confirm the install.\n' "$APP_VERSION_NAME" "$APP_VERSION_CODE"; } > "$RUNNER_TEMP/notes.md"
           cp "$RUNNER_TEMP/Mr2Odds.apk" "$RUNNER_TEMP/Mr2Odds-${APP_VERSION_NAME}.apk"
-          gh release create "$TAG" "$RUNNER_TEMP/Mr2Odds-${APP_VERSION_NAME}.apk" "$RUNNER_TEMP/Mr2Odds.apk.sha256" --repo "$GITHUB_REPOSITORY" --title "Mr 2 Odds v${APP_VERSION_NAME}" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          gh release create "$TAG" "$RUNNER_TEMP/Mr2Odds-${APP_VERSION_NAME}.apk" "$RUNNER_TEMP/Mr2Odds.apk.sha256" --repo "$GITHUB_REPOSITORY" --title "PlayReport v${APP_VERSION_NAME}" --notes-file "$RUNNER_TEMP/notes.md" --latest

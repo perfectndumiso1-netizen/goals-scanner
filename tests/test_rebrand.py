@@ -39,6 +39,13 @@ def test_public_app_brand_and_theme_references_are_consistent():
     assert 'data-tab="matches"' in index and '>Fixtures</button>' in index
     assert 'data-tab="more"' in index and '>My Play</button>' in index
     assert 'redesign.css' in index and 'redesign.js' in index
+    assert 'redesign-v2.css' in index and 'redesign-v2.js' in index
+    v2 = (WWW/'redesign-v2.js').read_text()
+    for screen in ('home', 'bets', 'live', 'matches', 'more'):
+        assert f'PR.views.{screen}=function' in v2
+    v2css = (WWW/'redesign-v2.css').read_text()
+    for component in ('.v2-cover', '.v2-analysis-lead', '.v2-live-grid', '.v2-fixture-tools', '.v2-library-grid'):
+        assert component in v2css
     assert 'PlayReport' in (WWW/'redesign.css').read_text()
     assert 'Theme.Mr2Odds' in (MAIN/'AndroidManifest.xml').read_text()
     assert 'name="Theme.Mr2Odds"' in (MAIN/'res/values/themes.xml').read_text()
@@ -99,8 +106,8 @@ def test_release_filename_version_and_upgrade_safeguards():
     version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
     assert f'APP_VERSION_NAME: "{version}"' in wf
     assert f"grep 'versionName={version}'" in wf
-    assert f'Mr 2 Odds {version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
-    assert '--title "Mr 2 Odds v${APP_VERSION_NAME}"' in wf
+    assert f'PlayReport {version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
+    assert '--title "PlayReport v${APP_VERSION_NAME}"' in wf
     assert 'Mr2Odds-${APP_VERSION_NAME}.apk' in wf
     for check in ('signing-key-continuity','increasing-version-code','adb install -r','apksigner','zipalign','com.playreport.app'):
         assert check in wf
