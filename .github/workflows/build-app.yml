@@ -68,8 +68,8 @@ jobs:
           disable-animations: true
           script: |
             adb install android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell pm grant com.playreport.app android.permission.POST_NOTIFICATIONS
-            adb shell am start -W -n com.playreport.app/.MainActivity
+            adb shell pm grant com.playreport.app android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n com.playreport.app/.MainActivity
             sleep 20
             adb shell screencap -p /sdcard/playreport-v2-screen.png
             adb pull /sdcard/playreport-v2-screen.png "$RUNNER_TEMP/PlayReport-v2-screen.png"
