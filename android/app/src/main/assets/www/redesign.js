@@ -2,9 +2,9 @@
 (function(PR){
 'use strict';
 const {$,$$,state,settings,esc,icon,flag,koTime,koShort,pct,fxBadge,fx,openMatch,push,setTab,render,tzNow,isLive,liveVerdict,tickets,favList}=PR;
-const original={home:PR.views.home,bets:PR.views.bets,live:PR.views.live,matches:PR.views.matches,more:PR.views.more};
+const original={home:PR.views.home,bets:PR.views.bets,live:PR.views.live,matches:PR.views.matches,more:PR.views.more,match:PR.pages.match};
 const goMatch=(id)=>{if(!id)return;openMatch(id);render();};
-const futureFixtures=()=>((state.data&&state.data.fixtures)||[]).filter(f=>f&&f.kickoff&&new Date(f.kickoff).getTime()>Date.now()).sort((a,b)=>a.kickoff.localeCompare(b.kickoff));
+const futureFixtures=()=>((state.data&&state.data.fixtures)||[]).filter(f=>{const t=f&&f.kickoff&&PR.parseLocal(f.kickoff);return t&&t.getTime()>Date.now();}).sort((a,b)=>a.kickoff.localeCompare(b.kickoff));
 function matchItem(f){
  const p=f.safe&&f.safe[1]!=null?pct(f.safe[1]):(f.p&&f.p.O15!=null?pct(f.p.O15):'');
  return '<button class="pr-match-item" data-pr-match="'+esc(f.id)+'"><span class="pr-match-time">'+esc(koTime(f.kickoff))+'</span><span class="pr-match-main"><span class="pr-match-teams">'+esc(f.home)+' <span style="color:var(--muted);font-weight:500">vs</span> '+esc(f.away)+'</span><span class="pr-match-comp">'+flag(f.country)+' '+esc(f.competition||'Fixture')+'</span></span><span class="pr-match-p">'+(p||'VIEW')+'</span></button>';
@@ -13,7 +13,7 @@ function wireMatches(){ $$('[data-pr-match]').forEach(b=>b.onclick=()=>goMatch(b
 function section(title,meta,action){return '<div class="pr-section"><div><span>'+(meta||'')+'</span><h2>'+title+'</h2></div>'+(action||'')+'</div>';}
 PR.views.home=function(){
  const d=state.data||{},fs=futureFixtures(),live=(state.liveAll||[]),safe=(d.safe&&d.safe.bets)||[],featured=fs.find(f=>f.safe)||fs[0],today=(d.fixtures||[]).filter(f=>f.kickoff&&f.kickoff.slice(0,10)===PR.ymd(tzNow()));
- let html='<div class="pr-editorial-intro"><div class="pr-kicker">PLAYREPORT / THE DAILY EDITION</div><div class="pr-title">Football,<br>beyond the score.</div><div class="pr-subtitle">A sharper view of the matches, the evidence and the moments that matter.</div></div>';
+ let html='<div class="pr-editorial-intro"><div class="pr-kicker">PLAYREPORT / THE DAILY EDITION</div><div class="pr-title">Football,<br>beyond the score.</div><div class="pr-subtitle">A sharper view of the matches, the evidence and the moments that matter.</div><div class="tiny muted" style="margin-top:10px">'+(d.meta&&d.meta.generated?'Data published '+esc(koTime(d.meta.generated)):'Waiting for the latest publication')+'</div></div>';
  if(featured){
   html+='<section class="pr-feature"><div class="pr-feature-meta">FEATURED FIXTURE · '+esc(featured.competition||'MATCH PREVIEW')+'</div><div class="pr-feature-title">The match<br>in focus.</div><div class="pr-teams"><div class="pr-team">'+fxBadge(featured,'home')+'<br>'+esc(featured.home)+'</div><div class="pr-vs">VS</div><div class="pr-team">'+fxBadge(featured,'away')+'<br>'+esc(featured.away)+'</div></div><div class="pr-feature-foot"><span>'+esc(koShort(featured.kickoff))+' · '+esc(featured.country||'')+'</span><button class="pr-open" data-pr-match="'+esc(featured.id)+'">Explore match ↗</button></div></section>';
  } else {html+='<section class="pr-feature"><div class="pr-feature-meta">MATCHDAY INTELLIGENCE</div><div class="pr-feature-title">Your next<br>football story.</div><div class="pr-feature-foot"><span>Fixture information will appear when available.</span></div></section>';}
@@ -62,6 +62,12 @@ PR.views.matches=function(){
  original.matches();
  const v=$('#view');if(!v)return;
  v.insertAdjacentHTML('afterbegin','<div class="pr-page-intro"><div class="pr-kicker">PLAYREPORT / SCHEDULE</div><div class="pr-title">Fixture desk.</div><div class="pr-subtitle">Find a match by date, competition, team or status, then open its full investigation.</div></div>');
+};
+PR.pages.match=function(page){
+ original.match(page);
+ const f=fx(page.id);
+ const v=$('#view');if(!v||!f)return;
+ v.insertAdjacentHTML('afterbegin','<div class="pr-page-intro"><div class="pr-kicker">PLAYREPORT / MATCH INVESTIGATION</div><div class="pr-title">'+esc(f.home)+' <span style="color:var(--brand-text)">vs</span> '+esc(f.away)+'</div><div class="pr-subtitle">'+esc(f.competition||'Football fixture')+' · '+esc(koShort(f.kickoff))+' · Inspect the evidence, model outlook and match context.</div></div>');
 };
 PR.views.more=function(){
  const d=state.data||{},fav=(favList?favList():[]),tk=(tickets?tickets():[]),pending=tk.filter(t=>t.status==='pending').length,tracked=(d.tracked||[]).length;
