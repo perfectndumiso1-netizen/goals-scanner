@@ -2,7 +2,7 @@ name: Build Android app
 
 on:
   push:
-    branches: [main, playreport-redesign-v2]
+    branches: [main, playreport-redesign-v2, playreport-fullscreen-responsive-v1]
     paths:
       - "android/**"
       - ".github/workflows/build-app.yml"
