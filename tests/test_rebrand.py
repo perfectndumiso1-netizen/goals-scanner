@@ -105,7 +105,7 @@ def test_release_filename_version_and_upgrade_safeguards():
     gradle = (ROOT/'android/app/build.gradle.kts').read_text()
     version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
     assert f'APP_VERSION_NAME: "{version}"' in wf
-    assert f"grep 'versionName={version}'" in wf
+    assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
     assert f'PlayReport {version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
     assert '--title "PlayReport v${APP_VERSION_NAME}"' in wf
     assert 'Mr2Odds-${APP_VERSION_NAME}.apk' in wf
