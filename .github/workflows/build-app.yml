@@ -217,9 +217,6 @@ jobs:
         run: |
           TAG="app-v${APP_VERSION_NAME}"
           # release notes = android/RELEASE_NOTES.md (shown inside the app before and after updating)
-          { cat android/RELEASE_NOTES.md; printf '
-
-PlayReport for Android v%s (build %s). Android verifies the signature and asks you to confirm the install.
-' "$APP_VERSION_NAME" "$APP_VERSION_CODE"; } > "$RUNNER_TEMP/notes.md"
+          { cat android/RELEASE_NOTES.md; printf '\n\nPlayReport for Android v%s (build %s). Android verifies the signature and asks you to confirm the install.\n' "$APP_VERSION_NAME" "$APP_VERSION_CODE"; } > "$RUNNER_TEMP/notes.md"
           cp "$RUNNER_TEMP/Mr2Odds.apk" "$RUNNER_TEMP/Mr2Odds-${APP_VERSION_NAME}.apk"
           gh release create "$TAG" "$RUNNER_TEMP/Mr2Odds-${APP_VERSION_NAME}.apk" "$RUNNER_TEMP/Mr2Odds.apk.sha256" --repo "$GITHUB_REPOSITORY" --title "PlayReport v${APP_VERSION_NAME}" --notes-file "$RUNNER_TEMP/notes.md" --latest
