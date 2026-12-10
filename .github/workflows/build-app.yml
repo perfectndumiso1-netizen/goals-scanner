@@ -44,12 +44,12 @@ jobs:
           root = Path("android/app/src/main/assets/www")
           html = (root / "index.html").read_text()
           js = (root / "redesign-v2.js").read_text()
-          css = (root / "redesign-v2.css").read_text()
-          assert "redesign-v2.css" in html and "redesign-v2.js" in html
+          css = (root / "redesign-v2.css").read_text()\n          mobile = (root / "mobile-quality-v3.css").read_text()
+          assert "redesign-v2.css" in html and "redesign-v2.js" in html\n          assert "mobile-quality-v3.css" in html\n          assert "100dvh" in mobile and "overflow-x:clip" in mobile and "#tabs" in mobile
           for screen in ("home", "bets", "live", "matches", "more"):
               assert f"PR.views.{screen}=function" in js
           assert "--v2-paper" in css and ".v2-cover" in css and ".v2-analysis-lead" in css
-          print("PlayReport v2 web assets validated")
+          print("PlayReport v3 full-screen responsive assets validated")
           PY
       - name: Compile Android resources and run native security tests (no release secrets)
         run: |
@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 30
     env:
       APP_VERSION_CODE: ${{ github.run_number }}
-      APP_VERSION_NAME: "1.6.90"
+      APP_VERSION_NAME: "1.6.91"
       APP_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4.4.0
@@ -195,7 +195,7 @@ jobs:
             adb install "$RUNNER_TEMP/previous.apk"
             adb install -r "$RUNNER_TEMP/Mr2Odds.apk"
             adb shell am start -W -n com.playreport.app/.MainActivity
-            adb shell dumpsys package com.playreport.app | grep 'versionName=1.6.90'
+            adb shell dumpsys package com.playreport.app | grep 'versionName=1.6.91'
 
       - name: Unit tests (host allowlist, update digest)
         run: |
