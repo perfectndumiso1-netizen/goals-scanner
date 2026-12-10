@@ -1,0 +1,38 @@
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+WWW = ROOT / "android/app/src/main/assets/www"
+
+
+def test_discover_uses_original_bundled_stadium_vector_art():
+    source = (WWW / "redesign-v2.js").read_text()
+    assert "function stadiumArtwork()" in source
+    assert '<svg class="v3-stadium-art"' in source
+    assert "v3-discover-hero" in source
+    assert "https://" not in source[source.index("function stadiumArtwork()"):source.index("PR.views.home=function()")]
+
+
+def test_match_focus_has_non_logo_fallback_and_editorial_visual():
+    source = (WWW / "redesign-v2.js").read_text()
+    assert "function clubStamp(name,side)" in source
+    assert "v3-club-stamp" in source
+    assert "v3-match-graphic" in source
+    assert "Read match report" in source
+
+
+def test_discover_visuals_are_responsive_and_respect_reduced_motion():
+    css = (WWW / "redesign-v2.css").read_text()
+    assert ".v3-discover-hero" in css
+    assert ".v3-match-cover" in css
+    assert "@media(max-width:390px)" in css
+    assert "@media(prefers-reduced-motion:reduce)" in css
+    assert ":focus-visible" in css
+
+
+def test_release_version_is_16090():
+    gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+    notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
+    assert '?: "90").toInt()' in gradle
+    assert '?: "1.6.90"' in gradle
+    assert notes.startswith("## What’s new — PlayReport 1.6.90")
