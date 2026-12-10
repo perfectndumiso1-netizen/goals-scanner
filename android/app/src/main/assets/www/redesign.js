@@ -18,7 +18,7 @@ PR.views.home=function(){
   html+='<section class="pr-feature"><div class="pr-feature-meta">FEATURED FIXTURE · '+esc(featured.competition||'MATCH PREVIEW')+'</div><div class="pr-feature-title">The match<br>in focus.</div><div class="pr-teams"><div class="pr-team">'+fxBadge(featured,'home')+'<br>'+esc(featured.home)+'</div><div class="pr-vs">VS</div><div class="pr-team">'+fxBadge(featured,'away')+'<br>'+esc(featured.away)+'</div></div><div class="pr-feature-foot"><span>'+esc(koShort(featured.kickoff))+' · '+esc(featured.country||'')+'</span><button class="pr-open" data-pr-match="'+esc(featured.id)+'">Explore match ↗</button></div></section>';
  } else {html+='<section class="pr-feature"><div class="pr-feature-meta">MATCHDAY INTELLIGENCE</div><div class="pr-feature-title">Your next<br>football story.</div><div class="pr-feature-foot"><span>Fixture information will appear when available.</span></div></section>';}
  html+=section('The football briefing','TODAY AT A GLANCE');
- html+='<div class="pr-editorial-grid"><button class="pr-editorial-tile" data-pr-tab="bets"><span class="tile-icon">'+icon('chart')+'</span><span><strong>Model insights</strong><small>Evidence, probabilities and markets</small></span></button><button class="pr-editorial-tile" data-pr-tab="live"><span class="tile-icon">'+icon('activity')+'</span><span><strong>Live centre</strong><small>'+live.length+' matches in the live feed</small></span></button><button class="pr-editorial-tile" data-pr-tab="matches"><span class="tile-icon">'+icon('calendar')+'</span><span><strong>Fixture desk</strong><small>'+fs.length+' upcoming fixtures in view</small></span></button><button class="pr-editorial-tile" data-pr-tab="more"><span class="tile-icon">'+icon('bookmark')+'</span><span><strong>My Play</strong><small>Tickets, favourites and records</small></span></button></div>';
+ html+='<div class="pr-editorial-grid"><button class="pr-editorial-tile" data-pr-tab="bets"><span class="tile-icon">'+icon('chart')+'</span><span><strong>Model insights</strong><small>Evidence, probabilities and markets</small></span></button><button class="pr-editorial-tile" data-pr-tab="live"><span class="tile-icon">'+icon('live')+'</span><span><strong>Live centre</strong><small>'+live.length+' matches in the live feed</small></span></button><button class="pr-editorial-tile" data-pr-tab="matches"><span class="tile-icon">'+icon('calendar')+'</span><span><strong>Fixture desk</strong><small>'+fs.length+' upcoming fixtures in view</small></span></button><button class="pr-editorial-tile" data-pr-tab="more"><span class="tile-icon">'+icon('bookmark')+'</span><span><strong>My Play</strong><small>Tickets, favourites and records</small></span></button></div>';
  html+=section('On the schedule','UPCOMING FIXTURES','<button class="link" data-pr-tab="matches">All fixtures →</button>');
  html+='<div class="pr-match-list">'+(fs.length?fs.slice(0,6).map(matchItem).join(''):'<div class="empty">No upcoming fixtures are currently available.</div>')+'</div>';
  html+='<div class="pr-briefing"><div class="pr-kicker">MODEL TRANSPARENCY</div><strong>Evidence first. Conclusions second.</strong><p>Model outputs are estimates, not guarantees. Check sample size, source freshness, market prices and missing information before interpreting a selection.</p></div>';
@@ -49,13 +49,13 @@ PR.views.more=function(){
  html+=section('Your activity','PERSONAL RECORD');
  html+=row('ticket','My tickets',pending?pending+' awaiting result':'Selections and settlement history','tickets');
  html+=row('star','Saved matches',fav.length+' matches in your favourites','fav');
- html+=row('activity','Tracked matches',tracked+' tracked in the current data index','tracked');
+ html+=row('live','Tracked matches',tracked+' tracked in the current data index','tracked');
  html+=row('chart','Performance','Results, calibration and model history','performance');
  html+=section('Explore the model','TOOLS & KNOWLEDGE');
  html+=row('shield','Bet Advisor','Daily advised selections and staking','advisor');
- html+=row('sparkles','Best of the day','Grounded daily shortlist','best');
- html+=row('book-open','Market guide','How markets and probabilities work','guide');
- html+=row('file-text','Full analysis','Daily model report','analysis');
+ html+=row('sparkle','Best of the day','Grounded daily shortlist','best');
+ html+=row('info','Market guide','How markets and probabilities work','guide');
+ html+=row('doc','Full analysis','Daily model report','analysis');
  html+=section('Application','PREFERENCES & SUPPORT');
  html+=row('settings','Settings','Appearance, notifications and preferences','settings');
  html+='<button class="pr-action-row" id="pr-export"><span class="tile-icon">'+icon('download')+'</span><span class="grow"><strong>Export today’s data</strong><small>Download the current match window as CSV</small></span>'+icon('next')+'</button>';
