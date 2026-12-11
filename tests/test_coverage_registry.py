@@ -278,6 +278,31 @@ def test_research_queue_manifest_includes_off_diet_fixtures(tmp_path):
     assert json.loads((out / "fixtures.json").read_text(encoding="utf-8"))["count"] == 0
 
 
+
+def test_research_queue_includes_new_stage_without_archive_file(tmp_path):
+    # Newly discovered competitions may have fixtures before a stage-history file exists.
+    stages = tmp_path / "stages"
+    stages.mkdir()
+    events = [{
+        "status": "NS",
+        "kickoff": datetime(2026, 12, 12, 12, 0),
+        "ccd": "new-country",
+        "scd": "new-cup",
+        "eid": "new-provider-id",
+        "country": "New Country",
+        "league": "New Cup",
+        "home": "Alpha",
+        "away": "Beta",
+    }]
+    out = tmp_path / "out"
+    leagues.build(stages, datetime(2026, 12, 11, 12, 0), out, events=events)
+    manifest = json.loads((out / "research-queue.json").read_text(encoding="utf-8"))
+    assert manifest["count"] == 1
+    assert manifest["fixtures"][0]["fixture_id"] == "2026-12-12|New Country|Alpha|Beta"
+    assert manifest["fixtures"][0]["provider_fixture_id"] == "new-provider-id"
+    assert manifest["fixtures"][0]["stage_key"] == "new-country/new-cup"
+
+
 def test_team_index_written(tmp_path):
     import teamstats as ts
     rows = []
