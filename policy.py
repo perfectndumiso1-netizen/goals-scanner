@@ -300,7 +300,9 @@ def allowed(sel: str) -> bool:
 # The env names carry a POLICY_ prefix on purpose: scan.yml already sets MIN_P_O25 / MIN_P_BTTS (0.60) for the older
 # "Goals shortlists" star thresholds, and reusing those names silently moved this floor to 60 % in production once.
 _x12_floor = _env_float("POLICY_MIN_P_1X2", 0.55)
+_card_floor = _env_float("POLICY_MIN_P_CARDS", 0.65)
 SEL_MIN_P = {"O25": _env_float("POLICY_MIN_P_O25", 0.55), "BTTS": _env_float("POLICY_MIN_P_BTTS", 0.55),
+             "KO35": _card_floor, "KO45": _card_floor, "KO55": _card_floor,
              "H": _x12_floor, "D": _x12_floor, "A": _x12_floor}
 
 
