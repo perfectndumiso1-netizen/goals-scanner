@@ -391,7 +391,7 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
 
     # drop detail files of stages the diet no longer publishes, so nothing stale lingers in the app
     for stale in out_dir.glob("*.json"):
-        if stale.name not in slugs and stale.name not in ("index.json", "status.json", "fixtures.json"):
+        if stale.name not in slugs and stale.name not in ("index.json", "status.json", "fixtures.json", "research-queue.json"):
             try:
                 stale.unlink()
             except OSError:
@@ -420,7 +420,7 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
     # drop detail files of stages that no longer exist (renamed competitions) —
     # the coverage registry (status.json / STATUS.md) lives in this directory too
     for old in out_dir.glob("*.json"):
-        if old.name not in ("index.json", "status.json", "fixtures.json") and old.name not in slugs:
+        if old.name not in ("index.json", "status.json", "fixtures.json", "research-queue.json") and old.name not in slugs:
             try:
                 old.unlink()
             except OSError:
