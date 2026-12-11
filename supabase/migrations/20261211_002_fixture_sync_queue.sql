@@ -130,7 +130,7 @@ returns setof public.research_jobs
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $claim$
 declare
   v_limit integer := greatest(1, least(coalesce(p_limit, 5), 50));
   v_lease_seconds integer := greatest(60, least(coalesce(p_lease_seconds, 900), 3600));
@@ -183,7 +183,7 @@ begin
   where j.id = c.id
   returning j.*;
 end;
-$;
+$claim$;
 
 revoke all on function public.claim_research_jobs(text, integer, integer) from public;
 revoke all on function public.claim_research_jobs(text, integer, integer) from anon, authenticated;
