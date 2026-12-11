@@ -3,6 +3,9 @@ name: Mr2Odds fixture sync and research queue
 on:
   schedule:
     - cron: "*/30 * * * *"
+  workflow_run:
+    workflows: ["PlayReport scan (every 30 min)"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
