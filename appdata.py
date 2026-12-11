@@ -171,7 +171,7 @@ def update_badges(path: Path, rows: list, ls_map: dict, extra: dict | None = Non
     return badges
 
 
-BOARD_SELS = ("H", "A", "O15", "O25", "BTTS", "CO95", "KO35")
+BOARD_SELS = ("H", "D", "A", "O15", "O25", "BTTS", "CO95", "KO35")
 
 
 def _board(sels: list[dict]) -> dict:
@@ -429,6 +429,9 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         ls = ls_map.get(fx.name)
         x12 = r.extra.x12 or {}
         sels = selections(r)
+        sel_by_code = {d.get("sel"): d for d in sels if d.get("sel")}
+        x12_published = [sel_by_code.get(code, {}).get("p") for code in ("H", "D", "A")]
+        x12_market = [sel_by_code.get(code, {}).get("p_sb") for code in ("H", "D", "A")]
         # the published probability of every selection, computed once (safe.Sel.p): the match page and every board
         # read the same number, and the detail file can prove how it was derived (verify.context_budget)
         r.sel_p = {d["sel"]: d for d in sels if d.get("sel")}
@@ -484,6 +487,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "n": [int(r.home.n), int(r.away.n)],
             "p": {"O15": _f(_pp(r, "O15")), "O25": _f(_pp(r, "O25")), "BTTS": _f(_pp(r, "BTTS"))},
             "x12": [_f(x12.get("H")), _f(x12.get("D")), _f(x12.get("A"))],
+            "x12_published": [_f(v) for v in x12_published],
+            "x12_market": [_f(v) for v in x12_market],
             # sels: [sel, p (published), p_model (pre-publication model), p_market (de-vigged), odds, disagreement flag, model-market pp, published EV]
             "sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d.get("diff") else 0, d.get("diff_pp"), d.get("ev")] for d in sels],
             "priced": bool(r.sb), "top": top, "safe": safe_best, "hi": hi, "bo": _board(sels), "odds_asof": getattr(r, "sb_asof", None),
@@ -515,6 +520,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "p": {**_published_block(r)},
             "x12_market": ({k: _f(v) for k, v in r.x12_market.items() if k in ("H", "D", "A")} | {"source": r.x12_market.get("source")})
             if r.x12_market else None,
+            "x12_published": {code: _f(sel_by_code.get(code, {}).get("p")) for code in ("H", "D", "A")},
+            "x12_published_market": {code: _f(sel_by_code.get(code, {}).get("p_sb")) for code in ("H", "D", "A")},
             "stars": {m: stars(_pp(r, m) or 0.0, m) for m in ("O15", "O25", "BTTS")},
             "x12": {k: _f(v) for k, v in x12.items() if k in ("H", "D", "A", "1X", "12", "X2")} | (
                 {"source": x12.get("source")} if x12.get("source") else {}),
