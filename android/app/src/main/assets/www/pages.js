@@ -273,8 +273,8 @@
     const gp = f.p || {};
     parts.push('<div class="card compact"><div class="b">Goals predictions · published</div><div class="grid4" style="margin-top:6px">'
       + '<div class="cell"><div class="k">Over 1.5</div><div class="v">' + pct(gp.O15) + '</div></div>'
-      + '<div class="cell"><div class="k">Over 2.5</div><div class="v">' + pct(gp.O25) + '</div><div class="tiny muted">model ' + pct(gp.model_O25 != null ? gp.model_O25 : gp.final_O25) + '</div></div>'
-      + '<div class="cell"><div class="k">BTTS</div><div class="v">' + pct(gp.BTTS) + '</div><div class="tiny muted">model ' + pct(gp.model_BTTS != null ? gp.model_BTTS : gp.final_BTTS) + '</div></div>'
+      + '<div class="cell"><div class="k">Over 2.5</div><div class="v">' + pct(gp.O25) + '</div><div class="tiny muted">model ' + pct(gp.model_O25 != null ? gp.model_O25 : gp.final_O25) + ' · market ' + pct(gp.market_O25) + '</div></div>'
+      + '<div class="cell"><div class="k">BTTS</div><div class="v">' + pct(gp.BTTS) + '</div><div class="tiny muted">model ' + pct(gp.model_BTTS != null ? gp.model_BTTS : gp.final_BTTS) + ' · market ' + pct(gp.market_BTTS) + '</div></div>'
       + '</div><div class="tiny muted">BTTS remains analysis-visible without a price; only price-verified BTTS selections can enter recommendation lists.</div></div>');
     const cards = f.cards || {};
     const cardLines = cards.p && cards.p.total ? ['3.5','4.5','5.5'].filter((line) => cards.p.total[line] != null) : [];
