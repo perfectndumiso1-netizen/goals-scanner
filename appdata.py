@@ -439,7 +439,7 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         top = _best(recommended_sels, None, 0.0)
         hi = sorted([[d["sel"], round(d["p"], 3), round(d["odds"], 2) if d.get("odds") else None] for d in recommended_sels
                      if d.get("p") is not None and d["p"] >= policy.min_p(d.get("sel"), 0.70)
-                     and d["group"] in ("goals", "btts", "corners", "cards")],
+                     and d["group"] in ("goals", "btts", "result", "corners", "cards")],
                     key=lambda x: -x[1])[:12]
         _qo = _q.get("overall")
         for d in recommended_sels:
