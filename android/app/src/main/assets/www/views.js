@@ -156,7 +156,7 @@
     const bets = (today.bets || []).filter(over); const groups = (today.groups || []).map((g) => ({ ...g, bets: (g.bets || []).filter(over) })).filter((g) => g.bets.length);
     const settled = bets.filter((b) => b.status && b.status !== 'pending'); const won = settled.filter((b) => b.status === 'hit' || b.status === 'won').length;
     const rec = (sf.summary && sf.summary.botd) || {};
-    const head = `<div class="section-head">${sh('star', 'Bets of the day', 'amber')}${compact ? `<button class="link" data-bets="today">Details ${icon('next')}</button>` : `<span class="tiny muted">${esc(dayName(today.date || ''))}</span>`}</div>`;
+    const head = `<div class="section-head">${sh('star', 'Today’s Picks', 'amber')}${compact ? `<button class="link" data-bets="today">Details ${icon('next')}</button>` : `<span class="tiny muted">${esc(dayName(today.date || ''))}</span>`}</div>`;
     if (!bets.length) return head + `<div class="card empty small">Today's card is built from the first analysis of the day (07:00) and topped up section by section during the day — every market Sportybet prices — no price under <b>1.16</b> is offered at all.</div>`;
     const sec = (g) => `<div class="botd-sec">${esc(g.title)} <span class="muted">· ${g.bets.length}</span></div><table class="tbl">${g.bets.slice(0, compact ? 2 : 7).map((b) => safeRow(b, { time: true })).join('')}</table>`;
     const body = groups.length ? groups.map(sec).join('') : `<table class="tbl">${bets.map((b) => safeRow(b, { time: true })).join('')}</table>`;
@@ -403,8 +403,8 @@
     const tile = (cls, ico, title, sub, attrs) => `<button class="home-quick ${cls}" ${attrs}>
       <span class="quick-icon">${icon(ico)}</span><strong>${title}</strong><span class="quick-caption">${sub}</span><span class="quick-arrow" aria-hidden="true">${icon('next', 'sm')}</span></button>`;
     return `<nav class="home-launchpad" aria-label="Home collections">
-      ${tile('advisor', 'shield', 'Bet Advisor', 'Analysis &amp; record', 'data-page-go="advisor"')}
-      ${tile('daily', 'star', 'Bets of the Day', `${collections.all.length} selections today`, `data-home-open="all" aria-pressed="${!state.homeTab || state.homeTab === 'all'}"`)}
+      ${tile('advisor', 'shield', 'Match Insights', 'Analysis &amp; record', 'data-page-go="advisor"')}
+      ${tile('daily', 'star', 'Today’s Picks', `${collections.all.length} selections today`, `data-home-open="all" aria-pressed="${!state.homeTab || state.homeTab === 'all'}"`)}
       ${tile('eighty', 'trend', '80%+ Markets', `${collections.eighty.length} qualifying today`, `data-home-open="eighty" aria-pressed="${state.homeTab === 'eighty'}"`)}
     </nav>`;
   }
@@ -426,8 +426,8 @@
         <td class="right nowrap"><b>${f2(s.odds)}</b>${s.p_sb != null ? `<div class="tiny muted">${pct(s.p_sb)} implied</div>` : ''}${evOf(s) > 0 ? `<div class="tiny good">EV +${f1(100 * evOf(s))}%</div>` : ''}</td>
         <td class="right nowrap">${pill(s.p, 0.8, 0.7)} ${PR.addBtn ? PR.addBtn(f.id, s.sel, s.odds) : ''}</td></tr>`; };
     const out = [];
-    out.push(`<section id="home-board" class="home-board-head" tabindex="-1"><div class="kicker">Your matchday collections</div><h2>${tab === 'eighty' ? '80%+ probability markets' : tab === 'high' ? 'High probability' : tab === 'ev' ? 'Positive EV' : 'Bets of the Day'}</h2><p>${tab === 'eighty' ? 'Published probability of at least 80%. No lower-probability fillers.' : 'Explore today’s selections. Open a match for the full analysis.'}</p></section>`);
-    out.push(`<div class="card compact home-board-controls">${segmented([['all', `${icon('star')} Bets of the Day (${all.length})`], ['eighty', `${icon('trend')} 80%+ (${eighty.length})`], ['high', `${icon('trend')} High probability (${high.length})`], ['ev', `${icon('tag')} Positive EV (${evAll.length})`]], tab, 'ht')}
+    out.push(`<section id="home-board" class="home-board-head" tabindex="-1"><div class="kicker">Your matchday collections</div><h2>${tab === 'eighty' ? '80%+ probability markets' : tab === 'high' ? 'High probability' : tab === 'ev' ? 'Positive EV' : 'Today’s Picks'}</h2><p>${tab === 'eighty' ? 'Published probability of at least 80%. No lower-probability fillers.' : 'Explore today’s selections. Open a match for the full analysis.'}</p></section>`);
+    out.push(`<div class="card compact home-board-controls">${segmented([['all', `${icon('star')} Today’s Picks (${all.length})`], ['eighty', `${icon('trend')} 80%+ (${eighty.length})`], ['high', `${icon('trend')} High probability (${high.length})`], ['ev', `${icon('tag')} Positive EV (${evAll.length})`]], tab, 'ht')}
       <div class="chips small-chips" style="margin-top:6px"><button class="chip tapchip ${mk === 'any' ? 'on' : ''}" data-hmk="any">All markets <b>${base.length}</b></button>${groups.map((g) => `<button class="chip tapchip ${mk === g ? 'on' : ''}" data-hmk="${g}">${GROUP_ICON[g]} ${esc(GROUPS[g])} <b>${base.filter((r) => r.g === g).length}</b></button>`).join('')}</div>
       <div class="row" style="margin-top:6px"><div class="grow tiny muted">${rows.length} bet${rows.length === 1 ? '' : 's'} · ${matches} match${matches === 1 ? '' : 'es'}</div><span class="tiny muted">Sort&nbsp;</span>${select('home-sort', HOME_SORTS, sort)}</div></div>`);
     const shown = Math.min(rows.length, state.homeShow || 100);
@@ -499,6 +499,20 @@
       PR.setTab('live');
     }
   }
+  function matchInsightsCard(d) {
+    const record = d.advisor || {};
+    const settled = Number(record.settled || 0);
+    const wins = Number(record.wins || 0);
+    const losses = Number(record.losses || 0);
+    const rate = record.hit_rate != null ? pct(record.hit_rate) : settled ? pct(wins / settled) : '–';
+    const recent = (record.recent || []).filter((r) => ['won','hit','lost','miss','void'].includes(String(r.status || '').toLowerCase())).slice(0, 2);
+    const recentRows = recent.map((r) => `<div class="mi-result"><span><b>${esc(r.home || '')} v ${esc(r.away || '')}</b><small>${esc(r.label || r.sel || '')} · ${esc(r.match_date || '')}</small></span><strong class="${['won','hit'].includes(String(r.status || '').toLowerCase()) ? 'good' : 'bad'}">${esc(String(r.status || '').toUpperCase())}</strong></div>`).join('');
+    return `<section class="pr20-insights">
+      <div class="pr20-section-head"><div><span class="pr20-eyebrow">MODEL RESEARCH</span><h2>Match Insights</h2><p>Evidence-led selections and a transparent settled record.</p></div><button type="button" class="pr20-text-link" data-page-go="advisor">Explore ${icon('next','sm')}</button></div>
+      <div class="pr20-record-grid"><div><b>${rate}</b><small>Settled hit rate</small></div><div><b>${settled}</b><small>Settled selections</small></div><div><b>${wins}–${losses}</b><small>Wins · losses</small></div></div>
+      ${recentRows ? `<div class="pr20-results">${recentRows}</div>` : `<div class="pr20-note">Settled performance will appear here as verified results are recorded. Pending selections are not included.</div>`}
+    </section>`;
+  }
   PR.views.home = function () {
     const d = state.data, m = d.meta, sf = d.safe || { bets: [] }; const parts = [];
     const todayFixtures = matchdayFixtures(d.fixtures, false);
@@ -512,7 +526,7 @@
     const hAlerts = Array.isArray(m.health_alerts) ? m.health_alerts : [];
     const feedWarn = !!(m.odds_asof || hAlerts.length || (ageMin != null && ageMin > 65));
     const feedBadge = `<span class="tiny ${feedWarn ? 'warn' : 'good'}" style="margin-left:6px">● ${m.odds_asof ? 'Cached prices' : feedWarn ? 'Degraded feed' : 'Feed live'}</span>`;
-    parts.push(`<div class="hero-row matchday-head"><div><div class="kicker">${esc(dayLabel)}</div><h1>Your matchday.</h1></div><span class="quality updated-pill">${icon('refresh', 'sm')} Updated ${esc(koTime(m.generated || ''))}${feedBadge}</span></div>`);
+    parts.push(`<div class="hero-row matchday-head"><div><div class="kicker">${esc(dayLabel)}</div><h1>Every match. More insight.</h1></div><span class="quality updated-pill">${icon('refresh', 'sm')} Updated ${esc(koTime(m.generated || ''))}${feedBadge}</span></div>`);
     parts.push(homeLaunchpad(collections));
     parts.push(`<section class="card hero matchday-hero home-stadium">
       <div class="pitch-art" aria-hidden="true"><i></i><span></span></div>
@@ -520,10 +534,10 @@
       ${matchdayStats(todayFixtures, safe, liveN)}
       <div class="matchday-foot"><span>Next update <b>${esc(koTime(m.next_run || ''))}</b></span><span class="coverage-line">${cov.priced || 0} priced${m.odds_asof ? ` · prices from ${esc(koTime(m.odds_asof))} (book refresh blocked)` : ' by Sportybet'}</span></div>
       ${inPlay.length ? `<div class="live-strip" data-tab-go="live"><span class="status-dot live"></span><div class="grow"><b>${inPlay.length} tracked in play</b> · ${inPlay.slice(0, 2).map((f) => { const s = live.for(f); return `${esc(f.home)} ${s.hg}–${s.ag} ${esc(f.away)}`; }).join(' · ')}${inPlay.length > 2 ? ' …' : ''}</div>${icon('next', 'sm')}</div>` : ''}</section>`);
-    if (state.homeTab !== 'eighty') parts.push(strongMarketsCard(d));
+    if (state.homeTab !== 'eighty') { parts.push(matchInsightsCard(d)); parts.push(botdCard(true)); parts.push(strongMarketsCard(d)); }
     if (PR.APP_VERSION && settings.seenVersion !== PR.APP_VERSION) {
-      parts.push(`<div class="card whatsnew"><div class="row"><div class="grow"><b>${icon('sparkle', 'sm')} New in Mr 2 Odds ${esc(PR.APP_VERSION)}</b></div><button class="link" id="wn-close">${icon('x')}</button></div>
-        <ul><li><b>A fresh Home</b> — football-inspired visuals and direct access to Bet Advisor and Bets of the Day.</li><li><b>80%+ Markets</b> — a dedicated collection filtered by the actual published probability, never rounded up to qualify.</li><li><b>Same analysis, faster access</b> — prediction calculations, saved settings and cache-first loading remain unchanged. A high probability is never a guarantee.</li></ul></div>`);
+      parts.push(`<div class="card whatsnew"><div class="row"><div class="grow"><b>${icon('sparkle', 'sm')} New in PlayReport ${esc(PR.APP_VERSION)}</b></div><button class="link" id="wn-close">${icon('x')}</button></div>
+        <ul><li><b>A refreshed Home</b> — Match Insights, Today’s Picks and a clearer matchday overview.</li><li><b>80%+ Markets</b> — a dedicated collection filtered by the actual published probability, never rounded up to qualify.</li><li><b>Same analysis, faster access</b> — prediction calculations, saved settings and cache-first loading remain unchanged. A high probability is never a guarantee.</li></ul></div>`);
     }
     const favs = (PR.favList ? PR.favList() : []).map((x) => fx(x.fixture)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
     if (favs.length && state.homeTab !== 'eighty') parts.push(`<div class="section-head"><h2><span class="ico amber">${icon('star')}</span>Your matches</h2><button class="link" data-tab-go="matches" data-mf-go="fav">All ${favs.length} ${icon('next')}</button></div><div class="card compact">${favs.slice(0, 5).map((f) => { const s = live.for(f); return matchRow(f, { live: s, sub: `${flag(f.country)} ${esc(f.competition)}${f.safe ? ` · 📈 <b>${esc(selShort(f.safe[0]))}</b> ${pct(f.safe[1])}` : ''}`, right: s && s.hg != null ? '' : `<span class="pill ${f.p.O25 >= 0.6 ? 'hi' : ''}">O2.5 ${pct(f.p.O25)}</span>` }); }).join('')}</div>`);
@@ -683,6 +697,8 @@
   PR.views.live = function () {
     const d = state.data; const tracked = live.tracked(); const parts = []; const v = state.liveView || 'tracked';
     const nLive = tracked.filter((f) => isLive(live.for(f))).length; const all = state.liveAll || [];
+    parts.push(`<div class="pr20-live-heading"><span>PLAYREPORT · SPORTS</span><h1>Live Centre</h1><p>Follow live football scores, grouped by country and competition.</p></div>`);
+    parts.push(`<div class="pr20-sports-rail"><button class="active" type="button">⚽ Football</button><button type="button" disabled aria-label="Cricket coming soon">🏏 Cricket <small>soon</small></button><button type="button" disabled aria-label="Tennis coming soon">🎾 Tennis <small>soon</small></button><button type="button" disabled aria-label="Basketball coming soon">🏀 Basketball <small>soon</small></button></div>`);
     parts.push(`<div class="card row compact"><div class="grow small"><span class="status-dot ${nLive || all.length ? 'live' : ''}"></span>${v === 'all' ? `${all.length} match${all.length === 1 ? '' : 'es'} in play worldwide` : `${tracked.length} tracked · ${nLive} in play`}${state.lastLive ? ' · updated ' + new Date(state.lastLive).toTimeString().slice(0, 5) : ''}</div><button class="btn" id="live-refresh">Refresh</button></div>`);
     parts.push(`<div class="card compact">${segmented([['tracked', `${icon('target')} Tracked (${tracked.length})`], ['all', `${icon('live')} All in play (${all.length})`]], v, 'lv')}</div>`);
     if (v === 'all') {
@@ -693,7 +709,7 @@
         const keys = Object.keys(groups).sort((a, b) => (groups[b].some((e) => e.fixture) ? 1 : 0) - (groups[a].some((e) => e.fixture) ? 1 : 0) || a.localeCompare(b));
         parts.push('<div class="card compact">');
         keys.forEach((k) => {
-          const g = groups[k]; parts.push(`<div class="comp-head">${flag(g[0].country)} ${esc(k)}</div>`);
+          const g = groups[k]; parts.push(`<section class="pr-live-league"><div class="comp-head">${flag(g[0].country)} ${esc(k)}</div>`);
           g.forEach((e) => {
             const fid = e.fixture || `${ymd(tzNow())}|${e.country || ''}|${e.home}|${e.away}`;
             const m = { id: fid, home: e.home, away: e.away, badges: { home: e.img[0], away: e.img[1] }, country: e.country, competition: e.league, kickoff: '' };
@@ -701,6 +717,7 @@
             state.liveTeams[fid] = [e.home, e.away, e.country || ''];   // country pins the name fallback (wrong-match guard)
             const f = e.fixture ? fx(e.fixture) : null; const sub = f ? `<span class="chip brand">analysed</span>${f.safe ? ` <b>${esc(selLabel(f.safe[0], f.home, f.away))}</b> · ${esc(liveVerdict(f.safe[0], state.live[e.eid]).text)}` : ''}` : '';
             parts.push(matchRow(m, { live: state.live[e.eid], tap: true, short: true, sub, right: '' })); });
+          parts.push('</section>');
         });
         parts.push('</div>');
       }
@@ -711,7 +728,10 @@
       (sf.bets || []).forEach((b) => { (betsByFx[b.fixture] = betsByFx[b.fixture] || []).push({ label: b.label, sel: b.sel, odds: b.odds, kind: 'safe' }); });
       Object.entries(d.picks || {}).forEach(([mk, lst]) => lst.forEach((p) => { (betsByFx[p.fixture] = betsByFx[p.fixture] || []).push({ label: MK[mk], sel: mk, kind: 'pick' }); }));
       const rank = (f) => { const s = live.for(f); return isLive(s) ? 0 : isFT(s) ? 2 : 1; };
-      const ordered = tracked.slice().sort((x, y) => rank(x) - rank(y) || x.kickoff.localeCompare(y.kickoff));
+      const finishedCount = tracked.filter((f) => isFT(live.for(f))).length;
+      const orderedAll = tracked.slice().sort((x, y) => rank(x) - rank(y) || x.kickoff.localeCompare(y.kickoff));
+      const ordered = orderedAll.filter((f) => state.showFinishedLive || !isFT(live.for(f)));
+      if (finishedCount) parts.push(`<button type="button" class="live-finished-toggle" id="live-show-finished">${state.showFinishedLive ? 'Hide' : 'Show'} finished <span>${finishedCount}</span> <b>${state.showFinishedLive ? '⌃' : '⌄'}</b></button>`);
       ordered.forEach((f) => {
         const g = rank(f);
         const s = live.for(f); const inc = f.livescore_id && state.incidents[f.livescore_id];
@@ -742,6 +762,7 @@
     parts.push(`<div class="tiny muted" style="padding:0 6px">Scores from a public live feed (unofficial). Auto-refresh every ${settings.liveEvery}s while this tab is open. The settled results in Days are the final word.</div>`);
     view().innerHTML = parts.join('');
     const b = $('#live-refresh'); if (b) b.onclick = (e) => { e.stopPropagation(); toast('Refreshing…'); live.refresh(true); };
+    const finishedToggle = $('#live-show-finished'); if (finishedToggle) finishedToggle.onclick = () => { state.showFinishedLive = !state.showFinishedLive; PR.render(); };
     $$('[data-lv]').forEach((x) => { x.onclick = () => { state.liveView = x.dataset.lv; PR.render(); if (x.dataset.lv === 'all' && Date.now() - state.lastLiveAll > 20000) live.refresh(false); }; });
   };
   function incidentLine(it) {
@@ -966,8 +987,8 @@
     parts.push(group('Model & results', [
       row('users', 'Teams', 'Stats, form &amp; trends', 'data-page-go="teams"'),
       row('chart', 'Performance', 'Your results &amp; calibration', 'data-page-go="performance"'),
-      row('shield', 'Bet advisor', 'Today’s advised picks &amp; staking', 'data-page-go="advisor"'),
-      row('sparkle', 'Best of the day', 'Grounded daily shortlist', 'data-page-go="best"'),
+      row('shield', 'Match Insights', 'Model research, selections &amp; settled record', 'data-page-go="advisor"'),
+      row('sparkle', 'Today’s Picks', 'Grounded daily shortlist', 'data-page-go="best"'),
       row('swap', 'All markets', 'Today · 1X2, Over 1.5, Over 2.5, corners · high to low', 'data-page-go="marketsboard"'),
       row('info', 'Guide to the markets', 'FAQ &amp; how the model works', 'data-page-go="guide"'),
       row('doc', 'Full analysis', 'The complete daily report', 'data-page-go="analysis"'),

@@ -59,7 +59,7 @@ test('home collections do not mutate fixture or selection data', () => {
 });
 test('all three shortcuts always exist, including empty states, with correct destinations', () => {
   const PR = setup(); const html = PR.testHome.homeLaunchpad(rows(PR, []));
-  for (const text of ['Bet Advisor', 'Bets of the Day', '80%+ Markets', 'data-page-go="advisor"', 'data-home-open="all"', 'data-home-open="eighty"', '0 qualifying today']) assert(html.includes(text), text);
+  for (const text of ['Match Insights', 'Today’s Picks', '80%+ Markets', 'data-page-go="advisor"', 'data-home-open="all"', 'data-home-open="eighty"', '0 qualifying today']) assert(html.includes(text), text);
 });
 
 

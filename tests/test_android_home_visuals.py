@@ -23,5 +23,5 @@ def test_home_visual_assets_are_local_and_narrow_screen_rules_are_present():
     assert '@media (max-width:480px)' in css
     assert '.home-quick:focus-visible' in css
     source = (ROOT / 'android/app/src/main/assets/www/views.js').read_text()
-    assert "if (state.homeTab !== 'eighty') parts.push(strongMarketsCard(d))" in source
+    assert "if (state.homeTab !== 'eighty') { parts.push(matchInsightsCard(d)); parts.push(botdCard(true)); parts.push(strongMarketsCard(d)); }" in source
     assert "favs.length && state.homeTab !== 'eighty'" in source

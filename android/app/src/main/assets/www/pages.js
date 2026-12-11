@@ -926,7 +926,7 @@
     const row = (name, s, wonKey) => s && s.n ? `<tr><td>${name}</td><td class="right">${s[wonKey || 'won']}/${s.n}</td><td class="right"><b>${pct(s.rate)}</b></td><td class="right muted">${pct(s.exp_rate)}</td><td class="right">${f2(s.avg_odds)}</td><td class="right ${s.roi > 0 ? 'good' : s.roi < 0 ? 'bad' : ''}"><b>${signed(s.roi)}</b></td></tr>` : `<tr><td>${name}</td><td class="right muted">0/0</td><td class="right muted">–</td><td class="right muted">–</td><td class="right muted">–</td><td class="right muted">–</td></tr>`;
     const tbl = (rows) => `<table class="tbl head perf" style="margin-top:6px"><tr><th>Scope</th><th class="right">Won</th><th class="right">Hit</th><th class="right">Exp.</th><th class="right">Odds</th><th class="right">Return</th></tr>${rows}</table>`;
     const bo = sf.botd || {};
-    parts.push(`<div class="card"><div class="row"><span class="ico amber">${icon('star')}</span><b>Bets of the day</b></div>${tbl(row('All time', bo.all) + row('Last 30 days', bo['30d']) + Object.values(bo.by_section || {}).map((s) => row(s.title || '', s)).join(''))}<div class="tiny muted">${bo.pending || 0} pending. Up to three picks per section (1X2 · Over 1.5 · Over 2.5 · Corners), overs only.</div></div>`);
+    parts.push(`<div class="card"><div class="row"><span class="ico amber">${icon('star')}</span><b>Today’s Picks</b></div>${tbl(row('All time', bo.all) + row('Last 30 days', bo['30d']) + Object.values(bo.by_section || {}).map((s) => row(s.title || '', s)).join(''))}<div class="tiny muted">${bo.pending || 0} pending. Up to three picks per section (1X2 · Over 1.5 · Over 2.5 · Corners), overs only.</div></div>`);
     const bg = (sf.bets || {}).by_group || {};
     parts.push(`<div class="card"><div class="row"><span class="ico green">${icon('trend')}</span><b>High-probability selections</b></div>${tbl(row('All time', (sf.bets || {}).all) + row('Last 30 days', (sf.bets || {})['30d']) + Object.entries(bg).map(([g, s]) => row(GROUPS[g] || g, s)).join(''))}<div class="tiny muted">${(sf.bets || {}).pending || 0} pending. "Exp." is the model's own predicted hit rate — if the real rate stays below it for weeks, the model is over-confident. Return = flat-stake profit per unit staked.</div></div>`);
     const t = d.tracker || {};
@@ -1082,7 +1082,7 @@ view().innerHTML = parts.join('');
     const d = state.data || {};
     const today = ymd(tzNow());
     const all = (d.fixtures || []).filter((f) => f.date === today && f.data_ok && f.p);
-    const parts = [head('Best of the day', 'the bets to enter today · kick-offs in SAST')];
+    const parts = [head('Today’s Picks', 'the strongest researched selections · kick-offs in SAST')];
     const selsOf = (f) => f.sels || [];
     const detOf = (f) => { const x = PR.detailCached(f.id, f.d); return x && !x.error && x.teams ? x : null; };
     const detFailed = (f) => { const k = PR.detailKey(f.id, f.d); const x = k && state.details[k]; return !!(x && x.error); };
@@ -1396,14 +1396,15 @@ view().innerHTML = parts.join('');
   // signals, the biggest edges and the high-confidence list — plus staking discipline. No new maths.
   PR.pages.advisor = function () {
     const d = state.data || {}; const sf = d.safe || {}; const today = ymd(tzNow());
-    const parts = [head(`Bet advisor · ${esc(dayName(today))}`, 'Statistical information from the model — not betting advice')];
+    const parts = [head(`Match Insights · ${esc(dayName(today))}`, 'Model research, match evidence and settled performance')];
     const record = d.advisor || {};
     const metric = (v) => v == null ? '—' : (100 * Number(v)).toFixed(1) + '%';
-    parts.push(`<section class="advisor-hero"><img class="pr-disc" src="logo.png" alt="Mr 2 Odds"><div class="b">ADVISOR · LIVE RECORD</div><div class="small muted">Two daily editions · 08:00 &amp; 16:00 SAST</div>
+    parts.push(`<section class="advisor-hero"><img class="pr-disc" src="logo.png" alt="Mr 2 Odds"><div class="b">MATCH INSIGHTS · TRACK RECORD</div><div class="small muted">Two daily editions · 08:00 &amp; 16:00 SAST</div>
       <div class="advisor-metrics"><div><b>${metric(record.hit_rate)}</b><span>settled hit rate</span></div><div><b>${record.settled || 0}</b><span>settled picks</span></div><div><b>${metric(record.roi)}</b><span>flat-stake ROI</span></div></div>
-      <div class="tiny muted" style="margin-top:12px">${record.wins || 0} won · ${record.losses || 0} lost · ${record.pending || 0} pending · ${record.void || 0} void. ${Number(record.profit_units || 0).toFixed(2)} units profit. Tracking ${record.since ? 'since ' + esc(record.since) : 'starts with the next publication'}; no historical backfill. First published prices, 1-unit singles; not combined-card returns.</div></section>`);
+      <div class="tiny muted" style="margin-top:12px">${record.wins || 0} won · ${record.losses || 0} lost. ${Number(record.profit_units || 0).toFixed(2)} units profit. Tracking ${record.since ? 'since ' + esc(record.since) : 'starts with the next publication'}; no historical backfill. First published prices, 1-unit singles; not combined-card returns.</div></section>`);
     if (record.markets && Object.keys(record.markets).length) parts.push(`<div class="card compact"><div class="b">Advisor record by market</div><table class="tbl"><tr><th>Market</th><th>W / L</th><th>Hit rate</th><th>ROI</th></tr>${Object.entries(record.markets).map(([sel,r]) => `<tr><td>${esc(selLabel(sel))}</td><td>${r.wins} / ${r.losses}</td><td>${metric(r.hit_rate)}</td><td>${metric(r.roi)}</td></tr>`).join('')}</table><div class="tiny muted">Pending and void picks are excluded from hit rate and ROI. Small samples are not proof of an edge.</div></div>`);
-    if ((record.recent || []).length) parts.push(`<div class="card compact"><div class="b">Advisor selection ledger</div><table class="tbl">${record.recent.map((r) => `<tr><td><div class="b">${esc(r.home)} v ${esc(r.away)}</div><div class="tiny muted">${esc(r.label || r.sel)} @ ${f2(r.odds)} · ${esc(r.match_date)}</div></td><td>${esc(String(r.status || 'pending').toUpperCase())}</td></tr>`).join('')}</table></div>`);
+    const settledRecent = (record.recent || []).filter((r) => ['won','hit','lost','miss','void'].includes(String(r.status || '').toLowerCase()));
+    if (settledRecent.length) parts.push(`<div class="card compact"><div class="b">Settled selection history</div><table class="tbl">${settledRecent.map((r) => `<tr><td><div class="b">${esc(r.home)} v ${esc(r.away)}</div><div class="tiny muted">${esc(r.label || r.sel)} @ ${f2(r.odds)} · ${esc(r.match_date)}</div></td><td>${esc(String(r.status || 'pending').toUpperCase())}</td></tr>`).join('')}</table></div>`);
     const row = (b) => `<tr class="tap" data-fx="${esc(b.fixture || b.id)}"><td><div class="b">${esc(b.label || selLabel(b.sel, (fx(b.fixture || b.id) || {}).home, (fx(b.fixture || b.id) || {}).away))}</div><div class="tiny muted">${teamSpan(b.home || ((fx(b.fixture || b.id) || {}).home) || '', b.country, (fx(b.fixture || b.id) || {}).div)} v ${teamSpan(b.away || ((fx(b.fixture || b.id) || {}).away) || '', b.country, (fx(b.fixture || b.id) || {}).div)}${b.q ? ' · data ' + esc(b.q) : ''}</div></td><td class="right nowrap"><b>${b.odds ? f2(b.odds) : '–'}</b></td><td class="right">${pill(b.p, 0.8, 0.7)}</td></tr>`;
     const groups = (sf.today && sf.today.groups) || [];
     const dayBets = (sf.today && sf.today.bets) || [];
@@ -1431,7 +1432,7 @@ view().innerHTML = parts.join('');
       <div>• A 70% probability still loses about three times in ten — expect run-downs and stay with the plan.</div>
       <div>• Odds do not enter the base model; published probability, data quality and form determine eligibility, and the price is shown on every pick.</div>
       <div>• Check <b>Performance</b> weekly: if the real hit rate sits below the model's predicted rate for weeks, bet smaller.</div>
-      </div><div class="row" style="margin-top:8px;gap:8px"><button class="btn grow" id="adv-perf">Performance &amp; calibration</button><button class="btn grow" id="adv-best">Best of the day</button></div></div>`);
+      </div><div class="row" style="margin-top:8px;gap:8px"><button class="btn grow" id="adv-perf">Performance &amp; calibration</button><button class="btn grow" id="adv-best">Today’s Picks</button></div></div>`);
     // The briefing lives here and only here (user rule 2026-10-27): the Bet Advisor tab is where a viewer watches the
     // day's card read out slowly, match by match, in the same order as the Telegram/YouTube video.
     parts.push(`<div class="card compact briefing-cta"><div class="row"><div class="grow"><div class="b">${icon('sparkle', 'sm')} Today’s briefing</div><div class="tiny muted">Opens with yesterday’s full card — every selection from every video — then today’s <b>Over 1.5 goals &amp; corners</b> picks (Advisor Over 2.5 as fallback) one at a time, with the reasons, both clubs’ last five and the head to head. Only matches with recent stats and a recent head to head appear; no match is repeated. Silent slides, one music track, kick-off times in SAST, and the pacing is deliberately slow. A shortlist for your review — never an instruction to bet.</div></div></div>
@@ -1894,7 +1895,7 @@ view().innerHTML = parts.join('');
     });
     const paintBriefing = () => {
     const slides = briefingSlides();
-    const parts = [head('Bet advisor briefing', 'Goals & corners · 5–8 matches · 08:00 / 16:00 SAST')];
+    const parts = [head('Match Insights briefing', 'Goals & corners · 5–8 matches · 08:00 / 16:00 SAST')];
     if (slides.length < 2) {
       parts.push('<div class="card empty">No qualifying card yet. A briefing requires at least five verified Advisor matches at combined odds 2.00–3.30. Over 1.5 and corners first; Advisor Over 2.5 only as fallback.</div>');
       view().innerHTML = parts.join(''); wireBack(); return;
