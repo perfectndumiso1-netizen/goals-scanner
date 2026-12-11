@@ -498,7 +498,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         index.append(slim)
         detail = dict(slim)
         detail.update({
-            "home_long": _club_long(fx["home"], (r.sb_event or {}).get("home"), (ls or {}).get("home")),
+            "analysis_asof": now.strftime("%Y-%m-%d %H:%M"),
+            "home_long": _club_long(fx["home"], (r.sb_event or {}).get("home"), (ls or {}).get("away")),
             "away_long": _club_long(fx["away"], (r.sb_event or {}).get("away"), (ls or {}).get("away")),
             "referee": (fx.get("referee") or None) or None,
             # xg.home/away/total = the football-data MODEL (kept under the old keys for older app builds);
