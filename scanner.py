@@ -2093,25 +2093,23 @@ def render_safest(ctx: dict) -> list[str]:
     if not sf:
         return []
     L = [f"## 📈 High-probability selections — {run_desc(ctx['run'])}", ""]
-    L.append(f"_Goals, corners and cards selections whose **football-data model** probability is at least {pct(sf['min_p'])} "
-             f"(the Sportybet price is shown for comparison but never used to filter — no minimum odds, disagreements "
-             f"included), ranked by model probability. "
-             f"A 75% probability still loses about one time in four. Graded automatically (`data/safe_bets.csv`)._")
+    L.append(f"_Goals, corners and cards selections whose **published probability** is at least {pct(sf['min_p'])}. "
+             f"The published value follows the market-anchor policy; the raw football-data model probability and "
+             f"de-vigged market probability remain separately recorded. Graded automatically (`data/safe_bets.csv`)._")
     L.append("")
     groups = ctx.get("botd_groups") or []
     if groups:
         L.append(f"### ⭐ Bets of the day — {ctx['now']:%A %d %B}")
         L.append("")
-        L.append("_Built on Over 1.5, Over 2.5, BTTS and bookings (no team goals, no double chance, no unders). 1X2, BTTS and "
-                 "Over 2.5 only with strong supporting form (model ≥70% — Over 2.5 and BTTS from 55%); Bookings and Corners ≥65%. Overs only, prices shown "
-                 "but never used to filter, one market per match on the whole card. "
-                 "Probabilities are model probabilities (football data only); each pick shows its data quality._")
+        L.append("_Built on Over 1.5, Over 2.5, BTTS and bookings (no team goals, no double chance, no unders). Eligibility floors "
+                 "apply to the published probability; raw model probabilities remain separately available. Prices are "
+                 "shown alongside the published probability, with one market per match on the whole card._")
         L.append("")
         icon = {"hit": "✅ hit", "miss": "❌ miss", "pending": "⏳", "void": "void"}
         for g in groups:
             L.append(f"**{g['title']}** — {len(g['bets'])} pick(s)")
             L.append("")
-            L.append("| Kick-off | Match | Competition | Selection | Price | Model % | Data quality | Status |")
+            L.append("| Kick-off | Match | Competition | Selection | Price | Published % | Data quality | Status |")
             L.append("|---|---|---|---|---|---|---|---|")
             qmap = sf.get("quality") or {}
             for b in g["bets"]:
@@ -2125,15 +2123,15 @@ def render_safest(ctx: dict) -> list[str]:
         except Exception:  # noqa: BLE001 - report section is optional
             pass
     bets = sf.get("bets") or []
-    L.append(f"### High-probability singles (model ≥70%) — top {min(len(bets), 25)} of {len(bets)}")
+    L.append(f"### High-probability singles (published probability ≥{pct(sf['min_p'])}) — top {min(len(bets), 25)} of {len(bets)}")
     L.append("")
     if bets:
-        L.append("| Kick-off | Match | Competition | Selection | Price | Model % | Market implied % | Diff (pp) | Data quality |")
+        L.append("| Kick-off | Match | Competition | Selection | Price | Model before publication % | Published % | Market implied % | Model − market (pp) | Data quality |")
         L.append("|---|---|---|---|---|---|---|---|---|")
         qmap = sf.get("quality") or {}
         for b in bets[:25]:
             diff = None if b.p_sb is None else 100 * (b.p_model - b.p_sb)
-            L.append(f"| {b.kickoff[5:]} | {b.home} v {b.away} | {b.league} | **{b.label}** | **{b.odds:.2f}** | **{pct(b.p_model)}** | "
+            L.append(f"| {b.kickoff[5:]} | {b.home} v {b.away} | {b.league} | **{b.label}** | **{b.odds:.2f}** | **{pct(b.p_model)}** | **{pct(b.p)}** | "
                      f"{pct(b.p_sb) if b.p_sb is not None else '–'} | {f'{diff:+.1f}' if diff is not None else '–'} | "
                      f"{qmap.get(b.key) or '–'} |")
     else:
@@ -2155,11 +2153,11 @@ def render_value_check(picks: dict, sb_ok: bool) -> list[str]:
         L.append("_Sportybet prices were not available for this run._")
         L.append("")
         return L
-    L.append("_Model % = football-data model. Implied % = Sportybet price with the margin removed. Difference = model − market "
-             "in percentage points. EV = model % × price − 1. The market is a comparison layer only — it never feeds the "
-             "model, and the backtest showed model-v-market disagreement is not a reliable value signal on its own._")
+    L.append("_Model % = pre-publication football-data probability. Implied % = Sportybet price with the margin removed. "
+             "Difference = model − market in percentage points. Raw model EV = model probability × price − 1. "
+             "Published selection EV is calculated separately from the market-anchored published probability._")
     L.append("")
-    L.append("| Market | Match | Kick-off | Model % | Sportybet | Implied % | Difference | EV |")
+    L.append("| Market | Match | Kick-off | Model % | Sportybet | Implied % | Model − market | Raw model EV |")
     L.append("|---|---|---|---|---|---|---|---|")
     n = 0
     for mkt, name in MARKETS.items():
@@ -3030,7 +3028,7 @@ def telegram_shortlist(sl_pub: dict, now: datetime) -> None:
     for x in fresh:
         odds = "N/A" if x.get("odds") is None else f"{x['odds']:.2f}"
         pr = "N/A" if x.get("p") is None else f"{100 * x['p']:.0f}%"
-        L.append(f"🎯 <b>{x['home']} v {x['away']}</b> — {x['label']} @ {odds} · model {pr}\n"
+        L.append(f"🎯 <b>{x['home']} v {x['away']}</b> — {x['label']} @ {odds} · published {pr}\n"
                  f"🕘 {x['kickoff']} · {x.get('country', '')} — {x.get('league', '')}")
     send_telegram("\n".join(L))
     st["sent"] = [list(k) for k in sent | {tuple(x["key"]) for x in fresh}]
@@ -3061,7 +3059,7 @@ def telegram_text(ctx: dict, rows: list[MatchRow], picks: dict, report_url: str 
     L.append("")
     _fl = sf.get("floors") or {}
     _lo = min(_fl.values()) if _fl else None
-    L.append(f"📈 <b>High-probability selections</b> (model ≥{pct(sf.get('min_p', 0.7))}"
+    L.append(f"📈 <b>High-probability selections</b> (published ≥{pct(sf.get('min_p', 0.7))}"
              + (f"; Over 2.5 & BTTS ≥{pct(_lo)}" if _lo is not None and _lo < sf.get("min_p", 0.7) else "") + f") — {len(bets)}")
     if not bets:
         L.append("nothing priced met the rules in this window")
