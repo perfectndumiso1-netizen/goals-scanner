@@ -28,6 +28,7 @@ import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from teamstats import CALENDAR_YEAR   # season-boundary convention (presentation only — never model input)
 
@@ -285,12 +286,36 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
 
     index: list[dict] = []
     fx_rows: list[dict] = []
+    research_rows: dict[str, dict] = {}
     slugs: set[str] = set()
     n = 0
     for path in sorted(stages_dir.glob("*.json")):
         d = _stage_data(path)
         if not d:
             continue
+        # Research queue coverage is intentionally broader than the betting-model diet.
+        # Every upcoming event in the scanner's 60-day coverage window is exported with
+        # the same fixture identity used by appdata.py; this file is separate from app UI data.
+        stage_key = d["key"]
+        country_name = d.get("country") or ""
+        league_name = d.get("league") or ""
+        for upcoming in up_by_stage.get(stage_key, []):
+            kickoff = upcoming["kickoff"]
+            fixture_date = kickoff.strftime("%Y-%m-%d")
+            home_name, away_name = str(upcoming["home"]), str(upcoming["away"])
+            fixture_key = f"{fixture_date}|{country_name}|{home_name}|{away_name}"
+            research_rows.setdefault(fixture_key, {
+                "fixture_id": fixture_key,
+                "fixture_date": fixture_date,
+                "kickoff_at": kickoff.replace(tzinfo=ZoneInfo("Africa/Johannesburg")).isoformat(),
+                "country": country_name,
+                "competition": league_name,
+                "home_team": home_name,
+                "away_team": away_name,
+                "provider_fixture_id": str(upcoming.get("eid") or "") or None,
+                "fixture_status": "scheduled",
+                "stage_key": stage_key,
+            })
         if allow and not allow(d.get("country"), d.get("league")):
             continue
         evts = [ev for ev in (_evt(eid, v) for eid, v in (d.get("events") or {}).items()) if ev]
@@ -383,6 +408,14 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log.info("leagues: fixtures.json — %d upcoming fixtures across %d competitions (next %d days)",
              len(fx_all), len({r["slug"] for r in fx_all}), FIXTURES_INDEX_DAYS)
+
+    research_fixtures = sorted(research_rows.values(), key=lambda r: (r["kickoff_at"], r["competition"], r["home_team"]))
+    (out_dir / "research-queue.json").write_text(json.dumps(
+        {"generated_at": now.replace(tzinfo=ZoneInfo("Africa/Johannesburg")).isoformat(),
+         "coverage_days": FIXTURE_WINDOW_DAYS, "count": len(research_fixtures), "fixtures": research_fixtures},
+        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log.info("leagues: research-queue.json — %d upcoming fixtures across all stages (next %d days)",
+             len(research_fixtures), FIXTURE_WINDOW_DAYS)
 
     # drop detail files of stages that no longer exist (renamed competitions) —
     # the coverage registry (status.json / STATUS.md) lives in this directory too
