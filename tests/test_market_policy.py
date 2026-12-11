@@ -155,7 +155,7 @@ def test_botd_over15_keeps_its_70_percent_and_never_carries_team_goals():
     sels = {b.sel for b in _cands(_bet_row({"O15": 0.80}))}
     assert "O15" in sels and not (sels & set(TEAM_GOALS))
     # the section list itself is unchanged (it is a display map); the dropped families simply never reach it
-    assert [g[0] for g in safe.BOTD_GROUPS] == ["result", "o25", "o15", "btts", "cards", "corners"]
+    assert [g[0] for g in safe.BOTD_GROUPS] == ["result", "o25", "btts", "cards", "corners", "o15"]
     assert safe.botd_group("HO05") is None
 
 
