@@ -10,9 +10,10 @@ settled selections said:
 
 So from 2026-10-27:
 
-    * DROPPED families: double chance (1X / 12 / X2), team goals (HO05 / AO05 / HO15 / AU15 …), cards (K…),
-      BTTS / no-BTTS, Over 0.5 (O05). None of these may be offered, shown, spoken or fed to the videos.
-    * KEPT: total goals Overs from Over 1.5 up, total and team corners, and the 1X2 result board (H / D / A).
+    * DROPPED families: double chance (1X / 12 / X2), team goals (HO05 / AO05 / HO15 / AU15 …), no-BTTS, Over 0.5 (O05).
+    * RESTORED: BTTS only when Sportybet supplies a two-way price; total bookings overs only when both teams have at least
+      10 card-stat matches. Team-card selections remain disabled pending their own backtest.
+    * KEPT: total goals Overs from Over 1.5 up, total and team corners, and the full 1X2 result board (H / D / A).
     * No unders in any market (user rule, unchanged).
     * PRICE FLOOR 1.16: a selection priced below it is not offered at all (the 1.12–1.15 band loses even when the
       probability is right, because 1.12 needs ~89 % to break even).
@@ -197,13 +198,16 @@ def market_anchor_record() -> dict:
 
 # ---------------------------------------------------------------- which families are on
 FAMILIES = ("unders", "dc", "team", "cards", "btts", "o05")
+CARD_MIN_MATCHES = max(1, int(_env_float("POLICY_CARD_MIN_MATCHES", 10)))
+TEAM_CARDS_ENABLED = os.getenv("POLICY_TEAM_CARDS", "0").strip().lower() in ("1", "true", "yes")
 
 
 def _families_allowed() -> frozenset:
     """Families the model may still offer. Empty = the 2026-10-27 policy (none of the dropped ones)."""
     raw = os.getenv("MODEL_MARKETS", "").strip().lower()
     if not raw or raw in ("focus", "default"):
-        return frozenset()
+        # Restore BTTS and total bookings as evidence-led markets; safe.selections applies the price/sample gates.
+        return frozenset(("cards", "btts"))
     if raw == "all":
         return frozenset(FAMILIES)
     return frozenset(x.strip() for x in raw.split(",") if x.strip() in FAMILIES)
@@ -236,7 +240,12 @@ def allowed(sel: str) -> bool:
     """May the model offer this selection at all? Everything not in a dropped family, unless DROP says otherwise."""
     fam = family_of(sel)
     if fam:
-        return fam in ALLOW
+        if fam not in ALLOW:
+            return False
+        # Team bookings are not covered by the current robust total-cards backtest.
+        if fam == "cards" and re.match(r"^K[HA][OU]\d+$", sel or "") and not TEAM_CARDS_ENABLED:
+            return False
+        return True
     sel = (sel or "").strip().upper()
     if DROP:
         if "corners" in DROP and is_corner(sel):
@@ -265,13 +274,15 @@ def min_p(sel: str, default: float) -> float:
 def describe() -> dict:
     """Machine-readable summary published with the shortlist rules (shown in the app)."""
     return {
-        "focus": ["Over 1.5", "Over 2.5", "Corners (total first)"],
-        "dropped": ["double chance", "team goals", "cards / bookings", "BTTS", "Over 0.5", "accumulators",
+        "focus": ["1X2 (home / draw / away)", "Over 2.5", "BTTS (priced only)", "total bookings (evidence-gated)", "Corners (total first)"],
+        "dropped": ["double chance", "team goals", "team bookings", "no-BTTS", "Over 0.5", "accumulators",
                     "unders (every market)"],
+        "restored": {"BTTS": "priced selections only; unpriced model probability remains analysis-only",
+                     "total bookings": "total-card overs only; both teams need at least %d card-stat matches" % CARD_MIN_MATCHES},
         "dropped_why": {"double chance": "-16.7 % ROI over 300 priced bets; the model sits below the market on it",
                         "team goals": "-6.4 % (home team to score -10.1 %) over 948 priced bets",
-                        "cards / bookings": "-9.4 % over 37 priced bets",
-                        "BTTS": "-7.0 % priced, and 15 pp optimistic in the unpriced forward test",
+                        "cards / bookings": "prior priced sample was only 37 selections (-9.4 % ROI); historical count-model backtest supports cautious total-card analysis",
+                        "BTTS": "prior priced ROI was -7.0 % and unpriced forward test was 15 pp optimistic; restored with price-only selection gate",
                         "Over 0.5": "-5.9 % over 42 priced bets"},
         "price_floor": PRICE_FLOOR,
         "price_vs_fair_to_promote": PRICE_VS_FAIR,
@@ -280,6 +291,6 @@ def describe() -> dict:
         "strong_markets": {"min_p": STRONG_P_MIN, "min_odds": STRONG_ODDS_MIN,
                            "families": ["Over 1.5 total goals", "corners"]},
         "starting_floor": {"O25": SEL_MIN_P["O25"], "1X2": SEL_MIN_P["H"]},
-        "kept_by_default": [name for name, key in (("corners (overs)", "corners"), ("1X2 (home / away)", "result"))
+        "kept_by_default": [name for name, key in (("corners (overs)", "corners"), ("1X2 (home / draw / away)", "result"))
                             if key not in DROP],
     }
