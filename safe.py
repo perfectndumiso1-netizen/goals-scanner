@@ -53,7 +53,7 @@ SAFE_LANES = os.getenv("SAFE_LANES", "1") != "0"
 # 2026-10-21: totals and team lines are separate lanes. One "corners" lane at 4 slots meant the three team-corner
 # lines (which sit at higher probabilities on strong sides) took every slot, and the match-total corners — the
 # market the user actually wants — never reached the board. Each family now claims its own matches: the total
-# market first, then the team lines, so a corner-heavy fixture's total always has a slot of its own.
+# Priority: Over 2.5, BTTS, total bookings, then corners; total markets claim before any team-level line.
 SAFE_LANE_ORDER = ("o25", "btts", "cards", "corners", "cards_team", "corners_team", "goals")
 SAFE_LANE_CAP = {"cards": 4, "cards_team": 2, "corners": 4, "corners_team": 2, "o25": 10, "btts": 10, "goals": MAX_BETS}
 
