@@ -269,6 +269,32 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
     out_dir.mkdir(parents=True, exist_ok=True)
 
     up_by_stage = _window_events(events, now, days=FIXTURE_WINDOW_DAYS) if events else defaultdict(list)
+    # The research manifest must not depend on a stage-history file existing. A newly
+    # discovered competition can have upcoming fixtures before its archive is populated.
+    research_rows: dict[str, dict] = {}
+    for stage_key, stage_events in up_by_stage.items():
+        for upcoming in stage_events:
+            kickoff = upcoming["kickoff"]
+            fixture_date = kickoff.strftime("%Y-%m-%d")
+            country_name = str(upcoming.get("country") or "").strip()
+            league_name = str(upcoming.get("league") or "").strip()
+            home_name = str(upcoming.get("home") or "").strip()
+            away_name = str(upcoming.get("away") or "").strip()
+            if not all((country_name, league_name, home_name, away_name)):
+                continue
+            fixture_key = f"{fixture_date}|{country_name}|{home_name}|{away_name}"
+            research_rows.setdefault(fixture_key, {
+                "fixture_id": fixture_key,
+                "fixture_date": fixture_date,
+                "kickoff_at": kickoff.replace(tzinfo=ZoneInfo("Africa/Johannesburg")).isoformat(),
+                "country": country_name,
+                "competition": league_name,
+                "home_team": home_name,
+                "away_team": away_name,
+                "provider_fixture_id": str(upcoming.get("eid") or "") or None,
+                "fixture_status": "scheduled",
+                "stage_key": stage_key,
+            })
     if not events:
         for e in _upcoming(now, tz_hours):
             up_by_stage[f"{e['ccd']}/{e['scd']}"].append(e)
@@ -286,7 +312,6 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
 
     index: list[dict] = []
     fx_rows: list[dict] = []
-    research_rows: dict[str, dict] = {}
     slugs: set[str] = set()
     n = 0
     for path in sorted(stages_dir.glob("*.json")):
