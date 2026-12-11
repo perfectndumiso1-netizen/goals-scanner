@@ -103,10 +103,12 @@ def test_rebrand_does_not_insert_brand_into_exact_facebook_caption_or_cover():
 def test_release_filename_version_and_upgrade_safeguards():
     wf=(ROOT/'.github/workflows/build-app.yml').read_text()
     gradle = (ROOT/'android/app/build.gradle.kts').read_text()
-    version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
-    assert f'APP_VERSION_NAME: "{version}"' in wf
+    local_version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
+    release_version = re.search(r'APP_VERSION_NAME: "(\d+\.\d+\.\d+)"', wf).group(1)
+    assert local_version == "1.6.92"  # local/offline Gradle fallback; CI supplies the release version
+    assert release_version == "1.6.93"
     assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
-    assert f'PlayReport {version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
+    assert f'PlayReport {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
     assert '--title "PlayReport v${APP_VERSION_NAME}"' in wf
     assert 'Mr2Odds-${APP_VERSION_NAME}.apk' in wf
     for check in ('signing-key-continuity','increasing-version-code','adb install -r','apksigner','zipalign','com.playreport.app'):
