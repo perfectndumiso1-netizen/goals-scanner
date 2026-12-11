@@ -4,7 +4,7 @@ The review measured 3,910 priced, settled selections and found the market out-fo
 0.1916), a 4-5 point margin paid on a ~2 point edge, and the damage concentrated in the markets with no price to check
 them against. These tests lock in what the code now does about it, so a future tweak cannot quietly undo it:
 
-    * the dropped families (double chance, team goals, cards, BTTS, Over 0.5) stay dropped, everywhere;
+    * double chance, team goals, team bookings, no-BTTS and Over 0.5 stay dropped; priced BTTS and evidence-gated total bookings are restored;
     * nothing priced below 1.16 is offered, and a price under 95 % of fair never becomes a primary pick;
     * the published probability is the 25/75 model/market blend, capped at market + 3 pp and 90 % (80 % unpriced);
     * the home page's strong-markets section is 78 %+ at 1.16+ in Over 1.5 and corners only;
@@ -111,11 +111,11 @@ def test_the_price_floor_is_116_and_nothing_under_it_is_offered():
 DROPPED = {
     "dc": ["1X", "12", "X2"],
     "team": ["HO05", "AO05", "HO15", "AU15"],
-    "cards": ["KO35", "KU95", "KHO25", "KAU15"],
-    "btts": ["BTTS", "NBTTS"],
+    "cards": ["KHO25", "KAU15"],
+    "btts": ["NBTTS"],
     "o05": ["O05"],
 }
-KEPT = ["O15", "O25", "O35", "O45", "O55", "CO85", "CO105", "CHO35", "CAO45", "H", "D", "A"]
+KEPT = ["O15", "O25", "O35", "O45", "O55", "CO85", "CO105", "CHO35", "CAO45", "KO35", "BTTS", "H", "D", "A"]
 
 
 @pytest.mark.parametrize("family,codes", sorted(DROPPED.items()))
@@ -138,7 +138,7 @@ def test_the_shortlist_rejects_a_dropped_family_even_when_a_caller_builds_one():
     r = NS(fx=fx, audit={"quality": {"overall": "High", "score": 0.9}, "confidence": {"BTTS": "High"},
                          "warnings": [], "context": {"conflicts": []}},
            data_ok=True, sb={"x": 1}, hist={}, mod_h=1.5, mod_a=1.2, home=NS(n=20), away=NS(n=20))
-    for sel, code in ((Sel("BTTS", 0.72, 0.68, 1.55), "BTTS"), (Sel("1X", 0.85, 0.80, 1.30), "1X")):
+    for sel, code in ((Sel("KHO25", 0.72, 0.68, 1.55), "KHO25"), (Sel("1X", 0.85, 0.80, 1.30), "1X")):
         rec = shortlist.evaluate(r, sel)
         assert rec["status"] == "rejected" and "no longer offered" in rec["reasons"][0], code
 
@@ -167,7 +167,7 @@ def test_describe_publishes_the_new_rules_for_the_app():
     assert d["price_floor"] == 1.16 and d["market_weight"] == 0.75
     assert d["strong_markets"] == {"min_p": 0.78, "min_odds": 1.16,
                                    "families": ["Over 1.5 total goals", "corners"]}
-    assert "BTTS" in d["dropped"] and "team goals" in d["dropped"]
+    assert "BTTS" in d["restored"] and "total bookings" in d["restored"] and "team goals" in d["dropped"]
     assert all(reason for reason in d["dropped_why"].values())
 
 
@@ -181,9 +181,10 @@ def test_the_apps_is_dropped_matches_python_on_every_code():
     js = _core()
     expr = re.search(r"const isDropped = \(sel\) => ([^;]+);", js).group(1)
     body = expr.replace("isUnder(sel)", "policy.is_under(sel)")
-    for pat in ("K[HA]?[OU]", "[HA][OU]"):        # cards and team goals
+    for pat in ("K[HA][OU]", "[HA][OU]"):        # team bookings and team goals
         assert pat in expr, pat
-    assert "sel === 'BTTS'" in expr and "sel === 'O05'" in expr
+    assert "sel === 'NBTTS'" in expr and "sel === 'O05'" in expr
+    assert "sel === 'BTTS'" not in expr
     assert all(f"sel === '{c}'" in expr for c in ("1X", "12", "X2"))
     assert body  # the expression is a pure function of the selection code
 
