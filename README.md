@@ -149,7 +149,7 @@ updated policy, shortlist, markets and strong-markets suites.
 
 ### Strong markets for the day, total corners, and no accumulators (2026-10-21)
 Three user rules in one pass. **Strong markets.** The home page now opens with one section, *Strong markets for the
-day*: model probability **≥ 78 %** (75 % until the 2026-10-27 review), a real Sportybet price of **≥ 1.16**, and only
+day*: published probability **≥ 78 %** (75 % until the 2026-10-27 review), a real Sportybet price of **≥ 1.16**, and only
 **Over 1.5 total goals and corners** (team goals and bookings were in the section until the 2026-10-27 review). `policy.is_strong_market()` is the definition, `appdata.strong_markets_payload()` filters,
 caps and orders the list, and the payload key is `strong_markets` (`min_p`, `min_odds`, `date`, `bets`). Team-corner
 lines used to crowd out the totals, so the section caps each family (`STRONG_CAPS`: total corners 8, Over 1.5 10, team
