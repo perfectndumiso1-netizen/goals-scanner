@@ -168,11 +168,11 @@ def team_goal_form_ok(r, sel: str) -> bool:
 # bets-of-the-day card: one section per market family, up to BOTD_PER_GROUP picks each, distinct matches per section
 # (key, title, selection filter, minimum probability, picks per section). The card focuses on Over 1.5, Over 2.5, BTTS
 # and bookings (user rule 2026-10-17: no team goals, no double chance, no unders). 1X2 / BTTS / Over 2.5 only enter
-# with a strong signal (model at or above the section floor — 70%, or 55% for Over 2.5 and BTTS — AND recent form
+# with a strong signal (model at or above the section floor — 55% for 1X2, Over 2.5 and BTTS — AND recent form
 # backing it — see scanner.strong_signal). One market per match across the whole card.
 # Blocks of the "Bets of the day" card, in display order. A block shows only the bets that meet its
 # threshold that day (1-2 is fine, never padded); a block that has no qualifying bet is hidden.
-# `thr` is the section's default floor; a selection the policy names (Over 2.5, BTTS: 55%) starts from its own floor
+# `thr` is the section's default floor; a selection the policy names (1X2, Over 2.5 and BTTS: 55%) starts from its own floor
 # (policy.min_p). 2026-10-17: team goals left the Over 1.5 section; unders no longer exist upstream (policy.py).
 BOTD_GROUPS = [
     ("result", "1X2", lambda sel: sel in ("H", "A"), 0.70, 5),   # straight home / away wins claim their match slots first
