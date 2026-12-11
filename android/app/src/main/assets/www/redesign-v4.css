@@ -1,0 +1,37 @@
+/* PlayReport 2.0 — editorial matchday home. */
+#view.pr20-home{--pr20-accent:#c9f36b;--pr20-ink:var(--pr92-ink);--pr20-muted:var(--pr92-muted)}
+#view.pr20-home:before{display:none}
+#view.pr20-home .pr20-welcome{position:relative;isolation:isolate;overflow:hidden;margin:0 0 20px;padding:22px 18px 15px;border:1px solid rgba(201,243,107,.2);border-radius:26px;background:radial-gradient(ellipse at 100% 0,rgba(201,243,107,.17),transparent 42%),linear-gradient(145deg,#20392c 0%,#14251e 58%,#101b17 100%);color:#f3f7ed;box-shadow:0 16px 38px rgba(0,0,0,.2)}
+#view.pr20-home .pr20-welcome:after{content:"";position:absolute;z-index:-1;width:230px;height:230px;right:-110px;bottom:-140px;border:1px solid rgba(201,243,107,.22);border-radius:50%;box-shadow:0 0 0 22px rgba(201,243,107,.035),0 0 0 48px rgba(201,243,107,.025)}
+#view.pr20-home .pr20-welcome-top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#c5d1c5;font-size:9px;font-weight:850;letter-spacing:.16em}
+#view.pr20-home .pr20-date{font-size:10px;letter-spacing:.02em;font-weight:600;color:#aab9aa}
+#view.pr20-home .pr20-welcome h1{margin:22px 0 9px;max-width:12ch;font-size:clamp(35px,9vw,48px);line-height:.98;letter-spacing:-.065em;font-weight:900;color:#f5f7f0}
+#view.pr20-home .pr20-welcome h1 em{font-style:normal;color:var(--pr20-accent)}
+#view.pr20-home .pr20-welcome>p{max-width:38ch;margin:0 0 19px;color:#b9c8b9;font-size:12px;line-height:1.6}
+#view.pr20-home .pr20-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#view.pr20-home .pr20-action{display:flex;align-items:center;gap:9px;min-width:0;min-height:78px;padding:12px 10px;border:1px solid rgba(235,245,230,.16);border-radius:16px;background:rgba(255,255,255,.065);color:#f3f7ed;text-align:left}
+#view.pr20-home .pr20-action.primary{background:var(--pr20-accent);border-color:var(--pr20-accent);color:#17251a}
+#view.pr20-home .pr20-action-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:rgba(0,0,0,.1);font-size:18px}
+#view.pr20-home .pr20-action span:nth-child(2){display:block;min-width:0;flex:1}
+#view.pr20-home .pr20-action b,#view.pr20-home .pr20-action small{display:block}
+#view.pr20-home .pr20-action b{font-size:12px;line-height:1.2}
+#view.pr20-home .pr20-action small{margin-top:5px;font-size:9px;line-height:1.3;opacity:.72}
+#view.pr20-home .pr20-action i{font-style:normal;font-size:16px;opacity:.7}
+#view.pr20-home .pr20-home-stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:17px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.13)}
+#view.pr20-home .pr20-home-stats .v2-stat{padding:10px 8px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(0,0,0,.14);box-shadow:none}
+#view.pr20-home .pr20-home-stats .v2-stat>b{font-size:24px;color:var(--pr20-accent)}
+#view.pr20-home .pr20-home-stats .v2-stat small,#view.pr20-home .pr20-home-stats .v2-stat em{font-size:9px;color:#bdcbbd}
+#view.pr20-home .pr20-featured-match{margin:0 0 18px}
+#view.pr20-home .v2-section{margin:25px 1px 11px;padding-bottom:10px;border-bottom:1px solid var(--pr92-line)}
+#view.pr20-home .v2-section h2{font-size:21px;font-weight:850;letter-spacing:-.045em}
+#view.pr20-home .v2-live-rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#view.pr20-home .pr20-live-match{min-height:132px;border-radius:17px;background:linear-gradient(145deg,#1d3428,#14251e);border-color:rgba(201,243,107,.16);padding:14px}
+#view.pr20-home .pr20-live-match .v2-live-label{font-size:9px;font-weight:850}
+#view.pr20-home .pr20-live-match strong{font-size:27px;color:var(--pr20-accent)}
+#view.pr20-home .pr20-insight-row{padding:15px 13px}
+#view.pr20-home .pr20-insight-row .v2-signal-index{font-size:21px}
+#view.pr20-home .v2-fixture-list{gap:9px}
+#view.pr20-home .pr20-upcoming-match{border-radius:16px}
+#view.pr20-home .v2-editor-note{border-radius:16px}
+@media(max-width:370px){#view.pr20-home .pr20-welcome{padding:18px 13px 13px}#view.pr20-home .pr20-actions{grid-template-columns:1fr}#view.pr20-home .pr20-action{min-height:64px}#view.pr20-home .pr20-home-stats .v2-stat>b{font-size:21px}}
+@media(min-width:760px){#view.pr20-home .pr20-welcome{padding:30px}#view.pr20-home .pr20-actions{max-width:560px}#view.pr20-home .pr20-home-stats{max-width:620px}}
