@@ -47,14 +47,27 @@
     const L = [];
     const teams = x.teams || { home: {}, away: {} };
     const xg = x.xg || {}; const p = x.p || {}; const x12 = x.x12 || {}; const tg = x.team_goals || {};
+    const sels = (x.sels || []).map((s) => Array.isArray(s) ? {
+      sel: s[0], p: s[1], p_model: s[2], p_sb: s[3], odds: s[4], diff: !!s[5],
+      diff_pp: s.length > 6 ? s[6] : null, ev: s.length > 7 ? s[7] : null
+    } : s);
+    const bySel = Object.fromEntries(sels.filter((s) => s && s.sel).map((s) => [s.sel, s]));
+    const generated = state.data && state.data.meta ? state.data.meta.generated : '';
+    const anchor = (x.context || {}).market_anchor || {};
+    const weight = Number.isFinite(Number(anchor.weight)) ? Number(anchor.weight) : null;
+    const basis = anchor.enabled && weight != null
+      ? `Raw model is data-only; published probability uses ${Math.round((1 - weight) * 100)}% model + ${Math.round(weight * 100)}% de-vigged market, subject to caps.`
+      : 'Raw model is data-only; published probability follows the declared publication policy.';
     L.push(row(['Mr 2 Odds match analysis']));
     L.push(row(['Match', `${x.home} v ${x.away}`]));
     L.push(row(['Competition', x.competition, 'Country', x.country]));
     L.push(row(['Kick-off (SAST)', x.kickoff, 'Date', x.date]));
-    L.push(row(['Analysis published', state.data && state.data.meta ? state.data.meta.generated : '']));
+    L.push(row(['Analysis published', generated]));
+    if (x.priced) L.push(row(['Sportybet odds snapshot', x.odds_asof || generated || 'N/A', 'Timestamp note',
+      x.odds_asof ? 'carried-forward price timestamp' : 'scan time; provider timestamp not supplied']));
     if (live && live.hg != null) L.push(row(['Score', `${live.hg}-${live.ag}`, 'Status', live.status || '']));
     const q = x.quality || {}; const conf = x.confidence || {};
-    L.push(row(['Data quality', q.overall || (x.data_ok ? 'ok' : 'low data'), 'Score', q.score != null ? q.score : '', 'Confidence (O2.5)', conf.O25 || '', 'Basis', 'football-data model (market compared, never blended)']));
+    L.push(row(['Data quality', q.overall || (x.data_ok ? 'ok' : 'low data'), 'Score', q.score != null ? q.score : '', 'Confidence (O2.5)', conf.O25 || '', 'Basis', basis]));
     if (q.components) Object.entries(q.components).forEach(([k, v]) => L.push(row(['Quality component', k, v.score, v.reason])));
     if (q.missing_fields && q.missing_fields.length) L.push(row(['Missing fields', q.missing_fields.join('; ')]));
     (x.warnings || []).forEach((w) => L.push(row(['Check', w.level, w.text])));
@@ -64,14 +77,22 @@
     L.push(row(['Market xG (comparison only)', xg.market_home != null ? xg.market_home : 'N/A', xg.market_away != null ? xg.market_away : 'N/A', xg.market_total != null ? xg.market_total : 'N/A', xg.market_source || '']));
     if (x.explain && x.explain.lambda_home) { const ex = x.explain; L.push(row(['Model xG home = league home avg x home attack x away defence', ...(ex.lambda_home.terms || [])])); L.push(row(['Model xG away = league away avg x away attack x home defence', ...(ex.lambda_away.terms || [])])); }
     L.push('');
-    L.push(row(['Model probability (%)', 'Value']));
+    const baseP = (key) => p['model_' + key] != null ? p['model_' + key] : (p['final_' + key] != null ? p['final_' + key] : p[key]);
+    L.push(row(['Base model probability (%) — data-only model']));
     L.push(row(['Home win', pc(x12.H)])); L.push(row(['Draw', pc(x12.D)])); L.push(row(['Away win', pc(x12.A)]));
     L.push(row(['1X', pc(x12['1X'])])); L.push(row(['12', pc(x12['12'])])); L.push(row(['X2', pc(x12.X2)]));
-    L.push(row(['Over 1.5 goals', pc(p.O15)])); L.push(row(['Over 2.5 goals', pc(p.O25)])); L.push(row(['Over 3.5 goals', pc(p.O35)])); L.push(row(['Both teams to score', pc(p.BTTS)]));
+    L.push(row(['Over 1.5 goals', pc(baseP('O15'))])); L.push(row(['Over 2.5 goals', pc(baseP('O25'))])); L.push(row(['Over 3.5 goals', pc(baseP('O35'))])); L.push(row(['Both teams to score', pc(baseP('BTTS'))]));
     L.push(row([`${x.home} to score`, pc(tg.H_o05)])); L.push(row([`${x.home} 2+ goals`, pc(tg.H_o15)])); L.push(row([`${x.away} to score`, pc(tg.A_o05)])); L.push(row([`${x.away} 2+ goals`, pc(tg.A_o15)]));
     L.push('');
-    L.push(row(['Market selection', 'Code', 'Model %', 'Market implied %', 'Difference (pp)', 'Sportybet price', 'Model fair price', 'EV', 'Model vs market']));
-    (x.sels || []).forEach((s) => L.push(row([selLabel(s.sel, x.home, x.away), s.sel, pc(s.p_model), pc(s.p_sb), s.diff_pp != null ? s.diff_pp : '', s.odds, s.p ? Math.round(100 / s.p) / 100 : '', s.ev != null ? Math.round(1000 * s.ev) / 10 + '%' : '', s.diff ? 'disagreement' : 'agree'])));
+    L.push(row(['Published probability (%) — after the publication policy']));
+    L.push(row(['Home win', pc(bySel.H ? bySel.H.p : x12.H)])); L.push(row(['Draw', pc(bySel.D ? bySel.D.p : x12.D)])); L.push(row(['Away win', pc(bySel.A ? bySel.A.p : x12.A)]));
+    L.push(row(['Over 1.5 goals', pc(p.O15)])); L.push(row(['Over 2.5 goals', pc(p.O25)])); L.push(row(['Over 3.5 goals', pc(p.O35)])); L.push(row(['Both teams to score', pc(p.BTTS)]));
+    L.push('');
+    L.push(row(['Market selection', 'Code', 'Model before publication %', 'Published %', 'Market implied %',
+      'Model − market (pp)', 'Sportybet price', 'Published fair odds', 'Published EV', 'Model vs market']));
+    sels.forEach((s) => L.push(row([selLabel(s.sel, x.home, x.away), s.sel, pc(s.p_model), pc(s.p), pc(s.p_sb),
+      s.diff_pp != null ? s.diff_pp : '', s.odds, s.p ? Math.round(100 / s.p) / 100 : '',
+      s.ev != null ? Math.round(1000 * s.ev) / 10 + '%' : '', s.diff ? 'disagreement' : 'agree'])));
     L.push('');
     L.push(...teamBlock(x.home, teams.home || {}, 'Home'));
     L.push('');
