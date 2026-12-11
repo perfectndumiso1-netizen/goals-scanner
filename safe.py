@@ -175,12 +175,12 @@ def team_goal_form_ok(r, sel: str) -> bool:
 # `thr` is the section's default floor; a selection the policy names (Over 2.5, BTTS: 55%) starts from its own floor
 # (policy.min_p). 2026-10-17: team goals left the Over 1.5 section; unders no longer exist upstream (policy.py).
 BOTD_GROUPS = [
+    ("result", "1X2", lambda sel: sel in ("H", "A"), 0.70, 5),   # straight home / away wins claim their match slots first
+    ("o25", "Over 2.5 goals", lambda sel: sel == "O25", 0.70, 7),
     ("o15", "Goals · Over 1.5", lambda sel: sel == "O15", 0.70, 7),
-    ("o25", "Over 2.5 goals", lambda sel: sel in ("O25", "O35"), 0.70, 7),
     ("btts", "Both teams to score", lambda sel: sel == "BTTS", 0.70, 7),
-    ("result", "1X2", lambda sel: sel in ("H", "A"), 0.70, 5),   # five 1X2 picks a day (user request)
+    ("cards", "Bookings", lambda sel: sel.startswith("KO"), 0.65, 7),
     ("corners", "Corners", lambda sel: sel.startswith(("CO", "CH", "CA")), 0.65, 7),
-    ("cards", "Bookings", lambda sel: sel.startswith(("KO", "KH", "KA")), 0.65, 7),
 ]
 
 
