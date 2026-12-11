@@ -85,7 +85,7 @@
     L.push(row([`${x.home} to score`, pc(tg.H_o05)])); L.push(row([`${x.home} 2+ goals`, pc(tg.H_o15)])); L.push(row([`${x.away} to score`, pc(tg.A_o05)])); L.push(row([`${x.away} 2+ goals`, pc(tg.A_o15)]));
     L.push('');
     L.push(row(['Published probability (%) — after the publication policy']));
-    L.push(row(['Home win', pc(bySel.H ? bySel.H.p : x12.H)])); L.push(row(['Draw', pc(bySel.D ? bySel.D.p : x12.D)])); L.push(row(['Away win', pc(bySel.A ? bySel.A.p : x12.A)]));
+    L.push(row(['Home win', pc(bySel.H ? bySel.H.p : null)])); L.push(row(['Draw', pc(bySel.D ? bySel.D.p : null)])); L.push(row(['Away win', pc(bySel.A ? bySel.A.p : null)]));
     L.push(row(['Over 1.5 goals', pc(p.O15)])); L.push(row(['Over 2.5 goals', pc(p.O25)])); L.push(row(['Over 3.5 goals', pc(p.O35)])); L.push(row(['Both teams to score', pc(p.BTTS)]));
     L.push('');
     L.push(row(['Market selection', 'Code', 'Model before publication %', 'Published %', 'Market implied %',
