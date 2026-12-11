@@ -431,6 +431,8 @@
     // 3. model explanation
     if (ex) {
       const lg = ex.league || {}, lh = ex.lambda_home || {}, la = ex.lambda_away || {};
+      const marketSels = (f.sels || []).map((s) => Array.isArray(s) ? {sel: s[0], p: s[1]} : s);
+      const published12 = (code) => { const found = marketSels.find((s) => s && s.sel === code); return found ? found.p : null; };
       const rt = (r) => r ? `raw ${na(r.att_raw, f2)} / ${na(r.def_raw, f2)} → venue blend ${na(r.att_blend, f2)} / ${na(r.def_blend, f2)} (venue weight ${na(r.venue_share, pct)}) → <b>after shrinkage ${na(r.att, f2)} / ${na(r.def, f2)}</b>, weighted matches ${na(r.n_eff, f1)}${r.opp_att_faced != null ? `<div class="tiny muted">opponents faced: attack ${f2(r.opp_att_faced)} / defence ${f2(r.opp_def_faced)} (info only; opponent-adjusted raw ${na(r.att_opp_adj, f2)} / ${na(r.def_opp_adj, f2)})</div>` : ''}` : 'N/A';
       parts.push(`<div class="card compact"><div class="b">${icon('trend', 'sm')} Why ${f1(f.xg.total)} goals? — the model's own numbers</div>
         <div class="small" style="margin-top:6px"><div><b>League baseline</b> (${esc([f.country, f.league].filter(Boolean).join(' · ') || lg.div || f.div)}${lg.n_eff ? `, ${Math.round(lg.n_eff)} weighted league matches` : ''}): ${na(lg.mu_home, f2)} home + ${na(lg.mu_away, f2)} away goals per match · O2.5 in ${na(lg.o25_rate, pct)}, BTTS in ${na(lg.btts_rate, pct)} of league matches</div>
@@ -438,10 +440,10 @@
         <div style="margin-top:6px"><b>${esc(f.away)}</b> attack / defence: ${rt(ex.away)}</div>
         <div style="margin-top:8px" class="b">Model xG ${esc(f.home)} ${na(lh.value, f2)} = ${(lh.terms || []).map(f2).join(' × ')}</div><div class="tiny muted">${esc(lh.formula || '')}</div>
         <div style="margin-top:4px" class="b">Model xG ${esc(f.away)} ${na(la.value, f2)} = ${(la.terms || []).map(f2).join(' × ')}</div><div class="tiny muted">${esc(la.formula || '')}</div>
-        <table class="tbl head" style="margin-top:8px"><tr><th>Market</th><th class="right">Model</th><th class="right">Confidence</th></tr>
-        <tr><td>Over 1.5 / 2.5 / 3.5</td><td class="right">${pct(f.p.O15)} / ${pct(f.p.O25)} / ${pct(f.p.O35)}</td><td class="right">${esc(conf.O25 || 'N/A')}</td></tr>
-        <tr><td>Both teams to score</td><td class="right">${pct(f.p.BTTS)}</td><td class="right">${esc(conf.BTTS || 'N/A')}</td></tr>
-        <tr><td>Home / draw / away</td><td class="right">${pct(x12(f, 'H'))} / ${pct(x12(f, 'D'))} / ${pct(x12(f, 'A'))}</td><td class="right">${esc(conf.X12 || 'N/A')}</td></tr></table>
+        <table class="tbl head" style="margin-top:8px"><tr><th>Market</th><th class="right">Model before publication</th><th class="right">Published</th><th class="right">Confidence</th></tr>
+        <tr><td>Over 1.5 / 2.5 / 3.5</td><td class="right">${pct(f.p.final_O15)} / ${pct(f.p.final_O25)} / ${pct(f.p.final_O35)}</td><td class="right">${pct(f.p.O15)} / ${pct(f.p.O25)} / ${pct(f.p.O35)}</td><td class="right">${esc(conf.O25 || 'N/A')}</td></tr>
+        <tr><td>Both teams to score</td><td class="right">${pct(f.p.final_BTTS)}</td><td class="right">${pct(f.p.BTTS)}</td><td class="right">${esc(conf.BTTS || 'N/A')}</td></tr>
+        <tr><td>Home / draw / away</td><td class="right">${pct(x12(f, 'H'))} / ${pct(x12(f, 'D'))} / ${pct(x12(f, 'A'))}</td><td class="right">${pct(published12('H'))} / ${pct(published12('D'))} / ${pct(published12('A'))}</td><td class="right">${esc(conf.X12 || 'N/A')}</td></tr></table>
         <details style="margin-top:6px"><summary class="tiny muted">How the number is built (steps)</summary><ol class="tiny muted" style="padding-left:18px;margin:4px 0">${(ex.steps || []).map((t) => `<li>${esc(t.replace(/^\d+\. /, ''))}</li>`).join('')}</ol></details></div></div>`);
     }
     // 4. team samples
