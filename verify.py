@@ -63,16 +63,33 @@ def _anchored(det: dict) -> tuple[float, bool]:
     if not anchor.get("enabled"):
         return 0.0, False
     allow = 0.0
+    x12_rows = {}
     for s in det.get("sels") or []:
         if len(s) < 3 or not (_num(s[1]) and _num(s[2])):
             continue
-        # an unpriced selection has no anchor: its published number must be the model's own (or the unpriced cap of
-        # it). Checking it here too means a detail file without a `p` block still proves or breaks itself.
+        code = str(s[0]).upper()
         mkt = float(s[3]) if (len(s) >= 4 and _num(s[3]) and 0 < float(s[3]) < 1) else None
+        if code in ("H", "D", "A"):
+            x12_rows[code] = (float(s[1]), float(s[2]), mkt)
+            continue
+        # Independent selections use the per-market publication formula.
         want = policy.publish_p(float(s[2]), mkt)
         if want is None or abs(float(s[1]) - want) > 0.004:
             return 0.0, False
         allow = max(allow, abs(float(s[1]) - float(s[2])) * 100.0)
+    if x12_rows:
+        if set(x12_rows) != {"H", "D", "A"}:
+            return 0.0, False
+        model = [x12_rows[k][1] for k in ("H", "D", "A")]
+        markets = [x12_rows[k][2] for k in ("H", "D", "A")]
+        want = policy.publish_1x2(model, markets if all(v is not None for v in markets) else None)
+        if want is None:
+            return 0.0, False
+        for i, code in enumerate(("H", "D", "A")):
+            pub = x12_rows[code][0]
+            if abs(pub - want[i]) > 0.004:
+                return 0.0, False
+            allow = max(allow, abs(pub - model[i]) * 100.0)
     p = det.get("p") or {}
     for key in ("O15", "O25", "O35", "BTTS"):
         pub, model = p.get(key), p.get(f"final_{key}")
@@ -109,9 +126,13 @@ def selection_integrity_errors(det: dict) -> list[str]:
         if market is not None and not _prob(market):
             errors.append(f"selection {code} has an invalid de-vigged market probability")
             continue
-        expected = policy.publish_p(float(model), float(market) if market is not None else None)
-        if expected is None or abs(float(pub) - expected) > 0.004:
-            errors.append(f"selection {code} published probability does not match the publication policy")
+        if str(code).upper() in ("H", "D", "A"):
+            # 1X2 is validated jointly below because H / D / A must form one coherent distribution.
+            pass
+        else:
+            expected = policy.publish_p(float(model), float(market) if market is not None else None)
+            if expected is None or abs(float(pub) - expected) > 0.004:
+                errors.append(f"selection {code} published probability does not match the publication policy")
         if odds is None:
             if ev is not None:
                 errors.append(f"unpriced selection {code} unexpectedly carries EV")
@@ -125,6 +146,26 @@ def selection_integrity_errors(det: dict) -> list[str]:
         ev_tolerance = 0.0006 + 0.0005 * float(odds) + 0.005 * float(pub)
         if not _num(ev) or abs(float(ev) - expected_ev) > ev_tolerance:
             errors.append(f"selection {code} EV does not use its published probability and bookmaker price")
+    x12 = {}
+    for row in det.get("sels") or []:
+        if isinstance(row, dict):
+            code, pub, model, market = row.get("sel"), row.get("p"), row.get("p_model"), row.get("p_sb")
+        elif isinstance(row, (list, tuple)) and len(row) >= 4:
+            code, pub, model, market = row[:4]
+        else:
+            continue
+        code = str(code or "").upper()
+        if code in ("H", "D", "A") and _prob(pub) and _prob(model):
+            x12[code] = (float(pub), float(model), float(market) if _prob(market) else None)
+    if x12:
+        if set(x12) != {"H", "D", "A"}:
+            errors.append("1X2 selections do not contain all Home / Draw / Away outcomes")
+        else:
+            model = [x12[k][1] for k in ("H", "D", "A")]
+            markets = [x12[k][2] for k in ("H", "D", "A")]
+            expected = policy.publish_1x2(model, markets if all(v is not None for v in markets) else None)
+            if expected is None or any(abs(x12[k][0] - expected[i]) > 0.004 for i, k in enumerate(("H", "D", "A"))):
+                errors.append("1X2 published probabilities do not match the joint normalized publication policy")
     return errors
 
 
