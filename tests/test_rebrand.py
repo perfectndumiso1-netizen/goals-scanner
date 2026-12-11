@@ -41,6 +41,12 @@ def test_public_app_brand_and_theme_references_are_consistent():
     assert 'redesign.css' in index and 'redesign.js' in index
     assert 'redesign-v2.css' in index and 'redesign-v2.js' in index
     v2 = (WWW/'redesign-v2.js').read_text()
+    current_views = (WWW/'views.js').read_text()
+    legacy_v1 = (WWW/'redesign.js').read_text()
+    assert 'PR.useNativeHomeLive = true' in current_views
+    for legacy in (legacy_v1, v2):
+        assert 'if(!PR.useNativeHomeLive)PR.views.home=function()' in legacy
+        assert 'if(!PR.useNativeHomeLive)PR.views.live=function()' in legacy
     for screen in ('home', 'bets', 'live', 'matches', 'more'):
         assert f'PR.views.{screen}=function' in v2
     v2css = (WWW/'redesign-v2.css').read_text()
@@ -106,7 +112,7 @@ def test_release_filename_version_and_upgrade_safeguards():
     local_version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
     release_version = re.search(r'APP_VERSION_NAME: "(\d+\.\d+\.\d+)"', wf).group(1)
     assert local_version == "1.6.92"  # local/offline Gradle fallback; CI supplies the release version
-    assert release_version == "1.6.93"
+    assert release_version == "1.6.94"
     assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
     assert f'PlayReport {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
     assert '--title "PlayReport v${APP_VERSION_NAME}"' in wf
