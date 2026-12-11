@@ -118,4 +118,75 @@ revoke all on function public.sync_research_fixtures(jsonb) from anon, authentic
 grant execute on function public.sync_research_fixtures(jsonb) to service_role;
 grant usage on schema public to service_role;
 
+
+-- Atomic worker claim. Multiple workers can call this concurrently without
+-- receiving the same job because candidates are locked with SKIP LOCKED.
+create or replace function public.claim_research_jobs(
+  p_worker_id text,
+  p_limit integer default 5,
+  p_lease_seconds integer default 900
+)
+returns setof public.research_jobs
+language plpgsql
+security invoker
+set search_path = ''
+as $
+declare
+  v_limit integer := greatest(1, least(coalesce(p_limit, 5), 50));
+  v_lease_seconds integer := greatest(60, least(coalesce(p_lease_seconds, 900), 3600));
+  v_worker_id text := nullif(pg_catalog.btrim(p_worker_id), '');
+begin
+  if v_worker_id is null then
+    raise exception 'p_worker_id must not be empty';
+  end if;
+
+  update public.research_jobs
+  set status = 'queued',
+      lease_owner = null,
+      lease_expires_at = null,
+      next_attempt_at = now(),
+      updated_at = now()
+  where status in ('collecting', 'generating', 'validating')
+    and lease_expires_at <= now()
+    and attempt_count < max_attempts;
+
+  update public.research_jobs
+  set status = 'failed',
+      lease_owner = null,
+      lease_expires_at = null,
+      error_message = coalesce(error_message, 'Worker lease expired after maximum attempts'),
+      last_error_at = now(),
+      updated_at = now()
+  where status in ('collecting', 'generating', 'validating')
+    and lease_expires_at <= now()
+    and attempt_count >= max_attempts;
+
+  return query
+  with candidates as (
+    select j.id
+    from public.research_jobs as j
+    where j.status = 'queued'
+      and j.next_attempt_at <= now()
+      and j.attempt_count < j.max_attempts
+    order by j.priority desc, j.requested_at asc, j.created_at asc
+    for update skip locked
+    limit v_limit
+  )
+  update public.research_jobs as j
+  set status = 'collecting',
+      lease_owner = v_worker_id,
+      lease_expires_at = now() + pg_catalog.make_interval(secs => v_lease_seconds),
+      attempt_count = j.attempt_count + 1,
+      started_at = coalesce(j.started_at, now()),
+      updated_at = now()
+  from candidates as c
+  where j.id = c.id
+  returning j.*;
+end;
+$;
+
+revoke all on function public.claim_research_jobs(text, integer, integer) from public;
+revoke all on function public.claim_research_jobs(text, integer, integer) from anon, authenticated;
+grant execute on function public.claim_research_jobs(text, integer, integer) to service_role;
+
 commit;
