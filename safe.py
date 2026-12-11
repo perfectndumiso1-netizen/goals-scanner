@@ -346,13 +346,13 @@ class Sel:
     p_model: float
     p_sb: float | None
     odds: float | None
+    p_published: float | None = None
 
     @property
     def p(self) -> float:
-        """The probability everything ranks on and publishes: the market-anchored blend (policy.publish_p).
-
-        `p_model` is the raw model number and is kept in every ledger; the market never *replaces* the model, it
-        sets the anchor (`policy.MARKET_WEIGHT`, 0.75) because it forecast better over the 3,910-row review."""
+        """The published probability; 1X2 uses a joint normalized distribution, other markets use publish_p."""
+        if self.p_published is not None:
+            return self.p_published
         return policy.publish_p(self.p_model, self.p_sb)
 
     @property
@@ -386,7 +386,7 @@ def selections(r) -> list[Sel]:
     sb = r.sb or {}
     out: list[Sel] = []
 
-    def add(code, p_model, p_sb=None, odds=None):
+    def add(code, p_model, p_sb=None, odds=None, p_published=None):
         if not policy.allowed(code):
             return      # market policy (2026-10-17): no team goals, no double chance, no unders in any market
         if not _valid(p_model):
@@ -409,14 +409,17 @@ def selections(r) -> list[Sel]:
             a_n = int(getattr(card_exp, "a_n", 0) or 0)
             if min(h_n, a_n) < policy.CARD_MIN_MATCHES:
                 return
-        out.append(Sel(code, float(p_model), float(p_sb) if _valid(p_sb) else None, price))
+        out.append(Sel(code, float(p_model), float(p_sb) if _valid(p_sb) else None, price, p_published))
 
     # match result / double chance
     x12 = r.extra.x12 or {}
     h, d, a = sb.get("1X2") or (None, None, None)
     m = markets.power_demargin([h, d, a]) if all(o and o > 1 for o in (h, d, a)) else None
-    for code, o, idx in (("H", h, 0), ("D", d, 1), ("A", a, 2)):
-        add(code, x12.get(code), m[idx] if m else None, o)
+    model_x12 = [x12.get("H"), x12.get("D"), x12.get("A")]
+    published_x12 = policy.publish_1x2(model_x12, m)
+    if published_x12 is not None:
+        for code, o, idx in (("H", h, 0), ("D", d, 1), ("A", a, 2)):
+            add(code, x12.get(code), m[idx] if m else None, o, published_x12[idx])
     dc = sb.get("DC") or {}
     for code, pair in (("1X", (0, 1)), ("12", (0, 2)), ("X2", (1, 2))):
         add(code, x12.get(code), (m[pair[0]] + m[pair[1]]) if m else None, dc.get(code))
