@@ -223,8 +223,10 @@ def test_1x2_publication_is_joint_and_sums_to_one():
 
 
 def test_safe_selections_publish_a_coherent_home_draw_away_distribution():
-    from test_market_policy import _full_row
-    sels = {x.sel: x for x in safe.selections(_full_row())}
+    model = {"H": 0.50, "D": 0.26, "A": 0.24}
+    row = NS(sb={"1X2": (1.90, 3.60, 4.20)}, extra=NS(x12=model, tg={}, corner_p=None, card_p=None, cards=None),
+             p_final={}, sb_full={})
+    sels = {x.sel: x for x in safe.selections(row)}
     probs = [sels[k].p for k in ("H", "D", "A")]
     assert sum(probs) == pytest.approx(1.0)
     assert probs == pytest.approx(policy.publish_1x2(
