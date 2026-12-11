@@ -1001,16 +1001,16 @@ view().innerHTML = parts.join('');
       parts.push(shell(title, ico, `${rows.length} pick${rows.length === 1 ? '' : 's'} · high to low`, sub, rows.length ? tableOf(rows) : ''));
     };
     add('Corners', '🚩', (s) => selGroup(s.sel) === 'corners', 'Total corners — modelled for leagues with corner statistics.');
-    add('Over 2.5', '⚽', (s) => s.sel === 'O25', 'Total goals 2.5 — over only (starts from a 55% model probability).');
+    add('Over 2.5', '⚽', (s) => s.sel === 'O25', 'Total goals 2.5 — over only (starts from a 55% published probability).');
     add('Over 1.5', '⚽', (s) => s.sel === 'O15', 'Total goals 1.5 — over only.');
     if (all.length) {
-      parts.splice(1, 0, `<div class="card tiny muted"><b>${all.length} analysed match${all.length === 1 ? '' : 'es'} today</b> · ${total} selections across the groups below · every group sorted by <b>model probability, high → low</b>. Prices set the anchor of the published probability and nothing priced under <b>1.16</b> is offered.</div>`);
+      parts.splice(1, 0, `<div class="card tiny muted"><b>${all.length} analysed match${all.length === 1 ? '' : 'es'} today</b> · ${total} selections across the groups below · every group sorted by <b>published probability, high → low</b>. Prices set the anchor of the published probability and nothing priced under <b>1.16</b> is offered.</div>`);
     } else {
       parts.push(`<div class="card empty">No analysed matches for today yet — the groups will fill in as the analysis publishes.</div>`);
     }
     const hidden = all.reduce((n, f) => n + (f.sels || []).filter((s) => PR.isOutlier(s)).length, 0);
     if (hidden) parts.push(`<div class="card tiny muted"><b>${hidden}</b> selection${hidden === 1 ? '' : 's'} on this board ${hidden === 1 ? 'is' : 'are'} <b>quarantined</b>: the model rates ${hidden === 1 ? 'it' : 'them'} 15+ points above the price, and a gap that wide is a data fault (a friendly or a cup qualifier the model cannot rate), not value. They are not shown as picks anywhere.</div>`);
-    parts.push(`<div class="card tiny muted"><b>How to read this page</b> — each group lists today's selections sorted by <b>model probability (high to low)</b>. Model = the raw football-data probability, Market = de-margined bookmaker implied, and the number shown first is the <b>25 % model / 75 % market blend</b> we publish. A selection priced under <b>1.16</b> is not offered (the match itself stays with its other markets). A high probability is not a certainty.</div>`);
+    parts.push(`<div class="card tiny muted"><b>How to read this page</b> — each group lists today's selections sorted by <b>published probability (high to low)</b>. Model = the pre-publication football-data probability, Market = de-margined bookmaker implied, and the published number is the <b>25 % model / 75 % market blend</b>. A selection priced under <b>1.16</b> is not offered (the match itself stays with its other markets). A high probability is not a certainty.</div>`);
     // self-heal: a phone holding an outdated analysis copy would show only 1X2 (the index carries no
     // selections yet) — fetch the latest analysis once and re-render; the flag stops any loop
     if (!PR._mbRefreshed && (!all.length || !all.some((f) => (f.sels || []).length))) {
@@ -1390,7 +1390,7 @@ view().innerHTML = parts.join('');
         parts.push(`<div class="card compact"><div class="row"><div class="grow b">${icon('shield', 'sm')} ${esc(g.title)}</div><span class="tiny muted">${g.bets.length} pick${g.bets.length === 1 ? '' : 's'}</span></div>
           <table class="tbl">${g.bets.slice(0, 6).map(row).join('')}</table></div>`);
       });
-      parts.push(`<div class="card small"><b>How the advisor picks</b><div class="muted" style="margin-top:4px">Every line above is a model selection that cleared its bar on <b>today's matches only</b>: ≥70% model probability (Over 2.5 ≥55%, corners ≥65%), one market per match, nothing priced under <b>1.16</b>. Nothing is chosen by hand.</div></div>`);
+      parts.push(`<div class="card small"><b>How the advisor picks</b><div class="muted" style="margin-top:4px">Every line above is a model selection that cleared its bar on <b>today's matches only</b>: ≥70% published probability (Over 2.5 ≥55%, corners ≥65%), one market per match, nothing priced under <b>1.16</b>. Nothing is chosen by hand.</div></div>`);
     } else {
       parts.push(`<div class="card empty">The advisor's card appears with the first analysis of the day (about 07:00) and fills section by section as probabilities firm up.</div>`);
     }
@@ -1406,7 +1406,7 @@ view().innerHTML = parts.join('');
     parts.push(`<div class="card"><div class="b">Staking discipline</div><div class="small" style="margin-top:4px">
       <div>• Flat stakes — the same unit on every pick; never chase a loss with a bigger stake.</div>
       <div>• A 70% probability still loses about three times in ten — expect run-downs and stay with the plan.</div>
-      <div>• Odds never decide what makes the card — model probability, data quality and form do; the price is shown on every pick.</div>
+      <div>• Odds do not enter the base model; published probability, data quality and form determine eligibility, and the price is shown on every pick.</div>
       <div>• Check <b>Performance</b> weekly: if the real hit rate sits below the model's predicted rate for weeks, bet smaller.</div>
       </div><div class="row" style="margin-top:8px;gap:8px"><button class="btn grow" id="adv-perf">Performance &amp; calibration</button><button class="btn grow" id="adv-best">Best of the day</button></div></div>`);
     // The briefing lives here and only here (user rule 2026-10-27): the Bet Advisor tab is where a viewer watches the
