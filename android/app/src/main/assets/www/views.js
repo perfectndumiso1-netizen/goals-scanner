@@ -403,8 +403,8 @@
     const tile = (cls, ico, title, sub, attrs) => `<button class="home-quick ${cls}" ${attrs}>
       <span class="quick-icon">${icon(ico)}</span><strong>${title}</strong><span class="quick-caption">${sub}</span><span class="quick-arrow" aria-hidden="true">${icon('next', 'sm')}</span></button>`;
     return `<nav class="home-launchpad" aria-label="Home collections">
-      ${tile('advisor', 'shield', 'Bet Advisor', 'Analysis &amp; record', 'data-page-go="advisor"')}
-      ${tile('daily', 'star', 'Bets of the Day', `${collections.all.length} selections today`, `data-home-open="all" aria-pressed="${!state.homeTab || state.homeTab === 'all'}"`)}
+      ${tile('advisor', 'shield', 'Match Insights', 'Analysis &amp; record', 'data-page-go="advisor"')}
+      ${tile('daily', 'star', 'Today’s Picks', `${collections.all.length} selections today`, `data-home-open="all" aria-pressed="${!state.homeTab || state.homeTab === 'all'}"`)}
       ${tile('eighty', 'trend', '80%+ Markets', `${collections.eighty.length} qualifying today`, `data-home-open="eighty" aria-pressed="${state.homeTab === 'eighty'}"`)}
     </nav>`;
   }
@@ -512,7 +512,7 @@
     const hAlerts = Array.isArray(m.health_alerts) ? m.health_alerts : [];
     const feedWarn = !!(m.odds_asof || hAlerts.length || (ageMin != null && ageMin > 65));
     const feedBadge = `<span class="tiny ${feedWarn ? 'warn' : 'good'}" style="margin-left:6px">● ${m.odds_asof ? 'Cached prices' : feedWarn ? 'Degraded feed' : 'Feed live'}</span>`;
-    parts.push(`<div class="hero-row matchday-head"><div><div class="kicker">${esc(dayLabel)}</div><h1>Your matchday.</h1></div><span class="quality updated-pill">${icon('refresh', 'sm')} Updated ${esc(koTime(m.generated || ''))}${feedBadge}</span></div>`);
+    parts.push(`<div class="hero-row matchday-head"><div><div class="kicker">${esc(dayLabel)}</div><h1>Every match. More insight.</h1></div><span class="quality updated-pill">${icon('refresh', 'sm')} Updated ${esc(koTime(m.generated || ''))}${feedBadge}</span></div>`);
     parts.push(homeLaunchpad(collections));
     parts.push(`<section class="card hero matchday-hero home-stadium">
       <div class="pitch-art" aria-hidden="true"><i></i><span></span></div>
@@ -520,10 +520,10 @@
       ${matchdayStats(todayFixtures, safe, liveN)}
       <div class="matchday-foot"><span>Next update <b>${esc(koTime(m.next_run || ''))}</b></span><span class="coverage-line">${cov.priced || 0} priced${m.odds_asof ? ` · prices from ${esc(koTime(m.odds_asof))} (book refresh blocked)` : ' by Sportybet'}</span></div>
       ${inPlay.length ? `<div class="live-strip" data-tab-go="live"><span class="status-dot live"></span><div class="grow"><b>${inPlay.length} tracked in play</b> · ${inPlay.slice(0, 2).map((f) => { const s = live.for(f); return `${esc(f.home)} ${s.hg}–${s.ag} ${esc(f.away)}`; }).join(' · ')}${inPlay.length > 2 ? ' …' : ''}</div>${icon('next', 'sm')}</div>` : ''}</section>`);
-    if (state.homeTab !== 'eighty') parts.push(strongMarketsCard(d));
+    if (state.homeTab !== 'eighty') { parts.push(matchInsightsCard(d)); parts.push(botdCard(true)); parts.push(strongMarketsCard(d)); }
     if (PR.APP_VERSION && settings.seenVersion !== PR.APP_VERSION) {
       parts.push(`<div class="card whatsnew"><div class="row"><div class="grow"><b>${icon('sparkle', 'sm')} New in Mr 2 Odds ${esc(PR.APP_VERSION)}</b></div><button class="link" id="wn-close">${icon('x')}</button></div>
-        <ul><li><b>A fresh Home</b> — football-inspired visuals and direct access to Bet Advisor and Bets of the Day.</li><li><b>80%+ Markets</b> — a dedicated collection filtered by the actual published probability, never rounded up to qualify.</li><li><b>Same analysis, faster access</b> — prediction calculations, saved settings and cache-first loading remain unchanged. A high probability is never a guarantee.</li></ul></div>`);
+        <ul><li><b>A refreshed Home</b> — Match Insights, Today’s Picks and a clearer matchday overview.</li><li><b>80%+ Markets</b> — a dedicated collection filtered by the actual published probability, never rounded up to qualify.</li><li><b>Same analysis, faster access</b> — prediction calculations, saved settings and cache-first loading remain unchanged. A high probability is never a guarantee.</li></ul></div>`);
     }
     const favs = (PR.favList ? PR.favList() : []).map((x) => fx(x.fixture)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
     if (favs.length && state.homeTab !== 'eighty') parts.push(`<div class="section-head"><h2><span class="ico amber">${icon('star')}</span>Your matches</h2><button class="link" data-tab-go="matches" data-mf-go="fav">All ${favs.length} ${icon('next')}</button></div><div class="card compact">${favs.slice(0, 5).map((f) => { const s = live.for(f); return matchRow(f, { live: s, sub: `${flag(f.country)} ${esc(f.competition)}${f.safe ? ` · 📈 <b>${esc(selShort(f.safe[0]))}</b> ${pct(f.safe[1])}` : ''}`, right: s && s.hg != null ? '' : `<span class="pill ${f.p.O25 >= 0.6 ? 'hi' : ''}">O2.5 ${pct(f.p.O25)}</span>` }); }).join('')}</div>`);
@@ -693,7 +693,7 @@
         const keys = Object.keys(groups).sort((a, b) => (groups[b].some((e) => e.fixture) ? 1 : 0) - (groups[a].some((e) => e.fixture) ? 1 : 0) || a.localeCompare(b));
         parts.push('<div class="card compact">');
         keys.forEach((k) => {
-          const g = groups[k]; parts.push(`<div class="comp-head">${flag(g[0].country)} ${esc(k)}</div>`);
+          const g = groups[k]; parts.push(`<section class="pr-live-league"><div class="comp-head">${flag(g[0].country)} ${esc(k)}</div>`);
           g.forEach((e) => {
             const fid = e.fixture || `${ymd(tzNow())}|${e.country || ''}|${e.home}|${e.away}`;
             const m = { id: fid, home: e.home, away: e.away, badges: { home: e.img[0], away: e.img[1] }, country: e.country, competition: e.league, kickoff: '' };
@@ -702,7 +702,7 @@
             const f = e.fixture ? fx(e.fixture) : null; const sub = f ? `<span class="chip brand">analysed</span>${f.safe ? ` <b>${esc(selLabel(f.safe[0], f.home, f.away))}</b> · ${esc(liveVerdict(f.safe[0], state.live[e.eid]).text)}` : ''}` : '';
             parts.push(matchRow(m, { live: state.live[e.eid], tap: true, short: true, sub, right: '' })); });
         });
-        parts.push('</div>');
+        parts.push('</section>');
       }
     } else {
       if (!tracked.length) parts.push(`<div class="card empty">Nothing to follow in this window.</div>`);
@@ -711,7 +711,10 @@
       (sf.bets || []).forEach((b) => { (betsByFx[b.fixture] = betsByFx[b.fixture] || []).push({ label: b.label, sel: b.sel, odds: b.odds, kind: 'safe' }); });
       Object.entries(d.picks || {}).forEach(([mk, lst]) => lst.forEach((p) => { (betsByFx[p.fixture] = betsByFx[p.fixture] || []).push({ label: MK[mk], sel: mk, kind: 'pick' }); }));
       const rank = (f) => { const s = live.for(f); return isLive(s) ? 0 : isFT(s) ? 2 : 1; };
-      const ordered = tracked.slice().sort((x, y) => rank(x) - rank(y) || x.kickoff.localeCompare(y.kickoff));
+      const finishedCount = tracked.filter((f) => isFT(live.for(f))).length;
+      const orderedAll = tracked.slice().sort((x, y) => rank(x) - rank(y) || x.kickoff.localeCompare(y.kickoff));
+      const ordered = orderedAll.filter((f) => state.showFinishedLive || !isFT(live.for(f)));
+      if (finishedCount) parts.push(`<button type="button" class="live-finished-toggle" id="live-show-finished">${state.showFinishedLive ? 'Hide' : 'Show'} finished <span>${finishedCount}</span> <b>${state.showFinishedLive ? '⌃' : '⌄'}</b></button>`);
       ordered.forEach((f) => {
         const g = rank(f);
         const s = live.for(f); const inc = f.livescore_id && state.incidents[f.livescore_id];
@@ -742,6 +745,7 @@
     parts.push(`<div class="tiny muted" style="padding:0 6px">Scores from a public live feed (unofficial). Auto-refresh every ${settings.liveEvery}s while this tab is open. The settled results in Days are the final word.</div>`);
     view().innerHTML = parts.join('');
     const b = $('#live-refresh'); if (b) b.onclick = (e) => { e.stopPropagation(); toast('Refreshing…'); live.refresh(true); };
+    const finishedToggle = $('#live-show-finished'); if (finishedToggle) finishedToggle.onclick = () => { state.showFinishedLive = !state.showFinishedLive; PR.render(); };
     $$('[data-lv]').forEach((x) => { x.onclick = () => { state.liveView = x.dataset.lv; PR.render(); if (x.dataset.lv === 'all' && Date.now() - state.lastLiveAll > 20000) live.refresh(false); }; });
   };
   function incidentLine(it) {
