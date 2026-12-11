@@ -67,3 +67,24 @@
 #view.pr20-live .pr20-live-heading p{margin:0;color:var(--pr92-muted);font-size:11px;line-height:1.5}
 #view.pr20-live .pr-live-league .match-row{display:flex;align-items:center;gap:8px;min-height:60px}
 #view.pr20-live .pr-live-league .match-row .grow{min-width:0}
+
+/* Performance hub: clearer hierarchy, comparable metrics and responsive tables. */
+#view .perf-hero{position:relative;overflow:hidden;padding:20px;border:1px solid rgba(201,243,107,.25);border-radius:21px;background:radial-gradient(ellipse at 100% 0,rgba(201,243,107,.15),transparent 50%),linear-gradient(145deg,#20392c,#122019);color:#f3f7ef}
+#view .perf-hero .ph-label{color:#c9f36b;font-size:9px;font-weight:900;letter-spacing:.18em}
+#view .perf-tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+#view .perf-tri>div{min-width:0;padding:12px 8px;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:rgba(0,0,0,.13)}
+#view .perf-tri b{display:block;font-size:clamp(22px,6vw,31px);line-height:1.1;letter-spacing:-.06em;color:#c9f36b}
+#view .perf-tri span{display:block;margin-top:5px;font-size:9px;color:#c4d1c3}
+#view .calib-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--pr92-line);font-size:11px}
+#view .calib-bar{height:8px;margin:14px 0 8px;border-radius:20px;background:var(--pr92-panel2);overflow:hidden}
+#view .calib-bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#7fae43,#c9f36b)}
+#view .calib-verdict{font-size:11px;font-weight:850}
+#view .mkt-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#view .mkt-type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:75px;border:1px solid var(--pr92-line);border-radius:14px;background:var(--pr92-panel2);font-size:10px;font-weight:850}
+#view .mkt-type .ic{width:20px;height:20px;color:var(--pr92-accent)}
+#view table.perf{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+#view table.perf th{padding:10px 7px;background:var(--pr92-panel2);color:var(--pr92-muted);font-size:9px;white-space:nowrap}
+#view table.perf td{padding:11px 7px;border-bottom:1px solid var(--pr92-line);font-size:10px}
+#view .grid4 .cell{padding:12px 8px;border:1px solid var(--pr92-line);border-radius:13px;background:var(--pr92-panel2)}
+#view .grid4 .cell .v{font-size:20px;font-weight:900;letter-spacing:-.04em}
+@media(max-width:390px){#view .mkt-types{gap:5px}#view .mkt-type{min-height:68px;font-size:9px}#view .perf-tri{gap:5px}#view .perf-tri>div{padding:10px 6px}}
