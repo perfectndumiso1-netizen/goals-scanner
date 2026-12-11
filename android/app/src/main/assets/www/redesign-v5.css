@@ -88,3 +88,9 @@
 #view .grid4 .cell{padding:12px 8px;border:1px solid var(--pr92-line);border-radius:13px;background:var(--pr92-panel2)}
 #view .grid4 .cell .v{font-size:20px;font-weight:900;letter-spacing:-.04em}
 @media(max-width:390px){#view .mkt-types{gap:5px}#view .mkt-type{min-height:68px;font-size:9px}#view .perf-tri{gap:5px}#view .perf-tri>div{padding:10px 6px}}
+
+#view.pr20-live .pr20-sports-rail{display:flex;gap:8px;overflow-x:auto;padding:2px 0 11px;scrollbar-width:none}
+#view.pr20-live .pr20-sports-rail button{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:10px 14px;border:1px solid var(--pr92-line);border-radius:99px;background:var(--pr92-panel);font-size:11px;font-weight:800;white-space:nowrap}
+#view.pr20-live .pr20-sports-rail button.active{border-color:var(--pr92-accent);background:var(--pr92-panel2);box-shadow:inset 0 0 0 1px var(--pr92-accent)}
+#view.pr20-live .pr20-sports-rail button:disabled{opacity:.42}
+#view.pr20-live .pr20-sports-rail small{font-size:8px;font-weight:700;color:var(--pr92-muted)}
