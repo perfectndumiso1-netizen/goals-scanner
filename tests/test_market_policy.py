@@ -99,6 +99,21 @@ def test_selections_carry_only_the_families_that_survived_the_review():
         assert good in codes, good
 
 
+def test_btts_requires_a_verified_two_way_price():
+    r = _full_row()
+    r.sb["BTTS"] = (None, None)
+    assert "BTTS" not in [s.sel for s in safe.selections(r)]
+    assert r.p_final["BTTS"] is not None   # still available to the analysis-only probability panel
+
+
+def test_total_bookings_require_ten_card_stat_matches_per_team():
+    r = _full_row()
+    r.extra.cards = NS(h_n=9, a_n=12, eh=1.8, ea=1.7)
+    assert "KO35" not in [s.sel for s in safe.selections(r)]
+    r.extra.cards = NS(h_n=10, a_n=10, eh=1.8, ea=1.7)
+    assert "KO35" in [s.sel for s in safe.selections(r)]
+
+
 def test_old_codes_still_label_and_settle():
     """Bets placed before the change must keep grading and displaying."""
     assert safe.label("HO05", "A", "B") == "A over 0.5 goals"
@@ -123,6 +138,7 @@ def _cands(row, signal=None):
 
 def test_botd_over25_and_priced_btts_start_from_55():
     r = _bet_row({"O25": 0.58, "BTTS": 0.56})
+    r.sb["BTTS"] = (1.72, 2.10)     # the market anchor keeps published BTTS above its 55% floor
     sels = {b.sel: b for b in _cands(r, signal=lambda row, sel: True)}
     assert "O25" in sels                                   # 58% — would have been refused at 70%
     assert "BTTS" in sels                                  # restored because this fixture has a verified BTTS price
