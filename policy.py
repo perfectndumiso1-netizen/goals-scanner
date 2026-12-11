@@ -19,8 +19,9 @@ So from 2026-10-27:
       probability is right, because 1.12 needs ~89 % to break even).
     * PRICE CHECK: a pick whose price is below 95 % of its own fair price (1 / p) is not promoted to primary — it is
       still recorded, but as a watchlist row. 65 % of the old book failed this check.
-    * PUBLISHED PROBABILITY is anchored to the market: p_pub = 0.25 x model + 0.75 x de-vigged market, capped at
-      +3 pp above the market and at 90 % (80 % with no price to anchor it). This is what the app, the shortlist and
+    * PUBLISHED PROBABILITY for independent selections is anchored to the market: p_pub = 0.25 x model + 0.75 x
+      de-vigged market, capped at +3 pp above the market and at 90 % (80 % with no price). 1X2 is blended jointly
+      across Home / Draw / Away and normalized as one distribution, so its three probabilities always sum to 100 %. This is what the app, the shortlist and
       the videos show; the raw model number survives as `p_model` in the ledger. Best Brier/log-loss weight.
     * The home page's "strong markets for the day" section is published probability >= 78 %, price >= 1.16, in Over 1.5
       total goals and corners only (total corners get their own room). Team goals and bookings left with their family.
@@ -182,6 +183,42 @@ def publish_p(p_model, p_sb) -> float | None:
     return max(0.01, min(anchored, sb + EDGE_CAP, P_MAX_PRICED))
 
 
+def publish_1x2(model_probs, market_probs=None) -> tuple[float, float, float] | None:
+    """Publish a coherent Home/Draw/Away distribution.
+
+    Unlike independent markets, 1X2 outcomes are mutually exclusive and exhaustive. Blend all three outcomes
+    together at the configured model/market weight and normalize once, so H + D + A always equals 1. Do not apply
+    the per-selection edge cap independently: doing so breaks the probability simplex and makes the three result
+    probabilities internally inconsistent. If the full de-vigged 1X2 market is unavailable, retain the normalized
+    score-matrix distribution without a market anchor.
+    """
+    def normalise(values):
+        if values is None or len(values) != 3:
+            return None
+        try:
+            vals = [float(v) for v in values]
+        except (TypeError, ValueError):
+            return None
+        if any(not math.isfinite(v) or v < 0 or v > 1 for v in vals):
+            return None
+        total = sum(vals)
+        if total <= 0 or abs(total - 1.0) > 0.05:
+            return None
+        return [v / total for v in vals]
+
+    model = normalise(model_probs)
+    if model is None:
+        return None
+    market = normalise(market_probs)
+    if market is None:
+        return tuple(model)
+    blended = [(1.0 - MARKET_WEIGHT) * model[i] + MARKET_WEIGHT * market[i] for i in range(3)]
+    total = sum(blended)
+    if total <= 0:
+        return None
+    return tuple(v / total for v in blended)
+
+
 def market_anchor_record() -> dict:
     """The declaration the app's detail files carry for the published probability (verify.context_budget).
 
@@ -192,7 +229,7 @@ def market_anchor_record() -> dict:
     """
     return {"enabled": True, "rule": "p = (1 - weight) * model + weight * de_vigged_market, "
                                     "capped at market + cap_pp and max_p",
-            "weight": MARKET_WEIGHT, "cap_pp": EDGE_CAP * 100.0, "max_p": P_MAX_PRICED,
+            "weight": MARKET_WEIGHT, "cap_pp": EDGE_CAP * 100.0, "max_p": P_MAX_PRICED, "x12_joint_normalized": True,
             "unpriced_max_p": P_MAX_UNPRICED, "since": "2026-10-27"}
 
 
