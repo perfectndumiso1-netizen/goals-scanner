@@ -231,6 +231,7 @@ def market_anchor_record() -> dict:
     return {"enabled": True, "rule": "p = (1 - weight) * model + weight * de_vigged_market, "
                                     "capped at market + cap_pp and max_p",
             "weight": MARKET_WEIGHT, "cap_pp": EDGE_CAP * 100.0, "max_p": P_MAX_PRICED, "x12_joint_normalized": True,
+             "x12_rule": "blend H/D/A jointly at the same weight, then normalize to sum to 1; no per-outcome cap",
             "unpriced_max_p": P_MAX_UNPRICED, "since": "2026-10-27"}
 
 
