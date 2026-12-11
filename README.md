@@ -5,11 +5,13 @@ Android app and Telegram — no servers, no API keys, and it runs while your pho
 
 * **Coverage** — every competition on the public live feed, worldwide (including women's and youth leagues),
   priced by Sportybet South Africa; the 22 main European leagues additionally get corners, cards and referee models.
-* **Data-first model** — every probability comes from football data only (goals, form, venue, league baseline →
-  Dixon-Coles score matrix); bookmaker prices are a *separate comparison layer* (implied %, difference, EV, market xG)
-  and never feed the model. Every statistic carries its sample size (Very small 1–4 … Very strong 40+), every match
-  has a transparent data-quality assessment, the raw matches used, extreme results flagged and the model's own
-  numbers ("why 1.35 goals?") in the app's **Data** tab and in `python audit.py HOME AWAY`. Missing data is N/A, never 0.
+* **Data-first model** — the base statistical probabilities come only from football data (goals, form, venue, league baseline →
+  Dixon-Coles score matrix); bookmaker prices never enter that base model. The separate publication policy derives the
+  published selection probability from the pre-publication model and, when priced, the de-vigged market (default 25% / 75%,
+  with caps). Reports keep base model, pre-publication model, published probability and market implied probability distinct.
+  Every statistic carries its sample size (Very small 1–4 … Very strong 40+), every match has a transparent data-quality
+  assessment, the raw matches used, extreme results flagged and the model's own numbers ("why 1.35 goals?") in the app's
+  **Data** tab and in `python audit.py HOME AWAY`. Missing data is N/A, never 0.
 * **Goals shortlists** — Over 1.5 and Over 2.5 from the backtested and calibrated model (BTTS left the boards in the
   2026-10-27 review).
 * **High-probability selections** — singles with a **published probability ≥ 70 %** (Over 2.5 from 55 %), a Sportybet
@@ -26,7 +28,8 @@ Android app and Telegram — no servers, no API keys, and it runs while your pho
   genuinely severe conditions only. Each match shows **base probability → context → final probability** with a
   research-quality grade (HIGH/MEDIUM/LOW/INSUFFICIENT), the reasons, the sources and any unresolved conflict;
   missing information is N/A and normal weather is no adjustment by rule. With the shipped configuration the
-  published probability is *identical* to the statistical model — see `docs/RESEARCH.md`.
+  research layer adds no context adjustment (base model = final model); the separate publication policy still applies
+  its market anchor to priced selection probabilities — see `docs/RESEARCH.md`.
 * **Bet slip & tickets** in the app — build a multiple from priced selections, lock it, and PlayReport grades it from
   the scores and match statistics (private record on the phone).
 * **Results archive** — every finished match on the live feed is kept with half-time score, corners, cards, shots and
