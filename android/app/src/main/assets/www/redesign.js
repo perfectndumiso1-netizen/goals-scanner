@@ -11,7 +11,7 @@ function matchItem(f){
 }
 function wireMatches(){ $$('[data-pr-match]').forEach(b=>b.onclick=()=>goMatch(b.dataset.prMatch)); }
 function section(title,meta,action){return '<div class="pr-section"><div><span>'+(meta||'')+'</span><h2>'+title+'</h2></div>'+(action||'')+'</div>';}
-PR.views.home=function(){
+if(!PR.useNativeHomeLive)PR.views.home=function(){
  const d=state.data||{},fs=futureFixtures(),live=(state.liveAll||[]),safe=(d.safe&&d.safe.bets)||[],featured=fs.find(f=>f.safe)||fs[0],today=(d.fixtures||[]).filter(f=>f.kickoff&&f.kickoff.slice(0,10)===PR.ymd(tzNow()));
  let html='<div class="pr-editorial-intro"><div class="pr-kicker">PLAYREPORT / THE DAILY EDITION</div><div class="pr-title">Football,<br>beyond the score.</div><div class="pr-subtitle">A sharper view of the matches, the evidence and the moments that matter.</div><div class="tiny muted" style="margin-top:10px">'+(d.meta&&d.meta.generated?'Data published '+esc(koTime(d.meta.generated)):'Waiting for the latest publication')+'</div></div>';
  if(featured){
@@ -53,7 +53,7 @@ PR.views.bets=function(){
  $('[data-pr-market]').forEach(b=>b.onclick=()=>{state.betsView=b.dataset.prMarket;state.analysisMode='board';PR.render();});
  const full=$('#pr-full-board');if(full)full.onclick=()=>{state.betsView='today';state.analysisMode='board';PR.render();};
 };
-PR.views.live=function(){
+if(!PR.useNativeHomeLive)PR.views.live=function(){
  original.live();
  const v=$('#view');if(!v)return;
  v.insertAdjacentHTML('afterbegin','<div class="pr-page-intro"><div class="pr-kicker">PLAYREPORT / IN PLAY</div><div class="pr-title">Live centre.</div><div class="pr-subtitle">Follow match states, events and tracked fixtures. Check update times and data freshness.</div></div>');
