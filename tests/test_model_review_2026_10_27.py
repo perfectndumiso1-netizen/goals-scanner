@@ -212,6 +212,34 @@ def _detail(published, final, market, model=None):
             "xg": {"home": 1.5, "model_home": 1.5}}
 
 
+def test_1x2_publication_is_joint_and_sums_to_one():
+    model = (0.50, 0.26, 0.24)
+    market = (0.42, 0.30, 0.28)
+    published = policy.publish_1x2(model, market)
+    assert published is not None
+    assert sum(published) == pytest.approx(1.0)
+    assert published == pytest.approx(tuple(0.25 * model[i] + 0.75 * market[i] for i in range(3)))
+    assert policy.publish_1x2(model) == pytest.approx(model)
+
+
+def test_safe_selections_publish_a_coherent_home_draw_away_distribution():
+    from test_market_policy import _full_row
+    sels = {x.sel: x for x in safe.selections(_full_row())}
+    probs = [sels[k].p for k in ("H", "D", "A")]
+    assert sum(probs) == pytest.approx(1.0)
+    assert probs == pytest.approx(policy.publish_1x2(
+        [sels[k].p_model for k in ("H", "D", "A")],
+        [sels[k].p_sb for k in ("H", "D", "A")]))
+
+
+def test_match_page_payload_exposes_draw_and_joint_1x2_fields():
+    assert "D" in appdata.BOARD_SELS
+    pages = (ROOT / "android/app/src/main/assets/www/pages.js").read_text(encoding="utf-8")
+    assert "Full-time result · 1X2" in pages
+    assert "x12_published" in pages and "x12_published_market" in pages
+    assert "Bookings model" in pages and "Over 2.5" in pages and "BTTS" in pages
+
+
 def test_the_detail_file_declares_the_anchor_and_its_inputs():
     rec = policy.market_anchor_record()
     assert rec["enabled"] is True and rec["weight"] == policy.MARKET_WEIGHT
