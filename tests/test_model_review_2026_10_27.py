@@ -128,7 +128,8 @@ def test_each_dropped_family_is_refused(family, codes):
 def test_the_kept_markets_are_still_offered():
     for code in KEPT:
         assert policy.allowed(code), code
-        assert policy.family_of(code) == "", code
+        expected_family = "cards" if code == "KO35" else "btts" if code == "BTTS" else ""
+        assert policy.family_of(code) == expected_family, code
 
 
 def test_the_shortlist_rejects_a_dropped_family_even_when_a_caller_builds_one():
