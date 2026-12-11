@@ -69,7 +69,7 @@ the football model code; the only shared piece is the generic Markdown → PDF h
 * **Model** — Elo (overall + surface blend, sample-size K schedule) → set probability → explicit best-of-3 / best-of-5
   match probability (2-0 / 2-1 / 3-0 / 3-1 / 3-2 each way) → Markov point/game chain for total games, player games
   and game handicap. Parameters chosen on 2012–2018, evaluated on 2019–2026 (walk-forward, no look-ahead).
-* **Output** — per match: MODEL PROBABILITY, FAIR ODDS, BOOKMAKER ODDS, MARKET IMPLIED, EDGE and DATA QUALITY
+* **Output** — per match: BASE MODEL and PUBLISHED PROBABILITY, PUBLISHED FAIR ODDS, BOOKMAKER ODDS, MARKET IMPLIED, MODEL–MARKET EDGE and DATA QUALITY
   (a 14-check score of the evidence, not a win probability). Reports at 08:00 / 18:00 SAST on Telegram labelled
   "🎾 TENNIS SCANNER". No parlays, no tennis + football combinations.
 * **Selections of the day** — one preferred market per match (`tennis/markets.py::select`): the highest model
