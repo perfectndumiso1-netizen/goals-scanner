@@ -156,7 +156,7 @@
     const bets = (today.bets || []).filter(over); const groups = (today.groups || []).map((g) => ({ ...g, bets: (g.bets || []).filter(over) })).filter((g) => g.bets.length);
     const settled = bets.filter((b) => b.status && b.status !== 'pending'); const won = settled.filter((b) => b.status === 'hit' || b.status === 'won').length;
     const rec = (sf.summary && sf.summary.botd) || {};
-    const head = `<div class="section-head">${sh('star', 'Bets of the day', 'amber')}${compact ? `<button class="link" data-bets="today">Details ${icon('next')}</button>` : `<span class="tiny muted">${esc(dayName(today.date || ''))}</span>`}</div>`;
+    const head = `<div class="section-head">${sh('star', 'Today’s Picks', 'amber')}${compact ? `<button class="link" data-bets="today">Details ${icon('next')}</button>` : `<span class="tiny muted">${esc(dayName(today.date || ''))}</span>`}</div>`;
     if (!bets.length) return head + `<div class="card empty small">Today's card is built from the first analysis of the day (07:00) and topped up section by section during the day — every market Sportybet prices — no price under <b>1.16</b> is offered at all.</div>`;
     const sec = (g) => `<div class="botd-sec">${esc(g.title)} <span class="muted">· ${g.bets.length}</span></div><table class="tbl">${g.bets.slice(0, compact ? 2 : 7).map((b) => safeRow(b, { time: true })).join('')}</table>`;
     const body = groups.length ? groups.map(sec).join('') : `<table class="tbl">${bets.map((b) => safeRow(b, { time: true })).join('')}</table>`;
@@ -426,8 +426,8 @@
         <td class="right nowrap"><b>${f2(s.odds)}</b>${s.p_sb != null ? `<div class="tiny muted">${pct(s.p_sb)} implied</div>` : ''}${evOf(s) > 0 ? `<div class="tiny good">EV +${f1(100 * evOf(s))}%</div>` : ''}</td>
         <td class="right nowrap">${pill(s.p, 0.8, 0.7)} ${PR.addBtn ? PR.addBtn(f.id, s.sel, s.odds) : ''}</td></tr>`; };
     const out = [];
-    out.push(`<section id="home-board" class="home-board-head" tabindex="-1"><div class="kicker">Your matchday collections</div><h2>${tab === 'eighty' ? '80%+ probability markets' : tab === 'high' ? 'High probability' : tab === 'ev' ? 'Positive EV' : 'Bets of the Day'}</h2><p>${tab === 'eighty' ? 'Published probability of at least 80%. No lower-probability fillers.' : 'Explore today’s selections. Open a match for the full analysis.'}</p></section>`);
-    out.push(`<div class="card compact home-board-controls">${segmented([['all', `${icon('star')} Bets of the Day (${all.length})`], ['eighty', `${icon('trend')} 80%+ (${eighty.length})`], ['high', `${icon('trend')} High probability (${high.length})`], ['ev', `${icon('tag')} Positive EV (${evAll.length})`]], tab, 'ht')}
+    out.push(`<section id="home-board" class="home-board-head" tabindex="-1"><div class="kicker">Your matchday collections</div><h2>${tab === 'eighty' ? '80%+ probability markets' : tab === 'high' ? 'High probability' : tab === 'ev' ? 'Positive EV' : 'Today’s Picks'}</h2><p>${tab === 'eighty' ? 'Published probability of at least 80%. No lower-probability fillers.' : 'Explore today’s selections. Open a match for the full analysis.'}</p></section>`);
+    out.push(`<div class="card compact home-board-controls">${segmented([['all', `${icon('star')} Today’s Picks (${all.length})`], ['eighty', `${icon('trend')} 80%+ (${eighty.length})`], ['high', `${icon('trend')} High probability (${high.length})`], ['ev', `${icon('tag')} Positive EV (${evAll.length})`]], tab, 'ht')}
       <div class="chips small-chips" style="margin-top:6px"><button class="chip tapchip ${mk === 'any' ? 'on' : ''}" data-hmk="any">All markets <b>${base.length}</b></button>${groups.map((g) => `<button class="chip tapchip ${mk === g ? 'on' : ''}" data-hmk="${g}">${GROUP_ICON[g]} ${esc(GROUPS[g])} <b>${base.filter((r) => r.g === g).length}</b></button>`).join('')}</div>
       <div class="row" style="margin-top:6px"><div class="grow tiny muted">${rows.length} bet${rows.length === 1 ? '' : 's'} · ${matches} match${matches === 1 ? '' : 'es'}</div><span class="tiny muted">Sort&nbsp;</span>${select('home-sort', HOME_SORTS, sort)}</div></div>`);
     const shown = Math.min(rows.length, state.homeShow || 100);
@@ -505,7 +505,7 @@
     const wins = Number(record.wins || 0);
     const losses = Number(record.losses || 0);
     const rate = settled ? pct(wins / settled) : '–';
-    const recent = (record.recent || []).filter((r) => String(r.status || '').toLowerCase() !== 'pending').slice(0, 2);
+    const recent = (record.recent || []).filter((r) => ['won','hit','lost','miss','void'].includes(String(r.status || '').toLowerCase())).slice(0, 2);
     const recentRows = recent.map((r) => `<div class="mi-result"><span><b>${esc(r.home || '')} v ${esc(r.away || '')}</b><small>${esc(r.label || r.sel || '')} · ${esc(r.match_date || '')}</small></span><strong class="${['won','hit'].includes(String(r.status || '').toLowerCase()) ? 'good' : 'bad'}">${esc(String(r.status || '').toUpperCase())}</strong></div>`).join('');
     return `<section class="pr20-insights">
       <div class="pr20-section-head"><div><span class="pr20-eyebrow">MODEL RESEARCH</span><h2>Match Insights</h2><p>Evidence-led selections and a transparent settled record.</p></div><button type="button" class="pr20-text-link" data-page-go="advisor">Explore ${icon('next','sm')}</button></div>
@@ -536,7 +536,7 @@
       ${inPlay.length ? `<div class="live-strip" data-tab-go="live"><span class="status-dot live"></span><div class="grow"><b>${inPlay.length} tracked in play</b> · ${inPlay.slice(0, 2).map((f) => { const s = live.for(f); return `${esc(f.home)} ${s.hg}–${s.ag} ${esc(f.away)}`; }).join(' · ')}${inPlay.length > 2 ? ' …' : ''}</div>${icon('next', 'sm')}</div>` : ''}</section>`);
     if (state.homeTab !== 'eighty') { parts.push(matchInsightsCard(d)); parts.push(botdCard(true)); parts.push(strongMarketsCard(d)); }
     if (PR.APP_VERSION && settings.seenVersion !== PR.APP_VERSION) {
-      parts.push(`<div class="card whatsnew"><div class="row"><div class="grow"><b>${icon('sparkle', 'sm')} New in Mr 2 Odds ${esc(PR.APP_VERSION)}</b></div><button class="link" id="wn-close">${icon('x')}</button></div>
+      parts.push(`<div class="card whatsnew"><div class="row"><div class="grow"><b>${icon('sparkle', 'sm')} New in PlayReport ${esc(PR.APP_VERSION)}</b></div><button class="link" id="wn-close">${icon('x')}</button></div>
         <ul><li><b>A refreshed Home</b> — Match Insights, Today’s Picks and a clearer matchday overview.</li><li><b>80%+ Markets</b> — a dedicated collection filtered by the actual published probability, never rounded up to qualify.</li><li><b>Same analysis, faster access</b> — prediction calculations, saved settings and cache-first loading remain unchanged. A high probability is never a guarantee.</li></ul></div>`);
     }
     const favs = (PR.favList ? PR.favList() : []).map((x) => fx(x.fixture)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
@@ -697,6 +697,7 @@
   PR.views.live = function () {
     const d = state.data; const tracked = live.tracked(); const parts = []; const v = state.liveView || 'tracked';
     const nLive = tracked.filter((f) => isLive(live.for(f))).length; const all = state.liveAll || [];
+    parts.push(`<div class="pr20-live-heading"><span>PLAYREPORT · FOOTBALL</span><h1>Live Centre</h1><p>Live scores grouped by country and competition.</p></div>`);
     parts.push(`<div class="card row compact"><div class="grow small"><span class="status-dot ${nLive || all.length ? 'live' : ''}"></span>${v === 'all' ? `${all.length} match${all.length === 1 ? '' : 'es'} in play worldwide` : `${tracked.length} tracked · ${nLive} in play`}${state.lastLive ? ' · updated ' + new Date(state.lastLive).toTimeString().slice(0, 5) : ''}</div><button class="btn" id="live-refresh">Refresh</button></div>`);
     parts.push(`<div class="card compact">${segmented([['tracked', `${icon('target')} Tracked (${tracked.length})`], ['all', `${icon('live')} All in play (${all.length})`]], v, 'lv')}</div>`);
     if (v === 'all') {
@@ -985,8 +986,8 @@
     parts.push(group('Model & results', [
       row('users', 'Teams', 'Stats, form &amp; trends', 'data-page-go="teams"'),
       row('chart', 'Performance', 'Your results &amp; calibration', 'data-page-go="performance"'),
-      row('shield', 'Bet advisor', 'Today’s advised picks &amp; staking', 'data-page-go="advisor"'),
-      row('sparkle', 'Best of the day', 'Grounded daily shortlist', 'data-page-go="best"'),
+      row('shield', 'Match Insights', 'Model research, selections &amp; settled record', 'data-page-go="advisor"'),
+      row('sparkle', 'Today’s Picks', 'Grounded daily shortlist', 'data-page-go="best"'),
       row('swap', 'All markets', 'Today · 1X2, Over 1.5, Over 2.5, corners · high to low', 'data-page-go="marketsboard"'),
       row('info', 'Guide to the markets', 'FAQ &amp; how the model works', 'data-page-go="guide"'),
       row('doc', 'Full analysis', 'The complete daily report', 'data-page-go="analysis"'),
