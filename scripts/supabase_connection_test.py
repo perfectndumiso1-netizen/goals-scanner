@@ -1,10 +1,12 @@
 """Safe connectivity smoke test for the Supabase football research database.
 
 Uses the server-side Supabase secret key only in GitHub Actions. Never prints keys,
-request headers, response bodies, or database records.
+request headers, response bodies, or database records. On HTTP errors, prints only
+the structured error code and a short, sanitized message.
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import urllib.error
@@ -19,6 +21,29 @@ TABLES = (
     ("article_versions", "id"),
     ("research_events", "id"),
 )
+
+
+def safe_error_summary(exc: urllib.error.HTTPError, secret_key: str) -> str:
+    """Extract only safe diagnostic fields; never print raw response content."""
+    try:
+        payload = json.loads(exc.read().decode("utf-8", errors="replace"))
+    except (ValueError, OSError):
+        return "error response was not readable JSON"
+
+    if not isinstance(payload, dict):
+        return "error response was not a JSON object"
+
+    code = payload.get("code")
+    message = payload.get("message")
+    parts = []
+    if isinstance(code, (str, int)):
+        parts.append(f"code={str(code)[:80]}")
+    if isinstance(message, str):
+        cleaned = message.replace(secret_key, "[REDACTED]")
+        cleaned = " ".join(cleaned.split())[:200]
+        if cleaned:
+            parts.append(f"message={cleaned}")
+    return "; ".join(parts) if parts else "no safe error fields supplied"
 
 
 def main() -> int:
@@ -54,7 +79,8 @@ def main() -> int:
                     print(f"FAIL: {table} returned HTTP {response.status}.")
                     failures += 1
         except urllib.error.HTTPError as exc:
-            print(f"FAIL: {table} returned HTTP {exc.code}.")
+            summary = safe_error_summary(exc, secret_key)
+            print(f"FAIL: {table} returned HTTP {exc.code} ({summary}).")
             failures += 1
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             print(f"FAIL: {table} connection error ({type(exc).__name__}).")
