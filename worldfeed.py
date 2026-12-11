@@ -400,6 +400,7 @@ class Archive:
                                          "hg", "ag", "hth", "hta", "eid",
                                          "hc", "ac", "hy", "ay", "hr", "ar", "hs", "as", "hst", "ast", "hposs", "aposs"])
         df["date"] = pd.to_datetime(df["d"], format="%Y%m%d")
+        df["source"] = "livescore-archive"
         df = df.drop(columns=["d"])
         for c in ("hg", "ag"):
             df[c] = pd.to_numeric(df[c], errors="coerce")
