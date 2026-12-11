@@ -2093,17 +2093,17 @@ def render_safest(ctx: dict) -> list[str]:
     if not sf:
         return []
     L = [f"## 📈 High-probability selections — {run_desc(ctx['run'])}", ""]
-    L.append(f"_Goals, corners and cards selections whose **published probability** is at least {pct(sf['min_p'])}. "
-             f"The published value follows the market-anchor policy; the raw football-data model probability and "
-             f"de-vigged market probability remain separately recorded. Graded automatically (`data/safe_bets.csv`)._")
+    L.append("_Eligible total-goal, corner and 1X2 selections are filtered using their market-specific published-probability floors. "
+             "The published value follows the market-anchor policy; the pre-publication model probability and "
+             "de-vigged market probability remain separately recorded. Graded automatically (`data/safe_bets.csv`)._")
     L.append("")
     groups = ctx.get("botd_groups") or []
     if groups:
         L.append(f"### ⭐ Bets of the day — {ctx['now']:%A %d %B}")
         L.append("")
-        L.append("_Built on Over 1.5, Over 2.5, BTTS and bookings (no team goals, no double chance, no unders). Eligibility floors "
-                 "apply to the published probability; raw model probabilities remain separately available. Prices are "
-                 "shown alongside the published probability, with one market per match on the whole card._")
+        L.append("_The active default policy admits total-goal overs from 1.5, corner overs and 1X2. BTTS, cards, team goals, "
+                 "double chance and unders remain excluded. Eligibility floors apply to the published probability; "
+                 "pre-publication model probabilities remain separately available._")
         L.append("")
         icon = {"hit": "✅ hit", "miss": "❌ miss", "pending": "⏳", "void": "void"}
         for g in groups:
@@ -2123,7 +2123,7 @@ def render_safest(ctx: dict) -> list[str]:
         except Exception:  # noqa: BLE001 - report section is optional
             pass
     bets = sf.get("bets") or []
-    L.append(f"### High-probability singles (published probability ≥{pct(sf['min_p'])}) — top {min(len(bets), 25)} of {len(bets)}")
+    L.append(f"### High-probability singles (market-specific published-probability floors) — top {min(len(bets), 25)} of {len(bets)}")
     L.append("")
     if bets:
         L.append("| Kick-off | Match | Competition | Selection | Price | Model before publication % | Published % | Market implied % | Model − market (pp) | Data quality |")
