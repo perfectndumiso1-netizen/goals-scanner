@@ -626,7 +626,7 @@
     const winAll = !!state.safestAll;
     const lst = bestPerMatch(winAll ? all : all.filter(sameDay), (b) => b.fixture, (b) => b.p);
     const nToday = all.filter(sameDay).length;
-    const groupOptions = [['all', 'All markets'], ['goals', 'Goals (Over 1.5 / 2.5)'], ['corners', 'Corners']];
+    const groupOptions = [['all', 'All markets'], ['goals', 'Goals (Over 1.5 / 2.5)'], ['btts', 'BTTS'], ['cards', 'Bookings'], ['corners', 'Corners']];
     parts.push(`<div class="card compact">${leagueChips()}<div class="chips small-chips" style="margin-top:6px">
       <button class="chip tapchip ${!winAll ? 'on' : ''}" data-scope="today">📅 Today (${nToday})</button>
       <button class="chip tapchip ${winAll ? 'on' : ''}" data-scope="all">🗓 Next 60 days (${all.length})</button></div>
