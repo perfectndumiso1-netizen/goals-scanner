@@ -62,6 +62,9 @@ workflows:
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-python@v5.6.0'
         - 'actions/upload-artifact@v4.6.2'
+    '.github/workflows/research-queue-sync.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'actions/setup-python@v5.6.0'
     '.github/workflows/retry-facebook.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/upload-artifact@v4.6.2'
