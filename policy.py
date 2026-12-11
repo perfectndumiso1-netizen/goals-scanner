@@ -203,7 +203,7 @@ TEAM_CARDS_ENABLED = os.getenv("POLICY_TEAM_CARDS", "0").strip().lower() in ("1"
 
 
 def _families_allowed() -> frozenset:
-    """Families the model may still offer. Empty = the 2026-10-27 policy (none of the dropped ones)."""
+    """Families the model may still offer. Default restores price-gated BTTS and sample-gated total bookings."""
     raw = os.getenv("MODEL_MARKETS", "").strip().lower()
     if not raw or raw in ("focus", "default"):
         # Restore BTTS and total bookings as evidence-led markets; safe.selections applies the price/sample gates.
@@ -257,8 +257,7 @@ def allowed(sel: str) -> bool:
 
 # ---------------------------------------------------------------- probability floors
 # Over 2.5 and 1X2 start from 55 % (user rules 2026-10-17 / 2026-10-19). Every other selection keeps the floor of the
-# board that asks (70 % for goals lines, 65 % for corners in the shortlist). BTTS keeps its entry so a historical row
-# still labels itself, even though the family is no longer offered.
+# board that asks (70 % for goals lines, 65 % for corners and total bookings in the shortlist).
 # The env names carry a POLICY_ prefix on purpose: scan.yml already sets MIN_P_O25 / MIN_P_BTTS (0.60) for the older
 # "Goals shortlists" star thresholds, and reusing those names silently moved this floor to 60 % in production once.
 _x12_floor = _env_float("POLICY_MIN_P_1X2", 0.55)
