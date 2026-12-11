@@ -126,8 +126,10 @@ def test_old_codes_still_label_and_settle():
 def _bet_row(code_p: dict, odds: dict | None = None):
     r = _full_row()
     r.p_final.update(code_p)
-    # a market view close enough to the model that the published blend can clear a floor (the 2026-10-27 publication
-    # is capped at market + 3 pp, so with a 1.85/1.95 Over-2.5 price nothing can ever reach 55 %)
+    # Keep the result lane below its floor so these tests isolate the goals / BTTS groups.
+    r.extra.x12 = {"H": 0.40, "D": 0.30, "A": 0.30}
+    r.sb["1X2"] = (2.60, 3.20, 3.80)
+    # A market view close enough to the model lets the published blend clear its floor.
     r.sb = dict(r.sb, OU={0.5: (1.04, 9.0), 1.5: (1.28, 3.6), 2.5: (1.72, 2.10), 3.5: (3.0, 1.35)})
     return r
 
@@ -154,7 +156,7 @@ def test_botd_over15_keeps_its_70_percent_and_never_carries_team_goals():
     assert "O15" not in sels
     sels = {b.sel for b in _cands(_bet_row({"O15": 0.80}))}
     assert "O15" in sels and not (sels & set(TEAM_GOALS))
-    # the section list itself is unchanged (it is a display map); the dropped families simply never reach it
+    # the section list follows result-first priority; team goals and double chance never reach it
     assert [g[0] for g in safe.BOTD_GROUPS] == ["result", "o25", "btts", "cards", "corners", "o15"]
     assert safe.botd_group("HO05") is None
 
