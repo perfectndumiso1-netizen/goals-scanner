@@ -120,7 +120,10 @@ def selection_integrity_errors(det: dict) -> list[str]:
             errors.append(f"selection {code} has an invalid bookmaker price")
             continue
         expected_ev = float(pub) * float(odds) - 1.0
-        if not _num(ev) or abs(float(ev) - expected_ev) > 0.0055:
+        # The compact payload rounds p to 3 dp, odds to 2 dp and EV to 3 dp; scale tolerance
+        # to those published precisions so long prices do not create false positives.
+        ev_tolerance = 0.0006 + 0.0005 * float(odds) + 0.005 * float(pub)
+        if not _num(ev) or abs(float(ev) - expected_ev) > ev_tolerance:
             errors.append(f"selection {code} EV does not use its published probability and bookmaker price")
     return errors
 
