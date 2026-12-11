@@ -1,3 +1,12 @@
+## What’s new — PlayReport 1.6.93
+
+- **Home redesigned around Match Insights and Today’s Picks.** The opening screen now gives direct access to the daily selection card, model research, matchday coverage and standout markets.
+- **Live Centre refresh.** Live football scores are grouped by country and competition, with a tracked-match view and a collapsible finished-match section. Cricket, tennis and basketball are labelled as coming soon until their live feeds are connected.
+- **Clearer settled performance.** Match Insights shows settled outcomes separately; pending selections are excluded from the settled selection ledger and are never presented as wins or losses.
+- **Performance Hub visual upgrade.** Stronger metric hierarchy, calibration presentation, market shortcuts and mobile-friendly statistics tables.
+- **Clearer product language.** “Bet Advisor” is renamed “Match Insights”; “Bets of the Day” and “Best of the Day” become “Today’s Picks”.
+- **Preservation.** Football prediction calculations, thresholds, live-score provider, scanner, odds handling, Supabase data, ticket logic, package identity and signing are preserved. Install over the existing app; do not uninstall first.
+
 ## What’s new — PlayReport 1.6.92
 
 - **Five-destination product redesign.** Discover, Analysis, Live, Fixtures and My Play receive a unified editorial football identity with distinct screen hierarchies.
