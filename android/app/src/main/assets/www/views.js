@@ -1,6 +1,8 @@
 /* Mr 2 Odds — tab views: Home, Bets, Live, Matches, Days. */
 (function (PR) {
   'use strict';
+  // These Home and Live views are the current implementation; legacy redesign scripts must not replace them.
+  PR.useNativeHomeLive = true;
   const { $, $$, esc, pct, f1, f2, signed, state, settings, fx, pill, koShort, koTime, dayName, toast, selLabel, selShort, selGroup,
     GROUPS, GROUP_ICON, liveVerdict, isLive, isFT, segmented, select, contactCard, matchRow, tzNow, parseLocal, ymd, icon, flag, badge, fxBadge, teamSpan, isUnder } = PR;
   const sh = (ico, title, cls) => `<h2><span class="ico ${cls || ''}">${icon(ico)}</span>${title}</h2>`;
