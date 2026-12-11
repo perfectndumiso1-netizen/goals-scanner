@@ -697,7 +697,8 @@
   PR.views.live = function () {
     const d = state.data; const tracked = live.tracked(); const parts = []; const v = state.liveView || 'tracked';
     const nLive = tracked.filter((f) => isLive(live.for(f))).length; const all = state.liveAll || [];
-    parts.push(`<div class="pr20-live-heading"><span>PLAYREPORT · FOOTBALL</span><h1>Live Centre</h1><p>Live scores grouped by country and competition.</p></div>`);
+    parts.push(`<div class="pr20-live-heading"><span>PLAYREPORT · SPORTS</span><h1>Live Centre</h1><p>Follow live football scores, grouped by country and competition.</p></div>`);
+    parts.push(`<div class="pr20-sports-rail"><button class="active" type="button">⚽ Football</button><button type="button" disabled aria-label="Cricket coming soon">🏏 Cricket <small>soon</small></button><button type="button" disabled aria-label="Tennis coming soon">🎾 Tennis <small>soon</small></button><button type="button" disabled aria-label="Basketball coming soon">🏀 Basketball <small>soon</small></button></div>`);
     parts.push(`<div class="card row compact"><div class="grow small"><span class="status-dot ${nLive || all.length ? 'live' : ''}"></span>${v === 'all' ? `${all.length} match${all.length === 1 ? '' : 'es'} in play worldwide` : `${tracked.length} tracked · ${nLive} in play`}${state.lastLive ? ' · updated ' + new Date(state.lastLive).toTimeString().slice(0, 5) : ''}</div><button class="btn" id="live-refresh">Refresh</button></div>`);
     parts.push(`<div class="card compact">${segmented([['tracked', `${icon('target')} Tracked (${tracked.length})`], ['all', `${icon('live')} All in play (${all.length})`]], v, 'lv')}</div>`);
     if (v === 'all') {
