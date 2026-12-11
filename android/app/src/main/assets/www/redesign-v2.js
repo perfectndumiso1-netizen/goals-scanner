@@ -52,7 +52,7 @@ function future(){
  const now=tzNow();
  return list().filter(f=>{const d=PR.parseLocal(f.kickoff);return d&&d>=now;}).sort((a,b)=>String(a.kickoff).localeCompare(String(b.kickoff)));
 }
-PR.views.home=function(){
+if(!PR.useNativeHomeLive)PR.views.home=function(){
  primary();
  const d=state.data||{},fs=future(),tod=fs.filter(f=>String(f.kickoff).slice(0,10)===PR.ymd(tzNow()));
  const live=PR.live&&PR.live.inPlay?PR.live.inPlay():[];
@@ -101,7 +101,7 @@ PR.views.bets=function(){
  const fb=$('#v2-full-board');if(fb)fb.onclick=()=>{state.analysisMode='board';state.betsView='today';old.bets();bind();};
 };
 
-PR.views.live=function(){
+if(!PR.useNativeHomeLive)PR.views.live=function(){
  primary();
  const all=Array.isArray(state.liveAll)?state.liveAll:[],tracked=PR.live&&PR.live.tracked?PR.live.tracked():[];
  const mode=state.v2LiveMode||'all';
