@@ -926,7 +926,7 @@
     const row = (name, s, wonKey) => s && s.n ? `<tr><td>${name}</td><td class="right">${s[wonKey || 'won']}/${s.n}</td><td class="right"><b>${pct(s.rate)}</b></td><td class="right muted">${pct(s.exp_rate)}</td><td class="right">${f2(s.avg_odds)}</td><td class="right ${s.roi > 0 ? 'good' : s.roi < 0 ? 'bad' : ''}"><b>${signed(s.roi)}</b></td></tr>` : `<tr><td>${name}</td><td class="right muted">0/0</td><td class="right muted">–</td><td class="right muted">–</td><td class="right muted">–</td><td class="right muted">–</td></tr>`;
     const tbl = (rows) => `<table class="tbl head perf" style="margin-top:6px"><tr><th>Scope</th><th class="right">Won</th><th class="right">Hit</th><th class="right">Exp.</th><th class="right">Odds</th><th class="right">Return</th></tr>${rows}</table>`;
     const bo = sf.botd || {};
-    parts.push(`<div class="card"><div class="row"><span class="ico amber">${icon('star')}</span><b>Bets of the day</b></div>${tbl(row('All time', bo.all) + row('Last 30 days', bo['30d']) + Object.values(bo.by_section || {}).map((s) => row(s.title || '', s)).join(''))}<div class="tiny muted">${bo.pending || 0} pending. Up to three picks per section (1X2 · Over 1.5 · Over 2.5 · Corners), overs only.</div></div>`);
+    parts.push(`<div class="card"><div class="row"><span class="ico amber">${icon('star')}</span><b>Today’s Picks</b></div>${tbl(row('All time', bo.all) + row('Last 30 days', bo['30d']) + Object.values(bo.by_section || {}).map((s) => row(s.title || '', s)).join(''))}<div class="tiny muted">${bo.pending || 0} pending. Up to three picks per section (1X2 · Over 1.5 · Over 2.5 · Corners), overs only.</div></div>`);
     const bg = (sf.bets || {}).by_group || {};
     parts.push(`<div class="card"><div class="row"><span class="ico green">${icon('trend')}</span><b>High-probability selections</b></div>${tbl(row('All time', (sf.bets || {}).all) + row('Last 30 days', (sf.bets || {})['30d']) + Object.entries(bg).map(([g, s]) => row(GROUPS[g] || g, s)).join(''))}<div class="tiny muted">${(sf.bets || {}).pending || 0} pending. "Exp." is the model's own predicted hit rate — if the real rate stays below it for weeks, the model is over-confident. Return = flat-stake profit per unit staked.</div></div>`);
     const t = d.tracker || {};
@@ -1082,7 +1082,7 @@ view().innerHTML = parts.join('');
     const d = state.data || {};
     const today = ymd(tzNow());
     const all = (d.fixtures || []).filter((f) => f.date === today && f.data_ok && f.p);
-    const parts = [head('Best of the day', 'the bets to enter today · kick-offs in SAST')];
+    const parts = [head('Today’s Picks', 'the strongest researched selections · kick-offs in SAST')];
     const selsOf = (f) => f.sels || [];
     const detOf = (f) => { const x = PR.detailCached(f.id, f.d); return x && !x.error && x.teams ? x : null; };
     const detFailed = (f) => { const k = PR.detailKey(f.id, f.d); const x = k && state.details[k]; return !!(x && x.error); };
@@ -1432,7 +1432,7 @@ view().innerHTML = parts.join('');
       <div>• A 70% probability still loses about three times in ten — expect run-downs and stay with the plan.</div>
       <div>• Odds do not enter the base model; published probability, data quality and form determine eligibility, and the price is shown on every pick.</div>
       <div>• Check <b>Performance</b> weekly: if the real hit rate sits below the model's predicted rate for weeks, bet smaller.</div>
-      </div><div class="row" style="margin-top:8px;gap:8px"><button class="btn grow" id="adv-perf">Performance &amp; calibration</button><button class="btn grow" id="adv-best">Best of the day</button></div></div>`);
+      </div><div class="row" style="margin-top:8px;gap:8px"><button class="btn grow" id="adv-perf">Performance &amp; calibration</button><button class="btn grow" id="adv-best">Today’s Picks</button></div></div>`);
     // The briefing lives here and only here (user rule 2026-10-27): the Bet Advisor tab is where a viewer watches the
     // day's card read out slowly, match by match, in the same order as the Telegram/YouTube video.
     parts.push(`<div class="card compact briefing-cta"><div class="row"><div class="grow"><div class="b">${icon('sparkle', 'sm')} Today’s briefing</div><div class="tiny muted">Opens with yesterday’s full card — every selection from every video — then today’s <b>Over 1.5 goals &amp; corners</b> picks (Advisor Over 2.5 as fallback) one at a time, with the reasons, both clubs’ last five and the head to head. Only matches with recent stats and a recent head to head appear; no match is repeated. Silent slides, one music track, kick-off times in SAST, and the pacing is deliberately slow. A shortlist for your review — never an instruction to bet.</div></div></div>
@@ -1895,7 +1895,7 @@ view().innerHTML = parts.join('');
     });
     const paintBriefing = () => {
     const slides = briefingSlides();
-    const parts = [head('Bet advisor briefing', 'Goals & corners · 5–8 matches · 08:00 / 16:00 SAST')];
+    const parts = [head('Match Insights briefing', 'Goals & corners · 5–8 matches · 08:00 / 16:00 SAST')];
     if (slides.length < 2) {
       parts.push('<div class="card empty">No qualifying card yet. A briefing requires at least five verified Advisor matches at combined odds 2.00–3.30. Over 1.5 and corners first; Advisor Over 2.5 only as fallback.</div>');
       view().innerHTML = parts.join(''); wireBack(); return;
