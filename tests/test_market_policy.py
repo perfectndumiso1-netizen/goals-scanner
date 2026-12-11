@@ -18,7 +18,7 @@ TEAM_GOALS = ["HO05", "AO05", "HO15", "AO15", "HU15", "AU15"]
 DOUBLE_CHANCE = ["1X", "12", "X2"]
 CARDS = ["KO35", "KU95", "KHO25", "KAU25", "KO55"]
 BTTS = ["BTTS", "NBTTS"]
-DROPPED_2026_10_27 = TEAM_GOALS + DOUBLE_CHANCE + ["KHO25", "KAU25", "KO55", "NBTTS", "O05"]
+DROPPED_2026_10_27 = TEAM_GOALS + DOUBLE_CHANCE + ["KHO25", "KAU25", "NBTTS", "O05"]
 
 
 def test_every_under_in_every_market_is_recognised():
