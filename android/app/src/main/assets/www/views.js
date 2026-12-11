@@ -6,7 +6,7 @@
   const sh = (ico, title, cls) => `<h2><span class="ico ${cls || ''}">${icon(ico)}</span>${title}</h2>`;
   const view = () => $('#view');
   const MK = { O15: 'Over 1.5 goals', O25: 'Over 2.5 goals', BTTS: 'Both teams to score' };
-  const FAMILY = { goals: ['goals', 'btts', 'team'], corners: ['corners'], cards: ['cards'] };
+  const FAMILY = { result: ['result'], goals: ['goals', 'btts', 'team'], corners: ['corners'], cards: ['cards'] };
   const majorOnly = () => settings.leagues === 'major';
   const inScope = (f) => !majorOnly() || !f || f.major;
 
@@ -626,7 +626,7 @@
     const winAll = !!state.safestAll;
     const lst = bestPerMatch(winAll ? all : all.filter(sameDay), (b) => b.fixture, (b) => b.p);
     const nToday = all.filter(sameDay).length;
-    const groupOptions = [['all', 'All markets'], ['goals', 'Goals (Over 1.5 / 2.5)'], ['btts', 'BTTS'], ['cards', 'Bookings'], ['corners', 'Corners']];
+    const groupOptions = [['all', 'All markets'], ['result', 'Full-time results (1X2)'], ['goals', 'Goals (Over 1.5 / 2.5)'], ['btts', 'BTTS'], ['cards', 'Bookings'], ['corners', 'Corners']];
     parts.push(`<div class="card compact">${leagueChips()}<div class="chips small-chips" style="margin-top:6px">
       <button class="chip tapchip ${!winAll ? 'on' : ''}" data-scope="today">📅 Today (${nToday})</button>
       <button class="chip tapchip ${winAll ? 'on' : ''}" data-scope="all">🗓 Next 60 days (${all.length})</button></div>
@@ -645,9 +645,9 @@
     const minP = settings.hiP || 0.7; const groups = FAMILY[fam] || [fam];
     const famFloor = (sel) => (minP <= 0.7 && PR.SEL_FLOOR[sel] != null ? PR.SEL_FLOOR[sel] : minP);   // Over 2.5 starts from 55% (user rule 2026-10-17)
     const safe = bestPerMatch(safeList(fam), (b) => b.fixture, (b) => b.p);
-    const title = { goals: 'Goals markets', btts: 'BTTS', corners: 'Corners', cards: 'Bookings' }[fam] || fam;
+    const title = { result: 'Full-time results (1X2)', goals: 'Goals markets', btts: 'BTTS', corners: 'Corners', cards: 'Bookings' }[fam] || fam;
     parts.push(`<div class="card compact">${leagueChips()}<div class="filters" style="margin-top:6px"><label>Probability ≥ ${select('f-hip', [[0.7, '70%'], [0.75, '75%'], [0.8, '80%'], [0.85, '85%'], [0.9, '90%']], minP)}</label></div>
-      <div class="tiny muted">${fam === 'goals' ? 'Over 1.5, Over 2.5 and the other goals lines (Over 2.5 starts from 55%).' : fam === 'corners' ? 'Total and team corners — modelled where reliable corner statistics are available.' : fam === 'cards' ? 'Total bookings overs — both teams need at least 10 matches with card statistics; team bookings are not offered.' : 'Both teams to score — selections require a verified Sportybet Yes/No price.'} High-probability selections first, then every other selection at or above the threshold.</div></div>`);
+      <div class="tiny muted">${fam === 'result' ? 'Home win, draw and away win. The board ranks the published joint 1X2 probabilities; each match page shows all three outcomes.' : fam === 'goals' ? 'Over 1.5, Over 2.5 and the other goals lines (Over 2.5 starts from 55%).' : fam === 'corners' ? 'Total and team corners — modelled where reliable corner statistics are available.' : fam === 'cards' ? 'Total bookings overs — both teams need at least 10 matches with card statistics; team bookings are not offered.' : 'Both teams to score — selections require a verified Sportybet Yes/No price.'} High-probability selections first, then every other selection at or above the threshold.</div></div>`);
     if (safe.length) parts.push(`<div class="card compact"><div class="row"><div class="grow b">${icon('trend', 'sm')} High-probability ${title.toLowerCase()}</div><span class="chip good">${safe.length}</span></div><table class="tbl">${safe.map((b) => safeRow(b)).join('')}</table></div>`);
     // other high-probability selections need the per-match details; use the index's top/safe and the priced flag
     const lst = [];
