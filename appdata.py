@@ -530,7 +530,7 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "h2h": [{"date": _date(m["date"]), "home": m["home"], "away": m["away"], "hg": int(m["hg"]), "ag": int(m["ag"]),
                      "league": m.get("league")} for m in r.h2h[:10]],
             "league_ctx": {"btts": _f(getattr(r.div_avg, "btts_rate", None))},
-            # sels: [sel, p (model), p_model, p_market (implied), odds, disagreement flag, diff pp, EV]
+            # sels: [sel, p (published), p_model (pre-publication model), p_market (de-vigged), odds, disagreement flag, model-market pp, published EV]
             "sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d["diff"] else 0, d.get("diff_pp"), d.get("ev")] for d in sels],
             "trends": r.trends or {},
             # per-fixture news (home / away / the fixture itself). Context only — never a model input.
