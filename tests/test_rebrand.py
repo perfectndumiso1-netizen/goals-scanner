@@ -32,6 +32,7 @@ def test_public_app_brand_and_theme_references_are_consistent():
     names = ET.parse(MAIN/'res/values/strings.xml').getroot()
     assert names.find("string[@name='app_name']").text == 'PlayReport'
     index = (WWW/'index.html').read_text()
+    assert 'views.js?v=1.6.94' in index and 'redesign-v5.css?v=1.6.94' in index
     assert '<title>PlayReport</title>' in index
     assert '<div class="title">PlayReport</div>' in index
     assert 'data-tab="home"' in index and '>Discover</button>' in index
