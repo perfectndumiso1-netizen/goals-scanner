@@ -657,7 +657,7 @@
     if (lst.length) {
       const key = 'fam_' + fam; const max = state.expanded[key] ? lst.length : 25;
       parts.push(`<div class="card compact"><div class="row"><div class="grow b">${icon('trend', 'sm')} Other qualifying selections${minP > 0.7 ? ' ≥ ' + pct(minP) : ' · market-specific floors'}</div><span class="chip">${lst.length}</span></div><table class="tbl">${lst.slice(0, max).map((x) => selRow(x.f, x.s)).join('')}</table>${lst.length > max ? `<button class="btn wide" data-more="${key}">Show all ${lst.length}</button>` : ''}</div>`);
-    } else if (!safe.length) parts.push(`<div class="card empty">Nothing at or above ${pct(minP)} in ${title.toLowerCase()} right now.</div>`);
+    } else if (!safe.length) parts.push(`<div class="card empty">Nothing currently qualifies in ${title.toLowerCase()} at its market-specific floor.</div>`);
   }
   function renderPicks(parts) {
     const d = state.data, m = d.meta;
