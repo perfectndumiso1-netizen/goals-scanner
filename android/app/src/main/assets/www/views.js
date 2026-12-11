@@ -499,6 +499,20 @@
       PR.setTab('live');
     }
   }
+  function matchInsightsCard(d) {
+    const record = d.advisor || {};
+    const settled = Number(record.settled || 0);
+    const wins = Number(record.wins || 0);
+    const losses = Number(record.losses || 0);
+    const rate = settled ? pct(wins / settled) : '–';
+    const recent = (record.recent || []).filter((r) => String(r.status || '').toLowerCase() !== 'pending').slice(0, 2);
+    const recentRows = recent.map((r) => `<div class="mi-result"><span><b>${esc(r.home || '')} v ${esc(r.away || '')}</b><small>${esc(r.label || r.sel || '')} · ${esc(r.match_date || '')}</small></span><strong class="${['won','hit'].includes(String(r.status || '').toLowerCase()) ? 'good' : 'bad'}">${esc(String(r.status || '').toUpperCase())}</strong></div>`).join('');
+    return `<section class="pr20-insights">
+      <div class="pr20-section-head"><div><span class="pr20-eyebrow">MODEL RESEARCH</span><h2>Match Insights</h2><p>Evidence-led selections and a transparent settled record.</p></div><button type="button" class="pr20-text-link" data-page-go="advisor">Explore ${icon('next','sm')}</button></div>
+      <div class="pr20-record-grid"><div><b>${rate}</b><small>Settled hit rate</small></div><div><b>${settled}</b><small>Settled selections</small></div><div><b>${wins}–${losses}</b><small>Wins · losses</small></div></div>
+      ${recentRows ? `<div class="pr20-results">${recentRows}</div>` : `<div class="pr20-note">Settled performance will appear here as verified results are recorded. Pending selections are not included.</div>`}
+    </section>`;
+  }
   PR.views.home = function () {
     const d = state.data, m = d.meta, sf = d.safe || { bets: [] }; const parts = [];
     const todayFixtures = matchdayFixtures(d.fixtures, false);
