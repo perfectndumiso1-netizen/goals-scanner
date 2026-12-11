@@ -981,7 +981,8 @@ def dedupe_results(results: pd.DataFrame) -> pd.DataFrame:
             day = pd.Timestamp(date).strftime("%Y-%m-%d")
         except (TypeError, ValueError):
             day = str(date)[:10]
-        keys.append("|".join((str(country or "").strip().casefold(), day, sporty.norm(home), sporty.norm(away))))
+        country_key = "" if pd.isna(country) else str(country).strip().casefold()
+        keys.append("|".join((country_key, day, sporty.norm(home), sporty.norm(away))))
     out = results.assign(__fixture_key=keys)
     if {"hg", "ag"}.issubset(out.columns):
         conflicts = set()
