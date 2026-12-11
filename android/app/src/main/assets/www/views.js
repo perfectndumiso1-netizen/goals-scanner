@@ -715,8 +715,9 @@
             state.liveTeams[fid] = [e.home, e.away, e.country || ''];   // country pins the name fallback (wrong-match guard)
             const f = e.fixture ? fx(e.fixture) : null; const sub = f ? `<span class="chip brand">analysed</span>${f.safe ? ` <b>${esc(selLabel(f.safe[0], f.home, f.away))}</b> · ${esc(liveVerdict(f.safe[0], state.live[e.eid]).text)}` : ''}` : '';
             parts.push(matchRow(m, { live: state.live[e.eid], tap: true, short: true, sub, right: '' })); });
+          parts.push('</section>');
         });
-        parts.push('</section>');
+        parts.push('</div>');
       }
     } else {
       if (!tracked.length) parts.push(`<div class="card empty">Nothing to follow in this window.</div>`);
