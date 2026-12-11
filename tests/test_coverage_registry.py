@@ -250,6 +250,33 @@ def test_add_news_patches_only_active_leagues(tmp_path):
     assert d["news"]["league"] and set(d["news"]["teams"]) == {"A1", "A2"}
 
 
+
+def test_research_queue_manifest_includes_off_diet_fixtures(tmp_path):
+    stage = _stage("c/l", "Country", "League", [("202612101500", "Alpha", "Beta", None, None)])
+    _write(tmp_path / "stages", stage)
+    events = [{
+        "status": "NS",
+        "kickoff": datetime(2026, 12, 12, 12, 0),
+        "ccd": "c",
+        "scd": "l",
+        "eid": "provider-123",
+        "home": "Alpha",
+        "away": "Beta",
+    }]
+    out = tmp_path / "out"
+    leagues.build(tmp_path / "stages", datetime(2026, 12, 11, 12, 0), out,
+                  events=events, allow=lambda country, league: False)
+    manifest = json.loads((out / "research-queue.json").read_text(encoding="utf-8"))
+    assert manifest["count"] == 1
+    fixture = manifest["fixtures"][0]
+    assert fixture["fixture_id"] == "2026-12-12|Country|Alpha|Beta"
+    assert fixture["provider_fixture_id"] == "provider-123"
+    assert fixture["kickoff_at"].endswith("+02:00")
+    # The betting-model diet may hide this competition from the app league index,
+    # but it must not suppress the separate AI research queue.
+    assert json.loads((out / "fixtures.json").read_text(encoding="utf-8"))["count"] == 0
+
+
 def test_team_index_written(tmp_path):
     import teamstats as ts
     rows = []
