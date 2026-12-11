@@ -30,12 +30,12 @@ def test_discover_visuals_are_responsive_and_respect_reduced_motion():
     assert ":focus-visible" in css
 
 
-def test_release_version_is_16092():
+def test_release_version_is_16093():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
     assert '?: "92").toInt()' in gradle
     assert '?: "1.6.92"' in gradle
-    assert notes.startswith("## What’s new — PlayReport 1.6.92")
+    assert notes.startswith("## What’s new — PlayReport 1.6.93")
 
 
 def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
@@ -49,7 +49,7 @@ def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
     assert "WindowInsetsCompat.Type.displayCutout()" in native
 
 
-def test_playreport_1692_five_destination_product_redesign_is_loaded():
+def test_playreport_1693_five_destination_product_redesign_is_loaded():
     html = (WWW / "index.html").read_text()
     css = (WWW / "redesign-v3.css").read_text()
     js = (WWW / "redesign-v3.js").read_text()
@@ -64,5 +64,5 @@ def test_playreport_1692_five_destination_product_redesign_is_loaded():
     assert "pr92-meter" in js and "PUBLISHED FIXTURE INDEX" in js
     assert '?: "92").toInt()' in gradle
     assert '?: "1.6.92"' in gradle
-    assert 'APP_VERSION_NAME: "1.6.92"' in workflow
-    assert notes.startswith("## What’s new — PlayReport 1.6.92")
+    assert 'APP_VERSION_NAME: "1.6.93"' in workflow
+    assert notes.startswith("## What’s new — PlayReport 1.6.93")
