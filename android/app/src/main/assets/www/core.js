@@ -268,7 +268,7 @@ window.PR = (function () {
    *  KU35 / KHU25 / KAU25 (cards) and NBTTS (no BTTS). The old pattern let the team-level corner and card unders through. */
   const isUnder = (sel) => /^(?:NBTTS|(?:[HA]|C[HA]?|K[HA]?)?U\d+)$/.test(sel || '');
   /** user rules 2026-10-17: team goals (HO05, AU15 …) and double chance (1X, 12, X2) are dropped altogether, and
-   *  Over 2.5 and BTTS START from a 55% model probability (everything else keeps its own bar). The server applies the
+   *  Over 2.5 and enabled BTTS START from a 55% published probability (everything else keeps its own bar). The server applies the
    *  same policy (policy.py); the app repeats it so a payload published before the change cannot show them either. */
   // 2026-10-27 model review: the families the Python policy dropped (policy.family_of) — unders, double chance,
   // cards / bookings, BTTS and Over 0.5 — are hidden client-side too, so an old cached payload cannot resurrect them.
