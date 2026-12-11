@@ -937,30 +937,69 @@ def compute_div_avgs(results: pd.DataFrame, now: datetime) -> dict[str, DivAvg]:
     return out
 
 
-def dedupe_results(results: pd.DataFrame) -> pd.DataFrame:
-    """One row per real match: the same fixture arrives from more than one source and must not count twice.
+def validate_result_pool(results: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """Fail closed on malformed or future-dated historical results before they reach any model."""
+    if results is None or results.empty:
+        return results
+    required = ("date", "home", "away", "hg", "ag")
+    if not all(col in results.columns for col in required):
+        log.warning("History integrity: result pool is missing required columns")
+        return results.iloc[0:0].copy()
+    out = results.copy()
+    out["date"] = pd.to_datetime(out["date"], errors="coerce")
+    out["hg"] = pd.to_numeric(out["hg"], errors="coerce")
+    out["ag"] = pd.to_numeric(out["ag"], errors="coerce")
+    names_ok = out["home"].fillna("").astype(str).str.strip().ne("") & out["away"].fillna("").astype(str).str.strip().ne("")
+    scores_ok = (out["hg"].notna() & out["ag"].notna()
+                 & np.isfinite(out["hg"]) & np.isfinite(out["ag"])
+                 & (out["hg"] >= 0) & (out["ag"] >= 0)
+                 & ((out["hg"] % 1).abs() < 1e-9) & ((out["ag"] % 1).abs() < 1e-9))
+    dates_ok = out["date"].notna() & (out["date"].dt.normalize() <= pd.Timestamp(now.date()))
+    valid = names_ok & scores_ok & dates_ok
+    removed = int((~valid).sum())
+    if removed:
+        log.warning("History integrity: rejected %d malformed, incomplete or future-dated result row(s)", removed)
+    return out.loc[valid].reset_index(drop=True)
 
-    The history pool is a concat of the domestic feeds, the extra-league feeds and the world archive, so a completed
-    match can land in it two or three times (different source, same clubs and date). Every statistic built on the
-    pool then counts that match two or three times: "last five" showed the same 2-3 twice, the sample size `n` was
-    inflated, and the form list a video reads was really three matches described as five. Found while cross-checking
-    live picks against the internet on 2026-10-28 (Aberdeen's last five held Dundee United 2-3 twice). The first row
-    wins, which keeps the more specific domestic feed over the archive, and the score columns are compared so a
-    genuinely corrected result is not silently merged away.
+
+def dedupe_results(results: pd.DataFrame) -> pd.DataFrame:
+    """Keep one verified score per real fixture; exclude a fixture if sources disagree on its final score.
+
+    Team aliases are canonicalised before matching. Identical copies keep the first row (the pool is ordered with
+    domestic feeds before the world archive). Conflicting scorelines are not resolved by guessing which provider
+    is right: every copy of that fixture is excluded from modelling and the conflict is logged.
     """
     if results is None or results.empty:
         return results
     need = ("country", "date", "home", "away")
     if not all(col in results.columns for col in need):
         return results
-    key = []
-    for _i, row in results[list(need)].iterrows():
-        key.append("|".join(" ".join(str(row[col]).strip().lower().split()) for col in need))
-    out = results.assign(__k=key)
-    for score in ("hg", "ag"):
-        if score in out.columns:
-            out["__k"] = out["__k"] + "|" + out[score].astype(str)
-    return out.drop_duplicates(subset="__k", keep="first").drop(columns="__k").reset_index(drop=True)
+    keys = []
+    for row in results[list(need)].itertuples(index=False, name=None):
+        country, date, home, away = row
+        try:
+            day = pd.Timestamp(date).strftime("%Y-%m-%d")
+        except (TypeError, ValueError):
+            day = str(date)[:10]
+        keys.append("|".join((str(country or "").strip().casefold(), day, sporty.norm(home), sporty.norm(away))))
+    out = results.assign(__fixture_key=keys)
+    if {"hg", "ag"}.issubset(out.columns):
+        conflicts = set()
+        conflict_rows = 0
+        for key, group in out.groupby("__fixture_key", sort=False):
+            scores = group[["hg", "ag"]].dropna().drop_duplicates()
+            if len(scores) > 1:
+                conflicts.add(key)
+                conflict_rows += len(group)
+        if conflicts:
+            log.error("History integrity: excluded %d fixture(s) (%d rows) with conflicting final scores",
+                      len(conflicts), conflict_rows)
+            out = out[~out["__fixture_key"].isin(conflicts)]
+    before = len(out)
+    out = out.drop_duplicates(subset="__fixture_key", keep="first")
+    if len(out) < before:
+        log.info("History integrity: removed %d duplicate result row(s)", before - len(out))
+    return out.drop(columns="__fixture_key").reset_index(drop=True)
 
 
 def make_long(results: pd.DataFrame, div_avgs: dict[str, DivAvg]) -> pd.DataFrame:
@@ -3362,11 +3401,9 @@ def main() -> None:
     world_all = archive.results_frame(since - timedelta(days=365 * 3)) if archive is not None else pd.DataFrame()
     pool = pd.concat([f for f in (main_all, extra_all, world_all) if f is not None and not f.empty] or [empty_results()],
                      ignore_index=True)
-    pool = pool.dropna(subset=["date", "hg", "ag"]).sort_values("date", ascending=False).reset_index(drop=True)
-    before = len(pool)
+    pool = validate_result_pool(pool, now)
+    pool = pool.sort_values("date", ascending=False, kind="stable").reset_index(drop=True)
     pool = dedupe_results(pool)
-    if len(pool) < before:
-        log.info("History pool: dropped %d duplicate match row(s) (the same fixture from two sources)", before - len(pool))
     results = pool[pool["date"] >= since].reset_index(drop=True)
     log.info("History pool: %d matches for the model (%d incl. older seasons for head-to-head; %d from Livescore)",
              len(results), len(pool), 0 if world_all is None or world_all.empty else len(world_all))
