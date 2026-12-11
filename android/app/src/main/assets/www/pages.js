@@ -254,13 +254,36 @@
   function matchOverview(parts, f, s) {
     const xg = f.xg || {}; const q = f.quality || null; const conf = f.confidence || {};
     const mk = xg.market_home != null ? `<div class="cell" style="display:inline-block;margin-left:10px"><div class="k">Market xG</div><div class="v muted">${f1(xg.market_home)} – ${f1(xg.market_away)}</div><div class="tiny muted">total ${f2(xg.market_total)}</div></div>` : `<div class="cell" style="display:inline-block;margin-left:10px"><div class="k">Market xG</div><div class="v muted">N/A</div><div class="tiny muted">no prices</div></div>`;
-    const x12 = f.x12;
-    const probLabel = Array.isArray(x12) ? '1X2 · pre-publication model' : 'goals · published probability';
-    const ringSet = Array.isArray(x12) ? `${ring(x12[0] || 0, 'Home win')}${ring(x12[1] || 0, 'Draw')}${ring(x12[2] || 0, 'Away win')}` : `${ring(f.p.O15, 'Over 1.5')}${ring(f.p.O25, 'Over 2.5')}${ring(f.p.BTTS, 'BTTS')}`;
-    parts.push(`<div class="card"><div class="model-head"><span class="t">Model &amp; published probabilities</span><span class="tiny muted">${probLabel}</span></div>
-      <div class="row"><div class="grow"><div class="cell" style="display:inline-block"><div class="k">Model xG</div><div class="v">${f1(xgH(f))} – ${f1(xgA(f))}</div><div class="tiny muted">total ${f2(xg.total)}</div></div>${mk}</div>
-      <div class="rings" style="flex:2">${ringSet}</div></div>
-      <div class="tiny muted" style="margin-top:8px"><b>Probability layers:</b> the base statistical model uses football data only. Published selection probabilities follow the separate market-anchor policy (25% model / 75% de-vigged market when priced, subject to caps). The 1X2 rings show pre-publication model values; the goals rings show published values. Confidence ${esc(conf.O25 || 'N/A')}${q ? ` · data quality ${esc(q.overall)}` : ''} · samples ${(f.teams.home || {}).n || 0} / ${(f.teams.away || {}).n || 0} matches · league avg ${f2((f.league_avg.home_goals || 0) + (f.league_avg.away_goals || 0))} goals, O2.5 in ${pct(f.league_avg.o25)}${xg.market_total != null ? ` · model v market total ${(xg.total - xg.market_total) >= 0 ? '+' : ''}${f2(xg.total - xg.market_total)}` : ''}</div></div>`);
+    const x12 = f.x12 || {};
+    const x12pub = f.x12_published || {};
+    const x12mkt = f.x12_published_market || {};
+    const model12 = {H: Array.isArray(x12) ? x12[0] : x12.H, D: Array.isArray(x12) ? x12[1] : x12.D, A: Array.isArray(x12) ? x12[2] : x12.A};
+    const published12 = {H: x12pub.H != null ? x12pub.H : (Array.isArray(f.x12_published) ? f.x12_published[0] : null),
+                         D: x12pub.D != null ? x12pub.D : (Array.isArray(f.x12_published) ? f.x12_published[1] : null),
+                         A: x12pub.A != null ? x12pub.A : (Array.isArray(f.x12_published) ? f.x12_published[2] : null)};
+    const ringSet = ring(published12.H != null ? published12.H : (model12.H || 0), 'Home win')
+      + ring(published12.D != null ? published12.D : (model12.D || 0), 'Draw')
+      + ring(published12.A != null ? published12.A : (model12.A || 0), 'Away win');
+    parts.push('<div class="card"><div class="model-head"><span class="t">Full-time result · 1X2</span><span class="tiny muted">Home / Draw / Away</span></div>'
+      + '<div class="row"><div class="grow"><div class="cell" style="display:inline-block"><div class="k">Model xG</div><div class="v">' + f1(xgH(f)) + ' – ' + f1(xgA(f)) + '</div><div class="tiny muted">total ' + f2(xg.total) + '</div></div>' + mk + '</div>'
+      + '<div class="rings" style="flex:2">' + ringSet + '</div></div>'
+      + '<table class="tbl head" style="margin-top:8px"><tr><th>Outcome</th><th class="right">Model</th><th class="right">Published</th><th class="right">Market</th></tr>'
+      + ['H','D','A'].map((k) => '<tr><td>' + (k === 'H' ? esc(f.home) + ' win' : k === 'D' ? 'Draw' : esc(f.away) + ' win') + '</td><td class="right">' + pct(model12[k]) + '</td><td class="right b">' + pct(published12[k]) + '</td><td class="right">' + pct(x12mkt[k]) + '</td></tr>').join('')
+      + '</table><div class="tiny muted" style="margin-top:8px">Model = Dixon–Coles football-data probability. Published = selection probability after the market-anchor policy when a verified price exists. Market = de-vigged Sportybet probability. Confidence ' + esc(conf.O25 || 'N/A') + (q ? ' · data quality ' + esc(q.overall) : '') + ' · samples ' + ((f.teams.home || {}).n || 0) + ' / ' + ((f.teams.away || {}).n || 0) + ' matches.</div></div>');
+    const gp = f.p || {};
+    parts.push('<div class="card compact"><div class="b">Goals predictions · published</div><div class="grid4" style="margin-top:6px">'
+      + '<div class="cell"><div class="k">Over 1.5</div><div class="v">' + pct(gp.O15) + '</div></div>'
+      + '<div class="cell"><div class="k">Over 2.5</div><div class="v">' + pct(gp.O25) + '</div><div class="tiny muted">model ' + pct(gp.model_O25 != null ? gp.model_O25 : gp.final_O25) + '</div></div>'
+      + '<div class="cell"><div class="k">BTTS</div><div class="v">' + pct(gp.BTTS) + '</div><div class="tiny muted">model ' + pct(gp.model_BTTS != null ? gp.model_BTTS : gp.final_BTTS) + '</div></div>'
+      + '</div><div class="tiny muted">BTTS remains analysis-visible without a price; only price-verified BTTS selections can enter recommendation lists.</div></div>');
+    const cards = f.cards || {};
+    const cardLines = cards.p && cards.p.total ? ['3.5','4.5','5.5'].filter((line) => cards.p.total[line] != null) : [];
+    if (cards.total != null || cardLines.length) {
+      parts.push('<div class="card compact"><div class="row"><div class="grow b">Bookings model · yellow + red cards</div><span class="tiny muted">' + esc(cards.evidence || 'N/A') + ' evidence</span></div>'
+        + '<div class="grid3" style="margin-top:6px"><div class="cell"><div class="k">Home expected</div><div class="v">' + f2(cards.home) + '</div></div><div class="cell"><div class="k">Away expected</div><div class="v">' + f2(cards.away) + '</div></div><div class="cell"><div class="k">Total expected</div><div class="v">' + f2(cards.total) + '</div></div></div>'
+        + (cardLines.length ? '<table class="tbl" style="margin-top:6px"><tr><th>Total bookings</th><th class="right">Model probability</th></tr>' + cardLines.map((line) => '<tr><td>Over ' + line + '</td><td class="right b">' + pct(cards.p.total[line]) + '</td></tr>').join('') + '</table>' : '<div class="tiny muted">No supported total-bookings lines for this match.</div>')
+        + '<div class="tiny muted" style="margin-top:4px">Card-stat samples: home ' + (cards.n ? cards.n[0] : 0) + ' · away ' + (cards.n ? cards.n[1] : 0) + '. Low-sample fixtures are not eligible for bookings selections.</div></div>');
+    }
     if (f.scores && f.scores.length) {
       const cov = f.scores.reduce((a, sc) => a + (sc[2] || 0), 0);
       parts.push(`<div class="card compact"><div class="row"><div class="grow b">Most likely scorelines</div><span class="tiny muted">Dixon-Coles model</span></div>
