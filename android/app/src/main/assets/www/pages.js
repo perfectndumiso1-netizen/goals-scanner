@@ -269,7 +269,7 @@
       + '<div class="rings" style="flex:2">' + ringSet + '</div></div>'
       + '<table class="tbl head" style="margin-top:8px"><tr><th>Outcome</th><th class="right">Model</th><th class="right">Published</th><th class="right">Market</th></tr>'
       + ['H','D','A'].map((k) => '<tr><td>' + (k === 'H' ? esc(f.home) + ' win' : k === 'D' ? 'Draw' : esc(f.away) + ' win') + '</td><td class="right">' + pct(model12[k]) + '</td><td class="right b">' + pct(published12[k]) + '</td><td class="right">' + pct(x12mkt[k]) + '</td></tr>').join('')
-      + '</table><div class="tiny muted" style="margin-top:8px">Model = Dixon–Coles football-data probability. Published = selection probability after the market-anchor policy when a verified price exists. Market = de-vigged Sportybet probability. Confidence ' + esc(conf.O25 || 'N/A') + (q ? ' · data quality ' + esc(q.overall) : '') + ' · samples ' + ((f.teams.home || {}).n || 0) + ' / ' + ((f.teams.away || {}).n || 0) + ' matches.</div></div>');
+      + '</table><div class="tiny muted" style="margin-top:8px">Model = Dixon–Coles football-data probability. Published = the joint 25% model / 75% market blend when all three prices exist; otherwise it is the normalized model distribution. Market = de-vigged Sportybet probability. Confidence ' + esc(conf.O25 || 'N/A') + (q ? ' · data quality ' + esc(q.overall) : '') + ' · samples ' + ((f.teams.home || {}).n || 0) + ' / ' + ((f.teams.away || {}).n || 0) + ' matches.</div></div>');
     const gp = f.p || {};
     parts.push('<div class="card compact"><div class="b">Goals predictions · published</div><div class="grid4" style="margin-top:6px">'
       + '<div class="cell"><div class="k">Over 1.5</div><div class="v">' + pct(gp.O15) + '</div></div>'
