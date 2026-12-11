@@ -52,7 +52,7 @@
       diff_pp: s.length > 6 ? s[6] : null, ev: s.length > 7 ? s[7] : null
     } : s);
     const bySel = Object.fromEntries(sels.filter((s) => s && s.sel).map((s) => [s.sel, s]));
-    const generated = state.data && state.data.meta ? state.data.meta.generated : '';
+    const generated = x.analysis_asof || (state.data && state.data.meta ? state.data.meta.generated : '');
     const anchor = (x.context || {}).market_anchor || {};
     const weight = Number.isFinite(Number(anchor.weight)) ? Number(anchor.weight) : null;
     const basis = anchor.enabled && weight != null
