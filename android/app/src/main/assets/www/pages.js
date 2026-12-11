@@ -471,7 +471,7 @@
         ${xm ? `<tr><td>1X2 model</td><td class="right">${pct(x12(f, 'H'))}</td><td class="right">${pct(x12(f, 'A'))}</td><td class="right tiny muted">draw ${pct(x12(f, 'D'))}</td></tr><tr><td>1X2 market implied<div class="tiny muted">${esc(xm.source || '')}</div></td><td class="right">${pct(xm.H)}</td><td class="right">${pct(xm.A)}</td><td class="right tiny muted">draw ${pct(xm.D)}</td></tr>` : ''}</table>
         <div class="tiny muted" style="margin-top:4px">Per-selection pre-publication model / published probability / market / difference / EV: see the Markets tab. The base statistical model is never tuned to agree with the bookmaker.</div></div>`);
     }
-    parts.push(`<div class="card tiny muted"><b>Traceability:</b> final probability ← Dixon-Coles score matrix ← model xG ← league baseline × shrunk ratings ← time-weighted, league-normalised goals of the matches listed above ← results feeds (football-data.co.uk / Livescore).</div>`);
+    parts.push(`<div class="card tiny muted"><b>Traceability:</b> base model probability ← Dixon-Coles score matrix ← model xG ← league baseline × shrunk ratings ← time-weighted, league-normalised goals of the matches listed above ← results feeds (football-data.co.uk / Livescore). Published selection probability ← publication policy applied to the pre-publication model and de-vigged market.</div>`);
   }
   function cmpRow(label, a, b, fmt, higherBetter) {
     fmt = fmt || f2; const av = a == null || isNaN(a) ? null : +a, bv = b == null || isNaN(b) ? null : +b;
