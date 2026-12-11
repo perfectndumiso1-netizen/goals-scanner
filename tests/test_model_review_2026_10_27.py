@@ -248,6 +248,8 @@ def test_match_page_payload_exposes_draw_and_joint_1x2_fields():
     assert "Full-time result · 1X2" in pages
     assert "x12_published" in pages and "x12_published_market" in pages
     assert "Bookings model" in pages and "Over 2.5" in pages and "BTTS" in pages
+    views = (ROOT / "android/app/src/main/assets/www/views.js").read_text(encoding="utf-8")
+    assert "Full-time results (1X2)" in views and "result: ['result']" in views
 
 
 def test_the_detail_file_declares_the_anchor_and_its_inputs():
