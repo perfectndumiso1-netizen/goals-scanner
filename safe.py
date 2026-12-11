@@ -416,7 +416,7 @@ def selections(r) -> list[Sel]:
     h, d, a = sb.get("1X2") or (None, None, None)
     m = markets.power_demargin([h, d, a]) if all(o and o > 1 for o in (h, d, a)) else None
     model_x12 = [x12.get("H"), x12.get("D"), x12.get("A")]
-    published_x12 = policy.publish_1x2(model_x12, m)
+    published_x12 = policy.publish_1x2(model_x12, m) if all(_valid(p) for p in model_x12) else None
     if published_x12 is not None:
         for code, o, idx in (("H", h, 0), ("D", d, 1), ("A", a, 2)):
             add(code, x12.get(code), m[idx] if m else None, o, published_x12[idx])
