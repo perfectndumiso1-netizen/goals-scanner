@@ -399,7 +399,7 @@
   function matchData(parts, f) {
     const q = f.quality, ev = f.evidence, ex = f.explain, mk = f.market, h2h = f.h2h_meta, conf = f.confidence || {};
     if (!q || !ev) { parts.push(`<div class="card empty">No data audit for this match yet — it was analysed before the data-first engine. The next scan adds it.</div>`); return; }
-    parts.push(`<div class="card tiny muted"><b>Vocabulary.</b> Historical frequency = what happened in the sample ("scored in 9 of 10" = 90%). Model probability = the football-data model. Market implied = the bookmaker price with the margin removed (comparison only, never a model input). Missing data is shown as N/A, never as 0.</div>`);
+    parts.push(`<div class="card tiny muted"><b>Vocabulary.</b> Historical frequency = what happened in the sample ("scored in 9 of 10" = 90%). Base model probability = the football-data model. Published probability = the selection value after the market-anchor policy. Market implied = the bookmaker price with the margin removed. Prices never enter the base statistical model. Missing data is shown as N/A, never as 0.</div>`);
     // 0. live research / context (present only for fixtures the research layer has covered)
     //    Base probability -> any bounded context adjustment -> final probability, with the facts and sources.
     const cx = f.context;
@@ -469,7 +469,7 @@
         <tr><td>Model xG</td><td class="right"><b>${f2(x.model_home)}</b></td><td class="right"><b>${f2(x.model_away)}</b></td><td class="right"><b>${f2(x.model_total)}</b></td></tr>
         <tr><td>Market xG${x.market_source ? `<div class="tiny muted">${esc(x.market_source)}</div>` : ''}</td><td class="right">${na(x.market_home, f2)}</td><td class="right">${na(x.market_away, f2)}</td><td class="right">${na(x.market_total, f2)}${x.gap_total != null ? `<div class="tiny muted">gap ${x.gap_total >= 0 ? '+' : ''}${f2(x.gap_total)}</div>` : ''}</td></tr>
         ${xm ? `<tr><td>1X2 model</td><td class="right">${pct(x12(f, 'H'))}</td><td class="right">${pct(x12(f, 'A'))}</td><td class="right tiny muted">draw ${pct(x12(f, 'D'))}</td></tr><tr><td>1X2 market implied<div class="tiny muted">${esc(xm.source || '')}</div></td><td class="right">${pct(xm.H)}</td><td class="right">${pct(xm.A)}</td><td class="right tiny muted">draw ${pct(xm.D)}</td></tr>` : ''}</table>
-        <div class="tiny muted" style="margin-top:4px">Per-selection model / market / difference / EV: see the Markets tab. The model is never tuned to agree with the bookmaker.</div></div>`);
+        <div class="tiny muted" style="margin-top:4px">Per-selection pre-publication model / published probability / market / difference / EV: see the Markets tab. The base statistical model is never tuned to agree with the bookmaker.</div></div>`);
     }
     parts.push(`<div class="card tiny muted"><b>Traceability:</b> final probability ← Dixon-Coles score matrix ← model xG ← league baseline × shrunk ratings ← time-weighted, league-normalised goals of the matches listed above ← results feeds (football-data.co.uk / Livescore).</div>`);
   }
