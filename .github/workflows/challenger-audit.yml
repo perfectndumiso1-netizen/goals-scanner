@@ -4,10 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [research/challenger-model-audit]
-    paths:
-      - "backtest/challenger_study.py"
-      - "backtest/backtest.py"
-      - ".github/workflows/challenger-audit.yml"
 
 permissions:
   contents: write
