@@ -90,6 +90,41 @@ def _anchored(det: dict) -> tuple[float, bool]:
     return allow, True
 
 
+def selection_integrity_errors(det: dict) -> list[str]:
+    """Check that selection probabilities, market comparisons and EV all use their declared probability layer."""
+    errors: list[str] = []
+    for i, row in enumerate(det.get("sels") or []):
+        if isinstance(row, dict):
+            code, pub, model = row.get("sel", f"row {i}"), row.get("p"), row.get("p_model")
+            market, odds, ev = row.get("p_sb"), row.get("odds"), row.get("ev")
+        elif isinstance(row, (list, tuple)) and len(row) >= 5:
+            code, pub, model, market, odds = row[:5]
+            ev = row[7] if len(row) > 7 else None
+        else:
+            errors.append(f"selection row {i} has an invalid shape")
+            continue
+        if not _prob(pub) or not _prob(model):
+            errors.append(f"selection {code} has an invalid published/model probability")
+            continue
+        if market is not None and not _prob(market):
+            errors.append(f"selection {code} has an invalid de-vigged market probability")
+            continue
+        expected = policy.publish_p(float(model), float(market) if market is not None else None)
+        if expected is None or abs(float(pub) - expected) > 0.004:
+            errors.append(f"selection {code} published probability does not match the publication policy")
+        if odds is None:
+            if ev is not None:
+                errors.append(f"unpriced selection {code} unexpectedly carries EV")
+            continue
+        if not _num(odds) or float(odds) <= 1:
+            errors.append(f"selection {code} has an invalid bookmaker price")
+            continue
+        expected_ev = float(pub) * float(odds) - 1.0
+        if not _num(ev) or abs(float(ev) - expected_ev) > 0.0055:
+            errors.append(f"selection {code} EV does not use its published probability and bookmaker price")
+    return errors
+
+
 def context_budget(det: dict) -> tuple[float, float, float, float, bool]:
     """How far a detail file may depart from the statistical model, and how far it does.
 
@@ -204,8 +239,13 @@ def check_publication(staging: Path, live: Path, ledger: Path, now: datetime, ex
             else:
                 warns.append(f"P(O2.5) {p['O25']:.2f} sits above P(O1.5) {p['O15']:.2f} for {fid} (market anchor)")
         x12 = f.get("x12") or []
-        if len(x12) == 3 and all(_num(v) for v in x12) and abs(sum(x12) - 1) > 0.05:
-            warns.append(f"1X2 probabilities sum to {sum(x12):.2f} for {fid}")
+        if len(x12) == 3 and all(_num(v) for v in x12):
+            if any(not _prob(v) for v in x12):
+                errors.append(f"1X2 probability outside [0,1] for {fid}")
+            elif abs(sum(x12) - 1) > 0.01:
+                errors.append(f"1X2 probabilities sum to {sum(x12):.3f} for {fid} (expected 1.000)")
+            elif abs(sum(x12) - 1) > 0.003:
+                warns.append(f"1X2 probabilities sum to {sum(x12):.3f} for {fid} (rounding drift)")
         xg = f.get("xg") or []
         if len(xg) == 2 and all(_num(v) for v in xg) and (min(xg) < 0 or max(xg) > 6):
             warns.append(f"odd expected goals {xg} for {fid}")
@@ -241,6 +281,17 @@ def check_publication(staging: Path, live: Path, ledger: Path, now: datetime, ex
         q = det.get("quality") or {}
         if q.get("overall") not in ("High", "Medium", "Low"):
             n_noq += 1
+        # The compact fixture row and its detail file must show the same published probability.
+        summary_p, detail_p = f.get("p") or {}, det.get("p") or {}
+        for market_key in ("O15", "O25", "BTTS"):
+            a, b = summary_p.get(market_key), detail_p.get(market_key)
+            if _num(a) and _num(b) and abs(float(a) - float(b)) > 0.004:
+                errors.append(f"latest/detail published {market_key} mismatch for {fxid}")
+        for prefix in ("model_", "final_"):
+            vals = [detail_p.get(prefix + k) for k in ("O15", "O25", "O35")]
+            if all(_num(v) for v in vals) and not (vals[0] + 1e-6 >= vals[1] >= vals[2] - 1e-6):
+                errors.append(f"{prefix} goal probabilities are not monotone O1.5 >= O2.5 >= O3.5 for {fxid}")
+        errors.extend(f"{key}.json: {msg}" for msg in selection_integrity_errors(det))
         # The published probability may differ from the statistical model ONLY through a bounded, declared
         # context adjustment (the research layer's record). Anything else — a delta with no record behind it,
         # or a delta larger than the adjustment it declares — is the market-contamination error this check
