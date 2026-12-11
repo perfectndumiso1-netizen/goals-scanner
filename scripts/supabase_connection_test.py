@@ -42,7 +42,6 @@ def main() -> int:
             url,
             headers={
                 "apikey": secret_key,
-                "Authorization": f"Bearer {secret_key}",
                 "Accept": "application/json",
             },
             method="GET",
