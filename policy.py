@@ -21,7 +21,7 @@ So from 2026-10-27:
     * PUBLISHED PROBABILITY is anchored to the market: p_pub = 0.25 x model + 0.75 x de-vigged market, capped at
       +3 pp above the market and at 90 % (80 % with no price to anchor it). This is what the app, the shortlist and
       the videos show; the raw model number survives as `p_model` in the ledger. Best Brier/log-loss weight.
-    * The home page's "strong markets for the day" section is model probability >= 78 %, price >= 1.16, in Over 1.5
+    * The home page's "strong markets for the day" section is published probability >= 78 %, price >= 1.16, in Over 1.5
       total goals and corners only (total corners get their own room). Team goals and bookings left with their family.
     * Accumulators stay retired — no acca is built, shown or spoken anywhere.
 
