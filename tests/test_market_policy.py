@@ -281,7 +281,7 @@ def test_the_55_floor_ignores_the_scan_workflows_older_min_p_variables(monkeypat
     monkeypatch.setenv("MIN_P_O15", "0.84")
     try:
         importlib.reload(policy)
-        assert policy.SEL_MIN_P == {"O25": 0.55, "BTTS": 0.55, "H": 0.55, "D": 0.55, "A": 0.55}
+        assert policy.SEL_MIN_P == {"O25": 0.55, "BTTS": 0.55, "KO35": 0.65, "KO45": 0.65, "KO55": 0.65, "H": 0.55, "D": 0.55, "A": 0.55}
         monkeypatch.setenv("POLICY_MIN_P_O25", "0.58")
         importlib.reload(policy)
         assert policy.SEL_MIN_P["O25"] == 0.58 and policy.SEL_MIN_P["BTTS"] == 0.55
