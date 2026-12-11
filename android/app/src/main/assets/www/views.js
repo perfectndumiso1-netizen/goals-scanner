@@ -504,7 +504,7 @@
     const settled = Number(record.settled || 0);
     const wins = Number(record.wins || 0);
     const losses = Number(record.losses || 0);
-    const rate = settled ? pct(wins / settled) : '–';
+    const rate = record.hit_rate != null ? pct(record.hit_rate) : settled ? pct(wins / settled) : '–';
     const recent = (record.recent || []).filter((r) => ['won','hit','lost','miss','void'].includes(String(r.status || '').toLowerCase())).slice(0, 2);
     const recentRows = recent.map((r) => `<div class="mi-result"><span><b>${esc(r.home || '')} v ${esc(r.away || '')}</b><small>${esc(r.label || r.sel || '')} · ${esc(r.match_date || '')}</small></span><strong class="${['won','hit'].includes(String(r.status || '').toLowerCase()) ? 'good' : 'bad'}">${esc(String(r.status || '').toUpperCase())}</strong></div>`).join('');
     return `<section class="pr20-insights">
