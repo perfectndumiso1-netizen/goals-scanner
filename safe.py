@@ -475,8 +475,8 @@ def selections(r) -> list[Sel]:
 
 
 def sel_dict(s: Sel, home: str, away: str) -> dict:
-    """p / p_model = model probability; p_sb = market implied (comparison); fair = 1 / model probability;
-    diff_pp = model − market in percentage points; ev = model probability × price − 1."""
+    """p_model is the pre-publication model probability; p is the published probability after policy anchoring.
+    p_sb is the de-vigged market probability; diff_pp = model − market; fair odds and EV use published p."""
     check = s.price_check
     return {"sel": s.sel, "group": s.group, "label": label(s.sel, home, away), "p": round(s.p, 3),
             "p_model": round(s.p_model, 3), "p_sb": round(s.p_sb, 3) if s.p_sb is not None else None,
