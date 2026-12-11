@@ -644,7 +644,7 @@ def audit_markdown(d: dict) -> str:
         pub_ev = None if s.get("ev_published") is None else f"{100 * s['ev_published']:+.1f}%"
         L.append(_row(s.get("label") or s["sel"], _pct(s["p_model"]), _pct(s.get("p_published")),
                       s["odds"], _pct(s["p_market"]), s["diff_pp"], raw_ev, pub_ev))
-    L += ["", "Difference = base model − market implied. Raw model EV = base model probability × price − 1. "
+    L += ["", "Difference = pre-publication model − market implied. Pre-publication EV = pre-publication model probability × price − 1. "
           "Published EV = published probability × price − 1. The market does not alter the base statistical model; "
           "it enters only through the separately declared publication policy.", ""]
     # 6. warnings
