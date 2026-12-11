@@ -271,6 +271,7 @@ def test_research_queue_manifest_includes_off_diet_fixtures(tmp_path):
     fixture = manifest["fixtures"][0]
     assert fixture["fixture_id"] == "2026-12-12|Country|Alpha|Beta"
     assert fixture["provider_fixture_id"] == "provider-123"
+    assert fixture["stage_key"] == "c/l"
     assert fixture["kickoff_at"].endswith("+02:00")
     # The betting-model diet may hide this competition from the app league index,
     # but it must not suppress the separate AI research queue.
