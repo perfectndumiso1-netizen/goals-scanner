@@ -12,11 +12,11 @@ longer kept apart at the top of the stack:
     * A priced selection below `policy.PRICE_FLOOR` (1.16) is not offered at all: at 1.12-1.15 the margin needs
       ~89 % to break even, and that band lost even when the probability was right.
 
-Which families exist at all still lives in policy.py (double chance, team goals, cards, BTTS, Over 0.5 and every
-under are out from 2026-10-27).
+Which families exist at all still lives in policy.py. BTTS is restored for priced selections only; total bookings overs
+are restored only when both teams have at least POLICY_CARD_MIN_MATCHES card-stat matches. Team bookings remain off.
 
-"High-probability selections" = priced selections with model probability >= MIN_P (Over 2.5 and BTTS start from
-55%), ranked by model probability
+"High-probability selections" = priced selections with published probability >= MIN_P (Over 2.5 and BTTS start from
+55%), ranked by published probability
 (ledger data/safe_bets.csv, auto-settled from results). There is no minimum-odds floor and no market-contradiction
 hold-back: the price is displayed, never used to filter (user decision 2026-10-01). Trebles are legacy code, no
 longer produced.
@@ -397,6 +397,18 @@ def selections(r) -> list[Sel]:
         # when the probability is right; the old "both sides under 1.15" rule let 1.15-1.15 through and was too kind.
         if price is not None and price < policy.PRICE_FLOOR:
             return
+        # The unpriced BTTS forward test was materially overconfident. Keep its model probability in match analysis,
+        # but do not publish a BTTS selection unless Sportybet supplies the matching two-way price.
+        if code == "BTTS" and (price is None or not _valid(p_sb)):
+            return
+        # The historical total-cards model is supported, but live priced evidence was tiny. Require at least ten
+        # card-stat matches for EACH side before publishing any bookings selection.
+        if policy.is_cards(code):
+            card_exp = getattr(r.extra, "cards", None)
+            h_n = int(getattr(card_exp, "h_n", 0) or 0)
+            a_n = int(getattr(card_exp, "a_n", 0) or 0)
+            if min(h_n, a_n) < policy.CARD_MIN_MATCHES:
+                return
         out.append(Sel(code, float(p_model), float(p_sb) if _valid(p_sb) else None, price))
 
     # match result / double chance
