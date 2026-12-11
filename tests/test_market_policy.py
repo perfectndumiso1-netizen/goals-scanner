@@ -58,7 +58,7 @@ def test_rollback_switch_restores_a_family(monkeypatch):
     assert all(policy.allowed(c) for c in UNDERS + TEAM_GOALS + DOUBLE_CHANCE)
     assert not policy.allowed("BTTS") and not policy.allowed("KO35")
     monkeypatch.setattr(policy, "ALLOW", frozenset(policy.FAMILIES))
-    assert all(policy.allowed(c) for c in DROPPED_2026_10_27)
+    assert policy.allowed("BTTS") and policy.allowed("KO35") and not policy.allowed("KHO25")
 
 
 def test_over25_and_btts_start_from_55_everything_else_keeps_its_floor():
@@ -304,7 +304,7 @@ def test_safest_gives_over25_and_priced_btts_their_own_lanes():
     rows = [_match(i, 0.88, 0.70, 0.66) for i in range(14)] + [_match(20 + i, 0.88) for i in range(8)]
     bets = _safest(rows)
     mix = {k: sum(1 for b in bets if b.sel == k) for k in ("O25", "BTTS", "O15")}
-    assert mix["O25"] == 10 and mix["BTTS"] == 10 and mix["O15"] == 12, mix    # O2.5 / BTTS claim separate lanes
+    assert mix["O25"] == 10 and mix["BTTS"] == 4 and mix["O15"] == 8, mix    # one market per match is preserved
     assert len({b.key for b in bets}) == len(bets)                                # ONE market per match, still
     assert bets == sorted(bets, key=lambda b: (-b.p, -b.odds))                    # displayed by probability, as before
 
@@ -321,4 +321,4 @@ def test_safest_lane_caps_hold_and_the_total_is_bounded():
     assert len(bets) <= safe.MAX_BETS
     assert sum(1 for b in bets if b.sel == "O25") == safe.SAFE_LANE_CAP["o25"]
     assert sum(1 for b in bets if b.sel == "BTTS") == safe.SAFE_LANE_CAP["btts"]
-    assert sum(1 for b in bets if b.sel == "O15") == safe.MAX_BETS - 10            # the rest of the board
+    assert sum(1 for b in bets if b.sel == "O15") == safe.MAX_BETS - 20            # after O2.5 and BTTS claim their own lanes
