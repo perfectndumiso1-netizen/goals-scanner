@@ -645,9 +645,9 @@
     const minP = settings.hiP || 0.7; const groups = FAMILY[fam] || [fam];
     const famFloor = (sel) => (minP <= 0.7 && PR.SEL_FLOOR[sel] != null ? PR.SEL_FLOOR[sel] : minP);   // Over 2.5 starts from 55% (user rule 2026-10-17)
     const safe = bestPerMatch(safeList(fam), (b) => b.fixture, (b) => b.p);
-    const title = { goals: 'Goals markets', corners: 'Corners' }[fam] || fam;
+    const title = { goals: 'Goals markets', btts: 'BTTS', corners: 'Corners', cards: 'Bookings' }[fam] || fam;
     parts.push(`<div class="card compact">${leagueChips()}<div class="filters" style="margin-top:6px"><label>Probability ≥ ${select('f-hip', [[0.7, '70%'], [0.75, '75%'], [0.8, '80%'], [0.85, '85%'], [0.9, '90%']], minP)}</label></div>
-      <div class="tiny muted">${fam === 'goals' ? 'Over 1.5, Over 2.5 and the other goals lines (Over 2.5 starts from 55%).' : 'Total corners — modelled for the leagues with corner statistics (the 22 main European leagues) and priced by Sportybet.'} High-probability selections first, then every other selection at or above the threshold.</div></div>`);
+      <div class="tiny muted">${fam === 'goals' ? 'Over 1.5, Over 2.5 and the other goals lines (Over 2.5 starts from 55%).' : fam === 'corners' ? 'Total and team corners — modelled where reliable corner statistics are available.' : fam === 'cards' ? 'Total bookings overs — both teams need at least 10 matches with card statistics; team bookings are not offered.' : 'Both teams to score — selections require a verified Sportybet Yes/No price.'} High-probability selections first, then every other selection at or above the threshold.</div></div>`);
     if (safe.length) parts.push(`<div class="card compact"><div class="row"><div class="grow b">${icon('trend', 'sm')} High-probability ${title.toLowerCase()}</div><span class="chip good">${safe.length}</span></div><table class="tbl">${safe.map((b) => safeRow(b)).join('')}</table></div>`);
     // other high-probability selections need the per-match details; use the index's top/safe and the priced flag
     const lst = [];
