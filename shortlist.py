@@ -88,10 +88,10 @@ KEEP_DAYS = 120
 # first, and Over 1.5 (and the other goals lines) takes what is left; each lane keeps its best `max_per_market`.
 # A match cut from one lane can still be claimed by a later one (its Over 1.5), and nothing is padded.
 LANES = os.getenv("SHORTLIST_LANES", "1") != "0"
-# 2026-10-21: the match-total corner and card markets get their own lanes, ahead of the team lines. One shared
-# "corners" lane let the three team-corner lines fill every slot, so the total market never reached the shortlist —
-# and therefore never reached the videos. Totals claim first; the team lanes keep a smaller cap.
-LANE_ORDER = ("o25", "btts", "cards", "cards_team", "corners", "corners_team", "result", "goals")
+# 2026-10-21: match-total corner and card markets get their own lanes, ahead of team lines. Result picks now claim
+# first, followed by Over 2.5, priced BTTS, total bookings, corners and finally the other goals lines; team lanes
+# keep smaller caps so they cannot crowd out match totals.
+LANE_ORDER = ("result", "o25", "btts", "cards", "cards_team", "corners", "corners_team", "goals")
 LANE_CAP = {"cards_team": 5, "corners_team": 5}
 
 
