@@ -10,18 +10,20 @@ settled selections said:
 
 So from 2026-10-27:
 
-    * DROPPED families: double chance (1X / 12 / X2), team goals (HO05 / AO05 / HO15 / AU15 …), cards (K…),
-      BTTS / no-BTTS, Over 0.5 (O05). None of these may be offered, shown, spoken or fed to the videos.
-    * KEPT: total goals Overs from Over 1.5 up, total and team corners, and the 1X2 result board (H / D / A).
+    * DROPPED families: double chance (1X / 12 / X2), team goals (HO05 / AO05 / HO15 / AU15 …), no-BTTS, Over 0.5 (O05).
+    * RESTORED: BTTS only when Sportybet supplies a two-way price; total bookings overs only when both teams have at least
+      10 card-stat matches. Team-card selections remain disabled pending their own backtest.
+    * KEPT: total goals Overs from Over 1.5 up, total and team corners, and the full 1X2 result board (H / D / A).
     * No unders in any market (user rule, unchanged).
     * PRICE FLOOR 1.16: a selection priced below it is not offered at all (the 1.12–1.15 band loses even when the
       probability is right, because 1.12 needs ~89 % to break even).
     * PRICE CHECK: a pick whose price is below 95 % of its own fair price (1 / p) is not promoted to primary — it is
       still recorded, but as a watchlist row. 65 % of the old book failed this check.
-    * PUBLISHED PROBABILITY is anchored to the market: p_pub = 0.25 x model + 0.75 x de-vigged market, capped at
-      +3 pp above the market and at 90 % (80 % with no price to anchor it). This is what the app, the shortlist and
+    * PUBLISHED PROBABILITY for independent selections is anchored to the market: p_pub = 0.25 x model + 0.75 x
+      de-vigged market, capped at +3 pp above the market and at 90 % (80 % with no price). 1X2 is blended jointly
+      across Home / Draw / Away and normalized as one distribution, so its three probabilities always sum to 100 %. This is what the app, the shortlist and
       the videos show; the raw model number survives as `p_model` in the ledger. Best Brier/log-loss weight.
-    * The home page's "strong markets for the day" section is model probability >= 78 %, price >= 1.16, in Over 1.5
+    * The home page's "strong markets for the day" section is published probability >= 78 %, price >= 1.16, in Over 1.5
       total goals and corners only (total corners get their own room). Team goals and bookings left with their family.
     * Accumulators stay retired — no acca is built, shown or spoken anywhere.
 
@@ -39,10 +41,14 @@ Switches (rollback without a code change):
     POLICY_PRICE_VS_FAIR=0.95                price / fair-price needed to be promoted to primary
     POLICY_MIN_P_O25 / POLICY_MIN_P_BTTS     override the 0.55 starting floors (NOT MIN_P_O25 / MIN_P_BTTS: scan.yml
                                              already uses those names, at 0.60, for the older star thresholds)
+    POLICY_MIN_P_CARDS                        override the 0.65 total-bookings floor
+    POLICY_CARD_MIN_MATCHES                   minimum card-stat matches required for each team (default 10)
+    POLICY_TEAM_CARDS=1                       explicit opt-in for team-card lines (off until separately backtested)
     POLICY_STRONG_P_MIN=0.78                 the home page's strong-markets floor
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 
@@ -97,7 +103,7 @@ def is_btts(sel: str) -> bool:
 
 
 # ---------------------------------------------------------------- "strong markets for the day" (home page)
-# One section on the home page: model probability >= 78 % AND a real price of 1.16 or more, and only the two families
+# One section on the home page: published probability >= 78 % AND a real price of 1.16 or more, and only the two families
 # that survived the 2026-10-27 review — Over 1.5 total goals and corners. Team goals and bookings left with their
 # families (they were the two worst markets on the board), and the floor moved 75 % -> 78 % because the 75-80 %
 # band was 993 selections at -2.8 %. Total corner lines keep their own cap in appdata.STRONG_CAPS so the team lines
@@ -181,6 +187,42 @@ def publish_p(p_model, p_sb) -> float | None:
     return max(0.01, min(anchored, sb + EDGE_CAP, P_MAX_PRICED))
 
 
+def publish_1x2(model_probs, market_probs=None) -> tuple[float, float, float] | None:
+    """Publish a coherent Home/Draw/Away distribution.
+
+    Unlike independent markets, 1X2 outcomes are mutually exclusive and exhaustive. Blend all three outcomes
+    together at the configured model/market weight and normalize once, so H + D + A always equals 1. Do not apply
+    the per-selection edge cap independently: doing so breaks the probability simplex and makes the three result
+    probabilities internally inconsistent. If the full de-vigged 1X2 market is unavailable, retain the normalized
+    score-matrix distribution without a market anchor.
+    """
+    def normalise(values):
+        if values is None or len(values) != 3:
+            return None
+        try:
+            vals = [float(v) for v in values]
+        except (TypeError, ValueError):
+            return None
+        if any(not math.isfinite(v) or v < 0 or v > 1 for v in vals):
+            return None
+        total = sum(vals)
+        if total <= 0 or abs(total - 1.0) > 0.05:
+            return None
+        return [v / total for v in vals]
+
+    model = normalise(model_probs)
+    if model is None:
+        return None
+    market = normalise(market_probs)
+    if market is None:
+        return tuple(model)
+    blended = [(1.0 - MARKET_WEIGHT) * model[i] + MARKET_WEIGHT * market[i] for i in range(3)]
+    total = sum(blended)
+    if total <= 0:
+        return None
+    return tuple(v / total for v in blended)
+
+
 def market_anchor_record() -> dict:
     """The declaration the app's detail files carry for the published probability (verify.context_budget).
 
@@ -191,19 +233,23 @@ def market_anchor_record() -> dict:
     """
     return {"enabled": True, "rule": "p = (1 - weight) * model + weight * de_vigged_market, "
                                     "capped at market + cap_pp and max_p",
-            "weight": MARKET_WEIGHT, "cap_pp": EDGE_CAP * 100.0, "max_p": P_MAX_PRICED,
+            "weight": MARKET_WEIGHT, "cap_pp": EDGE_CAP * 100.0, "max_p": P_MAX_PRICED, "x12_joint_normalized": True,
+             "x12_rule": "blend H/D/A jointly at the same weight, then normalize to sum to 1; no per-outcome cap",
             "unpriced_max_p": P_MAX_UNPRICED, "since": "2026-10-27"}
 
 
 # ---------------------------------------------------------------- which families are on
 FAMILIES = ("unders", "dc", "team", "cards", "btts", "o05")
+CARD_MIN_MATCHES = max(1, int(_env_float("POLICY_CARD_MIN_MATCHES", 10)))
+TEAM_CARDS_ENABLED = os.getenv("POLICY_TEAM_CARDS", "0").strip().lower() in ("1", "true", "yes")
 
 
 def _families_allowed() -> frozenset:
-    """Families the model may still offer. Empty = the 2026-10-27 policy (none of the dropped ones)."""
+    """Families the model may still offer. Default restores price-gated BTTS and sample-gated total bookings."""
     raw = os.getenv("MODEL_MARKETS", "").strip().lower()
     if not raw or raw in ("focus", "default"):
-        return frozenset()
+        # Restore BTTS and total bookings as evidence-led markets; safe.selections applies the price/sample gates.
+        return frozenset(("cards", "btts"))
     if raw == "all":
         return frozenset(FAMILIES)
     return frozenset(x.strip() for x in raw.split(",") if x.strip() in FAMILIES)
@@ -236,7 +282,12 @@ def allowed(sel: str) -> bool:
     """May the model offer this selection at all? Everything not in a dropped family, unless DROP says otherwise."""
     fam = family_of(sel)
     if fam:
-        return fam in ALLOW
+        if fam not in ALLOW:
+            return False
+        # Team bookings are not covered by the current robust total-cards backtest.
+        if fam == "cards" and re.match(r"^K[HA][OU]\d+$", sel or "") and not TEAM_CARDS_ENABLED:
+            return False
+        return True
     sel = (sel or "").strip().upper()
     if DROP:
         if "corners" in DROP and is_corner(sel):
@@ -248,12 +299,13 @@ def allowed(sel: str) -> bool:
 
 # ---------------------------------------------------------------- probability floors
 # Over 2.5 and 1X2 start from 55 % (user rules 2026-10-17 / 2026-10-19). Every other selection keeps the floor of the
-# board that asks (70 % for goals lines, 65 % for corners in the shortlist). BTTS keeps its entry so a historical row
-# still labels itself, even though the family is no longer offered.
+# board that asks (70 % for goals lines, 65 % for corners and total bookings in the shortlist).
 # The env names carry a POLICY_ prefix on purpose: scan.yml already sets MIN_P_O25 / MIN_P_BTTS (0.60) for the older
 # "Goals shortlists" star thresholds, and reusing those names silently moved this floor to 60 % in production once.
 _x12_floor = _env_float("POLICY_MIN_P_1X2", 0.55)
+_card_floor = _env_float("POLICY_MIN_P_CARDS", 0.65)
 SEL_MIN_P = {"O25": _env_float("POLICY_MIN_P_O25", 0.55), "BTTS": _env_float("POLICY_MIN_P_BTTS", 0.55),
+             "KO35": _card_floor, "KO45": _card_floor, "KO55": _card_floor,
              "H": _x12_floor, "D": _x12_floor, "A": _x12_floor}
 
 
@@ -265,13 +317,15 @@ def min_p(sel: str, default: float) -> float:
 def describe() -> dict:
     """Machine-readable summary published with the shortlist rules (shown in the app)."""
     return {
-        "focus": ["Over 1.5", "Over 2.5", "Corners (total first)"],
-        "dropped": ["double chance", "team goals", "cards / bookings", "BTTS", "Over 0.5", "accumulators",
+        "focus": ["1X2 (home / draw / away)", "Over 2.5", "BTTS (priced only)", "total bookings (evidence-gated)", "Corners (total first)"],
+        "dropped": ["double chance", "team goals", "team bookings", "no-BTTS", "Over 0.5", "accumulators",
                     "unders (every market)"],
+        "restored": {"BTTS": "priced selections only; unpriced model probability remains analysis-only",
+                     "total bookings": "total-card overs only; both teams need at least %d card-stat matches" % CARD_MIN_MATCHES},
         "dropped_why": {"double chance": "-16.7 % ROI over 300 priced bets; the model sits below the market on it",
                         "team goals": "-6.4 % (home team to score -10.1 %) over 948 priced bets",
-                        "cards / bookings": "-9.4 % over 37 priced bets",
-                        "BTTS": "-7.0 % priced, and 15 pp optimistic in the unpriced forward test",
+                        "cards / bookings": "prior priced sample was only 37 selections (-9.4 % ROI); historical count-model backtest supports cautious total-card analysis",
+                        "BTTS": "prior priced ROI was -7.0 % and unpriced forward test was 15 pp optimistic; restored with price-only selection gate",
                         "Over 0.5": "-5.9 % over 42 priced bets"},
         "price_floor": PRICE_FLOOR,
         "price_vs_fair_to_promote": PRICE_VS_FAIR,
@@ -280,6 +334,6 @@ def describe() -> dict:
         "strong_markets": {"min_p": STRONG_P_MIN, "min_odds": STRONG_ODDS_MIN,
                            "families": ["Over 1.5 total goals", "corners"]},
         "starting_floor": {"O25": SEL_MIN_P["O25"], "1X2": SEL_MIN_P["H"]},
-        "kept_by_default": [name for name, key in (("corners (overs)", "corners"), ("1X2 (home / away)", "result"))
+        "kept_by_default": [name for name, key in (("corners (overs)", "corners"), ("1X2 (home / draw / away)", "result"))
                             if key not in DROP],
     }

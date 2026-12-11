@@ -66,15 +66,15 @@ def test_market_bars_are_per_market():
     assert sl.evaluate(row(), Sel("CO85", 0.71, 0.67, 1.55))["status"] == "primary"        # corners bar 65 %
 
 
-def test_over_25_starts_from_55_percent_and_btts_is_no_longer_offered():
-    """User rule 2026-10-17: Over 2.5 starts from a 55 % published probability (was 70 %); BTTS is dropped (2026-10-27)."""
+def test_over_25_and_priced_btts_start_from_55_percent():
+    """Over 2.5 and price-verified BTTS start from a 55 % published probability; unpriced BTTS is filtered in safe.selections."""
     ok = sl.evaluate(row(), Sel("O25", 0.64, 0.60, 1.70))
     assert ok["status"] == "primary", ok["reasons"]
     assert ok["bar"] == 0.55                                       # the bar shown with the pick is the real one
     no = sl.evaluate(row(), Sel("O25", 0.54, 0.52, 1.80))
     assert no["status"] == "rejected" and "below the 55% bar" in no["reasons"][0]
-    gone = sl.evaluate(row(), Sel("BTTS", 0.72, 0.66, 1.50))
-    assert gone["status"] == "rejected" and "no longer offered" in gone["reasons"][0]
+    btts = sl.evaluate(row(), Sel("BTTS", 0.72, 0.66, 1.50))
+    assert btts["status"] == "primary" and btts["bar"] == 0.55
     # the stricter bars did not move
     assert sl.evaluate(row(), Sel("O15", 0.69, 0.66, 1.55))["status"] == "rejected"
     assert sl.evaluate(row(), Sel("O35", 0.60, 0.57, 1.70))["status"] == "rejected"

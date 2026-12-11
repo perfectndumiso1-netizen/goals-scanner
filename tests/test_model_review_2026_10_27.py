@@ -4,7 +4,7 @@ The review measured 3,910 priced, settled selections and found the market out-fo
 0.1916), a 4-5 point margin paid on a ~2 point edge, and the damage concentrated in the markets with no price to check
 them against. These tests lock in what the code now does about it, so a future tweak cannot quietly undo it:
 
-    * the dropped families (double chance, team goals, cards, BTTS, Over 0.5) stay dropped, everywhere;
+    * double chance, team goals, team bookings, no-BTTS and Over 0.5 stay dropped; priced BTTS and evidence-gated total bookings are restored;
     * nothing priced below 1.16 is offered, and a price under 95 % of fair never becomes a primary pick;
     * the published probability is the 25/75 model/market blend, capped at market + 3 pp and 90 % (80 % unpriced);
     * the home page's strong-markets section is 78 %+ at 1.16+ in Over 1.5 and corners only;
@@ -111,11 +111,11 @@ def test_the_price_floor_is_116_and_nothing_under_it_is_offered():
 DROPPED = {
     "dc": ["1X", "12", "X2"],
     "team": ["HO05", "AO05", "HO15", "AU15"],
-    "cards": ["KO35", "KU95", "KHO25", "KAU15"],
-    "btts": ["BTTS", "NBTTS"],
+    "cards": ["KHO25", "KAU15"],
+    "btts": ["NBTTS"],
     "o05": ["O05"],
 }
-KEPT = ["O15", "O25", "O35", "O45", "O55", "CO85", "CO105", "CHO35", "CAO45", "H", "D", "A"]
+KEPT = ["O15", "O25", "O35", "O45", "O55", "CO85", "CO105", "CHO35", "CAO45", "KO35", "BTTS", "H", "D", "A"]
 
 
 @pytest.mark.parametrize("family,codes", sorted(DROPPED.items()))
@@ -128,7 +128,8 @@ def test_each_dropped_family_is_refused(family, codes):
 def test_the_kept_markets_are_still_offered():
     for code in KEPT:
         assert policy.allowed(code), code
-        assert policy.family_of(code) == "", code
+        expected_family = "cards" if code == "KO35" else "btts" if code == "BTTS" else ""
+        assert policy.family_of(code) == expected_family, code
 
 
 def test_the_shortlist_rejects_a_dropped_family_even_when_a_caller_builds_one():
@@ -138,7 +139,7 @@ def test_the_shortlist_rejects_a_dropped_family_even_when_a_caller_builds_one():
     r = NS(fx=fx, audit={"quality": {"overall": "High", "score": 0.9}, "confidence": {"BTTS": "High"},
                          "warnings": [], "context": {"conflicts": []}},
            data_ok=True, sb={"x": 1}, hist={}, mod_h=1.5, mod_a=1.2, home=NS(n=20), away=NS(n=20))
-    for sel, code in ((Sel("BTTS", 0.72, 0.68, 1.55), "BTTS"), (Sel("1X", 0.85, 0.80, 1.30), "1X")):
+    for sel, code in ((Sel("KHO25", 0.72, 0.68, 1.55), "KHO25"), (Sel("1X", 0.85, 0.80, 1.30), "1X")):
         rec = shortlist.evaluate(r, sel)
         assert rec["status"] == "rejected" and "no longer offered" in rec["reasons"][0], code
 
@@ -167,7 +168,7 @@ def test_describe_publishes_the_new_rules_for_the_app():
     assert d["price_floor"] == 1.16 and d["market_weight"] == 0.75
     assert d["strong_markets"] == {"min_p": 0.78, "min_odds": 1.16,
                                    "families": ["Over 1.5 total goals", "corners"]}
-    assert "BTTS" in d["dropped"] and "team goals" in d["dropped"]
+    assert "BTTS" in d["restored"] and "total bookings" in d["restored"] and "team goals" in d["dropped"]
     assert all(reason for reason in d["dropped_why"].values())
 
 
@@ -181,9 +182,10 @@ def test_the_apps_is_dropped_matches_python_on_every_code():
     js = _core()
     expr = re.search(r"const isDropped = \(sel\) => ([^;]+);", js).group(1)
     body = expr.replace("isUnder(sel)", "policy.is_under(sel)")
-    for pat in ("K[HA]?[OU]", "[HA][OU]"):        # cards and team goals
+    for pat in ("K[HA][OU]", "[HA][OU]"):        # team bookings and team goals
         assert pat in expr, pat
-    assert "sel === 'BTTS'" in expr and "sel === 'O05'" in expr
+    assert "sel === 'NBTTS'" in expr and "sel === 'O05'" in expr
+    assert "sel === 'BTTS'" not in expr
     assert all(f"sel === '{c}'" in expr for c in ("1X", "12", "X2"))
     assert body  # the expression is a pure function of the selection code
 
@@ -211,10 +213,68 @@ def _detail(published, final, market, model=None):
             "xg": {"home": 1.5, "model_home": 1.5}}
 
 
+def test_1x2_publication_is_joint_and_sums_to_one():
+    model = (0.50, 0.26, 0.24)
+    market = (0.42, 0.30, 0.28)
+    published = policy.publish_1x2(model, market)
+    assert published is not None
+    assert sum(published) == pytest.approx(1.0)
+    assert published == pytest.approx(tuple(0.25 * model[i] + 0.75 * market[i] for i in range(3)))
+    assert policy.publish_1x2(model) == pytest.approx(model)
+
+
+def test_safe_selections_publish_a_coherent_home_draw_away_distribution():
+    model = {"H": 0.50, "D": 0.26, "A": 0.24}
+    row = NS(sb={"1X2": (1.90, 3.60, 4.20)}, extra=NS(x12=model, tg={}, corner_p=None, card_p=None, cards=None),
+             p_final={}, sb_full={})
+    sels = {x.sel: x for x in safe.selections(row)}
+    probs = [sels[k].p for k in ("H", "D", "A")]
+    assert sum(probs) == pytest.approx(1.0)
+    assert probs == pytest.approx(policy.publish_1x2(
+        [sels[k].p_model for k in ("H", "D", "A")],
+        [sels[k].p_sb for k in ("H", "D", "A")]))
+
+
+def test_incomplete_1x2_distribution_is_not_published_as_partial_outcomes():
+    row = NS(sb={"1X2": (1.90, 3.60, 4.20)},
+             extra=NS(x12={"H": 0.60, "D": 0.0, "A": 0.40}, tg={}, corner_p=None, card_p=None, cards=None),
+             p_final={}, sb_full={})
+    assert not {x.sel for x in safe.selections(row)}.intersection({"H", "D", "A"})
+
+
+def test_match_page_payload_exposes_draw_and_joint_1x2_fields():
+    assert "D" in appdata.BOARD_SELS
+    pages = (ROOT / "android/app/src/main/assets/www/pages.js").read_text(encoding="utf-8")
+    assert "Full-time result · 1X2" in pages
+    assert "x12_published" in pages and "x12_published_market" in pages
+    assert "Bookings model" in pages and "Over 2.5" in pages and "BTTS" in pages
+    views = (ROOT / "android/app/src/main/assets/www/views.js").read_text(encoding="utf-8")
+    assert "Full-time results (1X2)" in views and "result: ['result']" in views
+
+
 def test_the_detail_file_declares_the_anchor_and_its_inputs():
     rec = policy.market_anchor_record()
     assert rec["enabled"] is True and rec["weight"] == policy.MARKET_WEIGHT
     assert rec["cap_pp"] == pytest.approx(policy.EDGE_CAP * 100) and rec["max_p"] == policy.P_MAX_PRICED
+
+
+def test_publication_gate_validates_1x2_as_one_normalized_distribution():
+    import verify
+
+    model = (0.50, 0.26, 0.24)
+    market = (0.42, 0.30, 0.28)
+    published = policy.publish_1x2(model, market)
+    odds = (2.20, 3.40, 4.00)
+    rows = [[code, published[i], model[i], market[i], odds[i], 0, None, published[i] * odds[i] - 1]
+            for i, code in enumerate(("H", "D", "A"))]
+    det = {"context": {"market_anchor": policy.market_anchor_record()}, "sels": rows}
+    assert verify.selection_integrity_errors(det) == []
+    _, ok = verify._anchored(det)
+    assert ok
+    rows[1][1] += 0.02
+    assert verify.selection_integrity_errors(det)
+    _, ok = verify._anchored(det)
+    assert not ok
 
 
 def test_the_gate_accepts_a_published_probability_it_can_re_derive():

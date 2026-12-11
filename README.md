@@ -5,18 +5,20 @@ Android app and Telegram — no servers, no API keys, and it runs while your pho
 
 * **Coverage** — every competition on the public live feed, worldwide (including women's and youth leagues),
   priced by Sportybet South Africa; the 22 main European leagues additionally get corners, cards and referee models.
-* **Data-first model** — every probability comes from football data only (goals, form, venue, league baseline →
-  Dixon-Coles score matrix); bookmaker prices are a *separate comparison layer* (implied %, difference, EV, market xG)
-  and never feed the model. Every statistic carries its sample size (Very small 1–4 … Very strong 40+), every match
-  has a transparent data-quality assessment, the raw matches used, extreme results flagged and the model's own
-  numbers ("why 1.35 goals?") in the app's **Data** tab and in `python audit.py HOME AWAY`. Missing data is N/A, never 0.
-* **Goals shortlists** — Over 1.5 and Over 2.5 from the backtested and calibrated model (BTTS left the boards in the
-  2026-10-27 review).
-* **High-probability selections** — singles with a **published probability ≥ 70 %** (Over 2.5 from 55 %), a Sportybet
-  price of **≥ 1.16**, in the Over-goals and corners markets — no team goals, no double chance, no cards, no BTTS, no
-  Over 0.5, no unders (2026-10-27, see *Market policy* below). New ones are announced immediately (Telegram + app).
+* **Data-first model** — the base statistical probabilities come only from football data (goals, form, venue, league baseline →
+  Dixon-Coles score matrix); bookmaker prices never enter that base model. The separate publication policy derives the
+  published selection probability from the pre-publication model and, when priced, the de-vigged market (default 25% / 75%,
+  with caps). Reports keep base model, pre-publication model, published probability and market implied probability distinct.
+  Every statistic carries its sample size (Very small 1–4 … Very strong 40+), every match has a transparent data-quality
+  assessment, the raw matches used, extreme results flagged and the model's own numbers ("why 1.35 goals?") in the app's
+  **Data** tab and in `python audit.py HOME AWAY`. Missing data is N/A, never 0.
+* **Goals shortlists** — Over 1.5 and Over 2.5 from the backtested and calibrated model; BTTS is restored for priced selections only.
+* **High-probability selections** — published probabilities and verified Sportybet prices **≥ 1.16** across eligible
+  Over-goals, priced BTTS, evidence-gated total bookings, corners and 1X2. Total bookings require at least 10 card-stat
+  matches for each team; team bookings, team goals, double chance, Over 0.5 and every under remain excluded. New picks
+  are announced through the app and Telegram only after the selection gates pass.
   Nothing is ever labelled "safe" or "guaranteed".
-* **⭐ Bets of the day** — grouped card built on Over 1.5, Over 2.5, corners and 1X2; Over 2.5 only with strong supporting form; one market per match; graded separately.
+* **⭐ Bets of the day** — grouped card built on Over 1.5, Over 2.5, priced BTTS, evidence-gated total bookings, corners and 1X2; one market per match; graded separately.
 * **Trends, head-to-head and home/away form** on every match page; live scores, line-ups and match statistics for
   every match in play; squad values (Transfermarkt) for the main leagues.
 * **Live research & context** (Phase A: collected and shown, **not yet weighted**) — for the fixtures inside the
@@ -26,7 +28,8 @@ Android app and Telegram — no servers, no API keys, and it runs while your pho
   genuinely severe conditions only. Each match shows **base probability → context → final probability** with a
   research-quality grade (HIGH/MEDIUM/LOW/INSUFFICIENT), the reasons, the sources and any unresolved conflict;
   missing information is N/A and normal weather is no adjustment by rule. With the shipped configuration the
-  published probability is *identical* to the statistical model — see `docs/RESEARCH.md`.
+  research layer adds no context adjustment (base model = final model); the separate publication policy still applies
+  its market anchor to priced selection probabilities — see `docs/RESEARCH.md`.
 * **Bet slip & tickets** in the app — build a multiple from priced selections, lock it, and PlayReport grades it from
   the scores and match statistics (private record on the phone).
 * **Results archive** — every finished match on the live feed is kept with half-time score, corners, cards, shots and
@@ -66,7 +69,7 @@ the football model code; the only shared piece is the generic Markdown → PDF h
 * **Model** — Elo (overall + surface blend, sample-size K schedule) → set probability → explicit best-of-3 / best-of-5
   match probability (2-0 / 2-1 / 3-0 / 3-1 / 3-2 each way) → Markov point/game chain for total games, player games
   and game handicap. Parameters chosen on 2012–2018, evaluated on 2019–2026 (walk-forward, no look-ahead).
-* **Output** — per match: MODEL PROBABILITY, FAIR ODDS, BOOKMAKER ODDS, MARKET IMPLIED, EDGE and DATA QUALITY
+* **Output** — per match: BASE MODEL and PUBLISHED PROBABILITY, PUBLISHED FAIR ODDS, BOOKMAKER ODDS, MARKET IMPLIED, MODEL–MARKET EDGE and DATA QUALITY
   (a 14-check score of the evidence, not a win probability). Reports at 08:00 / 18:00 SAST on Telegram labelled
   "🎾 TENNIS SCANNER". No parlays, no tennis + football combinations.
 * **Selections of the day** — one preferred market per match (`tennis/markets.py::select`): the highest model
@@ -97,7 +100,7 @@ women's blocks, and **Australia stays banned**. Tests: `tests/test_diet.py` (Jap
 Australia still blocked).
 
 ### Market policy (2026-10-17)
-`policy.py` is the one place that decides which selections the model may recommend, from what probability and at what price; `safe.selections()` asks it for every candidate, so the shortlist, high-probability selections, bets of the day, the match pages, the videos and the app boards all inherit it (the app repeats the rule client-side so a payload published before a change cannot show a dropped market). **Dropped (2026-10-27, measured in `docs/MODEL_REVIEW_2026-10-27.md`):** double chance (1X/12/X2, −16.7 % ROI), team goals (HO05/AO05/HO15/AU15, −6.4 %), cards (K…, −9.4 %), BTTS (−7.0 %) and Over 0.5 (−5.9 %) — plus **every under** in every market since 2026-10-17. **Kept:** total goals Overs from Over 1.5 up, total and team corners, and the 1X2 result board. **Probability floors:** Over 2.5 starts from 55 % (`policy.SEL_MIN_P`), 1X2 from 55 %, goals lines 70 %, corners 65 % — and they apply to the **published** probability, which is `policy.publish_p(p_model, p_sb)`: a 25 % model / 75 % de-vigged-market blend capped at market + 3 pp and 90 % (80 % when nothing is priced), because the market out-forecast the model over 3,910 settled priced selections. The raw model number survives in every ledger as `p_model`. **Price rules:** nothing priced below **1.16** is offered (`policy.PRICE_FLOOR`), and a pick priced below **95 % of its own fair price** is recorded as a watchlist row instead of being promoted to a primary pick (`policy.PRICE_VS_FAIR`; 65 % of the reviewed book failed that test). Old codes still label and settle, so bets placed earlier keep grading. **Lanes:** one selection per match stays the rule, but "the best candidate wins the match" gave Over 1.5 — always the likeliest of the goals lines — 286 of 303 matches on the 2026-10-17 slate, so each market claims its own best matches in turn (shortlist: Over 2.5, corners totals, corner team lines, 1X2, then Over 1.5 and the other goals lines) and Over 1.5 takes what is left. Nothing is padded and the board is still shown by probability. Levers: `MODEL_MARKETS=all` (or `btts,cards,team,dc,o05`) restores a dropped family, `MODEL_DROP=corners,result` switches those two off, `POLICY_MARKET_WEIGHT`, `POLICY_PRICE_FLOOR`, `POLICY_PRICE_VS_FAIR`, `POLICY_STRONG_P_MIN` move the new levers, and `POLICY_MIN_P_O25` / `POLICY_MIN_P_BTTS` move the 55 % (not `MIN_P_O25` / `MIN_P_BTTS`: scan.yml already uses those, at 0.60, for the older Goals-shortlist star thresholds).
+`policy.py` is the one place that decides which selections the model may recommend, from what probability and at what price; `safe.selections()` applies it to every candidate and the Android app mirrors the exclusions so stale cached payloads cannot resurrect banned markets. **Still excluded:** double chance (1X/12/X2, −16.7 % ROI in the 2026-10-27 review), team goals (−6.4 %), team bookings, no-BTTS, Over 0.5 and every under. **Restored cautiously:** BTTS only when Sportybet supplies a verified two-way price (the old priced sample returned −7.0 % ROI and the unpriced forward test was 15 pp optimistic); total bookings overs only when both teams have at least 10 card-stat matches (the old live priced sample was only 37 picks, −9.4 % ROI, so team bookings remain off). **Full-time result:** the 1X2 board covers home win, draw and away win; the match page shows the model, published and de-vigged market probabilities separately. **Probability floors:** Over 2.5 and BTTS start from 55 %, 1X2 from 55 % on the shortlist, total bookings and corners from 65 %, and other goals lines from 70 %. Independent published probabilities use the 25 % model / 75 % de-vigged-market policy, capped at market + 3 pp and 90 % (80 % without a price); unpriced BTTS is analysis-only. The 1X2 trio is blended jointly with the full de-vigged market when all three prices exist, then normalized so Home + Draw + Away always equals 100 %; without a full market, the normalized score-matrix distribution is used. **Price rules:** nothing priced below **1.16** is offered, and a pick priced below **95 % of its own fair price** stays on the watchlist. One selection per match; shortlist lane priority is 1X2, Over 2.5, priced BTTS, total bookings, corners, then Over 1.5 and other goals lines. Each eligible market has its own lane, and no list is padded.
 
 ### Settlement: team corners and team cards were graded backwards (2026-10-21)
 Reported as "I'm losing more bets than before". The picks were not the problem — the grader was. `safe.settle` read
@@ -146,7 +149,7 @@ updated policy, shortlist, markets and strong-markets suites.
 
 ### Strong markets for the day, total corners, and no accumulators (2026-10-21)
 Three user rules in one pass. **Strong markets.** The home page now opens with one section, *Strong markets for the
-day*: model probability **≥ 78 %** (75 % until the 2026-10-27 review), a real Sportybet price of **≥ 1.16**, and only
+day*: published probability **≥ 78 %** (75 % until the 2026-10-27 review), a real Sportybet price of **≥ 1.16**, and only
 **Over 1.5 total goals and corners** (team goals and bookings were in the section until the 2026-10-27 review). `policy.is_strong_market()` is the definition, `appdata.strong_markets_payload()` filters,
 caps and orders the list, and the payload key is `strong_markets` (`min_p`, `min_odds`, `date`, `bets`). Team-corner
 lines used to crowd out the totals, so the section caps each family (`STRONG_CAPS`: total corners 8, Over 1.5 10, team

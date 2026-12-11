@@ -71,6 +71,7 @@ def _count_row():
             "CARDS": {3.5: (1.53, 2.45)}}
     r.extra.corner_p = {"total": {8.5: 0.58, 9.5: 0.49}, "home": {3.5: 0.66, 4.5: 0.44}, "away": {3.5: 0.40}}
     r.extra.card_p = {"total": {3.5: 0.60}, "home": {1.5: 0.55}, "away": {1.5: 0.48}}
+    r.extra.cards = NS(h_n=12, a_n=12, eh=1.8, ea=1.7)
     r.sb_full = {}
     return r
 
@@ -84,8 +85,8 @@ def test_total_corner_prices_come_from_the_list_feed(tmp_path=None):
     assert "CO85" in s and s["CO85"].odds == 1.90      # priced although sb_full is EMPTY (list-level lines)
     # user rule 2026-10-17: no unders in any market — the under side of a priced line is no longer offered
     assert "CU85" not in s
-    # 2026-10-27: bookings are no longer offered at all (-9.4 % over the priced rows)
-    assert "KO35" not in s and "KU35" not in s
+    # Total bookings are restored only with sufficient card-stat depth; under lines remain excluded.
+    assert "KO35" in s and s["KO35"].odds == 1.53 and "KU35" not in s
 
 
 def test_team_corner_and_card_selections_with_prices():
@@ -94,7 +95,7 @@ def test_team_corner_and_card_selections_with_prices():
     s = _sels(r)
     assert "CHO35" in s and s["CHO35"].odds == 2.10    # home corners over 3.5
     assert "CHU35" not in s                             # no unders, team-level included (2026-10-17)
-    assert "KAO15" not in s and "KAU15" not in s        # bookings dropped 2026-10-27
+    assert "KAO15" not in s and "KAU15" not in s        # team bookings await their own validation
     assert safe.label("CHO35", "Alpha", "Beta") == "Alpha over 3.5 corners"
     assert safe.label("CAU45", "Alpha", "Beta") == "Beta under 4.5 corners"
     assert safe.label("KHO15", "Alpha", "Beta") == "Alpha over 1.5 cards"

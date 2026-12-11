@@ -201,7 +201,7 @@ with sync_playwright() as p:
     # ---- CSV export of the match + on-phone cache of the detail file
     page.click('#dl-csv'); page.wait_for_timeout(300)
     saved = page.evaluate('window.__saved')
-    assert saved and saved['name'].endswith('.csv') and saved['text'].startswith('\ufeffPlayReport match analysis') and 'Market selection,Code,Model %,Market implied %' in saved['text'] and 'Model xG' in saved['text'] and 'Data quality' in saved['text'] and 'Recent form' in saved['text'], f'match csv: {saved and saved["name"]}'
+    assert saved and saved['name'].endswith('.csv') and saved['text'].startswith('\ufeffPlayReport match analysis') and 'Base model probability (%)' in saved['text'] and 'Published probability (%)' in saved['text'] and 'Market selection,Code,Model before publication %,Published %,Market implied %' in saved['text'] and 'Published fair odds' in saved['text'] and 'Published EV' in saved['text'] and 'Model xG' in saved['text'] and 'Data quality' in saved['text'] and 'Recent form' in saved['text'], f'match csv: {saved and saved["name"]}'
     open('/tmp/ui_match.csv', 'w', encoding='utf-8').write(saved['text'])
     csv_rows = [r for r in saved['text'].split('\r\n') if r.startswith('Over 1.5 goals,')]
     assert csv_rows and float(csv_rows[0].split(',')[1]) > 0, 'csv probabilities are numeric percentages'

@@ -171,7 +171,7 @@ def update_badges(path: Path, rows: list, ls_map: dict, extra: dict | None = Non
     return badges
 
 
-BOARD_SELS = ("H", "A", "O15", "O25", "BTTS", "CO95", "KO35")
+BOARD_SELS = ("H", "D", "A", "O15", "O25", "BTTS", "CO95", "KO35")
 
 
 def _board(sels: list[dict]) -> dict:
@@ -410,8 +410,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else None
     except (OSError, ValueError):
         prev = None
-    # pick groups for the app: "today's strong markets" (any odds) and "value" (priced by Sportybet but the
-    # model beats that price). Presentation only — probabilities are the unchanged model probabilities.
+    # pick groups for the app: "today's strong markets" and "value". The published probability follows safe/policy;
+    # the pre-publication model probability and de-vigged market remain separate fields.
     strong_picks: list[dict] = []
     value_picks: list[dict] = []
     strong_candidates: list[dict] = []     # the home page's "strong markets for the day" (policy.is_strong_market)
@@ -429,6 +429,9 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         ls = ls_map.get(fx.name)
         x12 = r.extra.x12 or {}
         sels = selections(r)
+        sel_by_code = {d.get("sel"): d for d in sels if d.get("sel")}
+        x12_published = [sel_by_code.get(code, {}).get("p") for code in ("H", "D", "A")]
+        x12_market = [sel_by_code.get(code, {}).get("p_sb") for code in ("H", "D", "A")]
         # the published probability of every selection, computed once (safe.Sel.p): the match page and every board
         # read the same number, and the detail file can prove how it was derived (verify.context_budget)
         r.sel_p = {d["sel"]: d for d in sels if d.get("sel")}
@@ -436,7 +439,7 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         top = _best(recommended_sels, None, 0.0)
         hi = sorted([[d["sel"], round(d["p"], 3), round(d["odds"], 2) if d.get("odds") else None] for d in recommended_sels
                      if d.get("p") is not None and d["p"] >= policy.min_p(d.get("sel"), 0.70)
-                     and d["group"] in ("goals", "btts", "corners", "cards")],
+                     and d["group"] in ("goals", "btts", "result", "corners", "cards")],
                     key=lambda x: -x[1])[:12]
         _qo = _q.get("overall")
         for d in recommended_sels:
@@ -449,8 +452,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
                 continue
             base = {"id": fid, "sel": d.get("sel"), "p": round(p, 3),
                     "odds": d.get("odds"), "g": d.get("group"), "q": _qo}
-            # strong: model probability ≥ 0.70 (Over 2.5 and BTTS: ≥ 0.55), decent data — odds never filter (user decision 2026-10-01)
-            # value: Sportybet prices it, the model beats that price by ≥ 8 points of expected value at p ≥ 0.60
+            # strong: published probability ≥ 0.70 (Over 2.5 and enabled BTTS: ≥ 0.55), decent data — odds never filter
+            # value: Sportybet prices it, published probability beats that price by ≥ 8 points of expected value at p ≥ 0.60
             # both boards are titled "Today", so only this day's matches qualify
             if date != _today:
                 continue
@@ -484,7 +487,9 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "n": [int(r.home.n), int(r.away.n)],
             "p": {"O15": _f(_pp(r, "O15")), "O25": _f(_pp(r, "O25")), "BTTS": _f(_pp(r, "BTTS"))},
             "x12": [_f(x12.get("H")), _f(x12.get("D")), _f(x12.get("A"))],
-            # sels: [sel, p (model), p_model, p_market (implied), odds, disagreement flag, diff pp, EV]
+            "x12_published": [_f(v) for v in x12_published],
+            "x12_market": [_f(v) for v in x12_market],
+            # sels: [sel, p (published), p_model (pre-publication model), p_market (de-vigged), odds, disagreement flag, model-market pp, published EV]
             "sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d.get("diff") else 0, d.get("diff_pp"), d.get("ev")] for d in sels],
             "priced": bool(r.sb), "top": top, "safe": safe_best, "hi": hi, "bo": _board(sels), "odds_asof": getattr(r, "sb_asof", None),
             "badges": {"home": badges.get(fx["home"]), "away": badges.get(fx["away"])},
@@ -498,6 +503,7 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         index.append(slim)
         detail = dict(slim)
         detail.update({
+            "analysis_asof": now.isoformat(timespec="minutes"),
             "home_long": _club_long(fx["home"], (r.sb_event or {}).get("home"), (ls or {}).get("home")),
             "away_long": _club_long(fx["away"], (r.sb_event or {}).get("away"), (ls or {}).get("away")),
             "referee": (fx.get("referee") or None) or None,
@@ -514,6 +520,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "p": {**_published_block(r)},
             "x12_market": ({k: _f(v) for k, v in r.x12_market.items() if k in ("H", "D", "A")} | {"source": r.x12_market.get("source")})
             if r.x12_market else None,
+            "x12_published": {code: _f(sel_by_code.get(code, {}).get("p")) for code in ("H", "D", "A")},
+            "x12_published_market": {code: _f(sel_by_code.get(code, {}).get("p_sb")) for code in ("H", "D", "A")},
             "stars": {m: stars(_pp(r, m) or 0.0, m) for m in ("O15", "O25", "BTTS")},
             "x12": {k: _f(v) for k, v in x12.items() if k in ("H", "D", "A", "1X", "12", "X2")} | (
                 {"source": x12.get("source")} if x12.get("source") else {}),
@@ -530,7 +538,7 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "h2h": [{"date": _date(m["date"]), "home": m["home"], "away": m["away"], "hg": int(m["hg"]), "ag": int(m["ag"]),
                      "league": m.get("league")} for m in r.h2h[:10]],
             "league_ctx": {"btts": _f(getattr(r.div_avg, "btts_rate", None))},
-            # sels: [sel, p (model), p_model, p_market (implied), odds, disagreement flag, diff pp, EV]
+            # sels: [sel, p (published), p_model (pre-publication model), p_market (de-vigged), odds, disagreement flag, model-market pp, published EV]
             "sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d["diff"] else 0, d.get("diff_pp"), d.get("ev")] for d in sels],
             "trends": r.trends or {},
             # per-fixture news (home / away / the fixture itself). Context only — never a model input.
