@@ -691,7 +691,7 @@ def load_main_results(divs: set[str], seasons: list[str], live_seasons: tuple[st
                 continue
             country, league = MAIN_LEAGUES[div]
             frames.append(pd.DataFrame({
-                "country": country, "div": div, "league": league,
+                "country": country, "div": div, "league": league, "source": "football-data",
                 "date": parse_dates(df["Date"]),
                 "home": df["HomeTeam"].astype(str).str.strip(),
                 "away": df["AwayTeam"].astype(str).str.strip(),
@@ -719,7 +719,7 @@ def load_extra_results(codes: set[str], since: datetime) -> pd.DataFrame:
         league = df["League"].astype(str).str.strip()
         out = pd.DataFrame({
             "country": df["Country"].astype(str).str.strip(),
-            "div": code + ":" + league, "league": league,
+            "div": code + ":" + league, "league": league, "source": "football-data-extra",
             "date": parse_dates(df["Date"]),
             "home": df["Home"].astype(str).str.strip(),
             "away": df["Away"].astype(str).str.strip(),
@@ -963,17 +963,18 @@ def validate_result_pool(results: pd.DataFrame, now: datetime) -> pd.DataFrame:
 
 
 def dedupe_results(results: pd.DataFrame) -> pd.DataFrame:
-    """Keep one verified score per real fixture; exclude a fixture if sources disagree on its final score.
+    """Deduplicate copies and resolve score conflicts only when source precedence is explicit.
 
-    Team aliases are canonicalised before matching. Identical copies keep the first row (the pool is ordered with
-    domestic feeds before the world archive). Conflicting scorelines are not resolved by guessing which provider
-    is right: every copy of that fixture is excluded from modelling and the conflict is logged.
+    Football-data domestic/extra feeds are preferred to the Livescore archive. If the highest-priority source itself
+    contains conflicting scores, the fixture is excluded. Rows with no recognised source retain the legacy behaviour:
+    distinct scorelines remain visible rather than being silently swallowed.
     """
     if results is None or results.empty:
         return results
     need = ("country", "date", "home", "away")
     if not all(col in results.columns for col in need):
         return results
+    source_priority = {"football-data": 0, "football-data-extra": 0, "livescore-archive": 1}
     keys = []
     for row in results[list(need)].itertuples(index=False, name=None):
         country, date, home, away = row
@@ -985,19 +986,36 @@ def dedupe_results(results: pd.DataFrame) -> pd.DataFrame:
         keys.append("|".join((country_key, day, sporty.norm(home), sporty.norm(away))))
     out = results.assign(__fixture_key=keys)
     if {"hg", "ag"}.issubset(out.columns):
-        conflicts = set()
-        conflict_rows = 0
+        excluded = set()
+        resolved = 0
         for key, group in out.groupby("__fixture_key", sort=False):
             scores = group[["hg", "ag"]].dropna().drop_duplicates()
-            if len(scores) > 1:
-                conflicts.add(key)
-                conflict_rows += len(group)
-        if conflicts:
-            log.error("History integrity: excluded %d fixture(s) (%d rows) with conflicting final scores",
-                      len(conflicts), conflict_rows)
-            out = out[~out["__fixture_key"].isin(conflicts)]
+            if len(scores) <= 1:
+                continue
+            if "source" not in group.columns:
+                continue
+            priorities = group["source"].map(source_priority)
+            if priorities.isna().any():
+                continue
+            best = priorities.min()
+            preferred = group.loc[priorities == best]
+            preferred_scores = preferred[["hg", "ag"]].dropna().drop_duplicates()
+            if len(preferred_scores) == 1:
+                score = preferred_scores.iloc[0]
+                out = out[~out["__fixture_key"].eq(key) |
+                          ((out["hg"] == score["hg"]) & (out["ag"] == score["ag"]))]
+                resolved += 1
+            else:
+                excluded.add(key)
+        if excluded:
+            log.error("History integrity: excluded %d fixture(s) where the preferred source has conflicting final scores",
+                      len(excluded))
+            out = out[~out["__fixture_key"].isin(excluded)]
+        if resolved:
+            log.warning("History integrity: resolved %d cross-source score conflict(s) using source priority", resolved)
     before = len(out)
-    out = out.drop_duplicates(subset="__fixture_key", keep="first")
+    subset = ["__fixture_key"] + (["hg", "ag"] if {"hg", "ag"}.issubset(out.columns) else [])
+    out = out.drop_duplicates(subset=subset, keep="first")
     if len(out) < before:
         log.info("History integrity: removed %d duplicate result row(s)", before - len(out))
     return out.drop(columns="__fixture_key").reset_index(drop=True)
