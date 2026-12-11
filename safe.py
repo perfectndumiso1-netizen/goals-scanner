@@ -12,11 +12,11 @@ longer kept apart at the top of the stack:
     * A priced selection below `policy.PRICE_FLOOR` (1.16) is not offered at all: at 1.12-1.15 the margin needs
       ~89 % to break even, and that band lost even when the probability was right.
 
-Which families exist at all still lives in policy.py (double chance, team goals, cards, BTTS, Over 0.5 and every
-under are out from 2026-10-27).
+Which families exist at all still lives in policy.py. BTTS is restored for priced selections only; total bookings overs
+are restored only when both teams have at least POLICY_CARD_MIN_MATCHES card-stat matches. Team bookings remain off.
 
-"High-probability selections" = priced selections with model probability >= MIN_P (Over 2.5 and BTTS start from
-55%), ranked by model probability
+"High-probability selections" = priced selections with published probability >= MIN_P (Over 2.5 and BTTS start from
+55%), ranked by published probability
 (ledger data/safe_bets.csv, auto-settled from results). There is no minimum-odds floor and no market-contradiction
 hold-back: the price is displayed, never used to filter (user decision 2026-10-01). Trebles are legacy code, no
 longer produced.
@@ -53,8 +53,8 @@ SAFE_LANES = os.getenv("SAFE_LANES", "1") != "0"
 # 2026-10-21: totals and team lines are separate lanes. One "corners" lane at 4 slots meant the three team-corner
 # lines (which sit at higher probabilities on strong sides) took every slot, and the match-total corners — the
 # market the user actually wants — never reached the board. Each family now claims its own matches: the total
-# market first, then the team lines, so a corner-heavy fixture's total always has a slot of its own.
-SAFE_LANE_ORDER = ("cards", "cards_team", "corners", "corners_team", "o25", "btts", "goals")
+# Priority: Over 2.5, BTTS, total bookings, then corners; total markets claim before any team-level line.
+SAFE_LANE_ORDER = ("o25", "btts", "cards", "corners", "cards_team", "corners_team", "goals")
 SAFE_LANE_CAP = {"cards": 4, "cards_team": 2, "corners": 4, "corners_team": 2, "o25": 10, "btts": 10, "goals": MAX_BETS}
 
 
@@ -168,19 +168,19 @@ def team_goal_form_ok(r, sel: str) -> bool:
 # bets-of-the-day card: one section per market family, up to BOTD_PER_GROUP picks each, distinct matches per section
 # (key, title, selection filter, minimum probability, picks per section). The card focuses on Over 1.5, Over 2.5, BTTS
 # and bookings (user rule 2026-10-17: no team goals, no double chance, no unders). 1X2 / BTTS / Over 2.5 only enter
-# with a strong signal (model at or above the section floor — 70%, or 55% for Over 2.5 and BTTS — AND recent form
+# with a strong signal (model at or above the section floor — 55% for 1X2, Over 2.5 and BTTS — AND recent form
 # backing it — see scanner.strong_signal). One market per match across the whole card.
 # Blocks of the "Bets of the day" card, in display order. A block shows only the bets that meet its
 # threshold that day (1-2 is fine, never padded); a block that has no qualifying bet is hidden.
-# `thr` is the section's default floor; a selection the policy names (Over 2.5, BTTS: 55%) starts from its own floor
+# `thr` is the section's default floor; a selection the policy names (1X2, Over 2.5 and BTTS: 55%) starts from its own floor
 # (policy.min_p). 2026-10-17: team goals left the Over 1.5 section; unders no longer exist upstream (policy.py).
 BOTD_GROUPS = [
-    ("o15", "Goals · Over 1.5", lambda sel: sel == "O15", 0.70, 7),
-    ("o25", "Over 2.5 goals", lambda sel: sel in ("O25", "O35"), 0.70, 7),
+    ("result", "1X2", lambda sel: sel in ("H", "A"), 0.70, 5),   # straight home / away wins claim their match slots first
+    ("o25", "Over 2.5 goals", lambda sel: sel == "O25", 0.70, 7),
     ("btts", "Both teams to score", lambda sel: sel == "BTTS", 0.70, 7),
-    ("result", "1X2", lambda sel: sel in ("H", "A"), 0.70, 5),   # five 1X2 picks a day (user request)
+    ("cards", "Bookings", lambda sel: sel.startswith("KO"), 0.65, 7),
     ("corners", "Corners", lambda sel: sel.startswith(("CO", "CH", "CA")), 0.65, 7),
-    ("cards", "Bookings", lambda sel: sel.startswith(("KO", "KH", "KA")), 0.65, 7),
+    ("o15", "Goals · Over 1.5", lambda sel: sel == "O15", 0.70, 7),
 ]
 
 
@@ -346,13 +346,13 @@ class Sel:
     p_model: float
     p_sb: float | None
     odds: float | None
+    p_published: float | None = None
 
     @property
     def p(self) -> float:
-        """The probability everything ranks on and publishes: the market-anchored blend (policy.publish_p).
-
-        `p_model` is the raw model number and is kept in every ledger; the market never *replaces* the model, it
-        sets the anchor (`policy.MARKET_WEIGHT`, 0.75) because it forecast better over the 3,910-row review."""
+        """The published probability; 1X2 uses a joint normalized distribution, other markets use publish_p."""
+        if self.p_published is not None:
+            return self.p_published
         return policy.publish_p(self.p_model, self.p_sb)
 
     @property
@@ -386,7 +386,7 @@ def selections(r) -> list[Sel]:
     sb = r.sb or {}
     out: list[Sel] = []
 
-    def add(code, p_model, p_sb=None, odds=None):
+    def add(code, p_model, p_sb=None, odds=None, p_published=None):
         if not policy.allowed(code):
             return      # market policy (2026-10-17): no team goals, no double chance, no unders in any market
         if not _valid(p_model):
@@ -397,14 +397,29 @@ def selections(r) -> list[Sel]:
         # when the probability is right; the old "both sides under 1.15" rule let 1.15-1.15 through and was too kind.
         if price is not None and price < policy.PRICE_FLOOR:
             return
-        out.append(Sel(code, float(p_model), float(p_sb) if _valid(p_sb) else None, price))
+        # The unpriced BTTS forward test was materially overconfident. Keep its model probability in match analysis,
+        # but do not publish a BTTS selection unless Sportybet supplies the matching two-way price.
+        if code == "BTTS" and (price is None or not _valid(p_sb)):
+            return
+        # The historical total-cards model is supported, but live priced evidence was tiny. Require at least ten
+        # card-stat matches for EACH side before publishing any bookings selection.
+        if policy.is_cards(code):
+            card_exp = getattr(r.extra, "cards", None)
+            h_n = int(getattr(card_exp, "h_n", 0) or 0)
+            a_n = int(getattr(card_exp, "a_n", 0) or 0)
+            if min(h_n, a_n) < policy.CARD_MIN_MATCHES:
+                return
+        out.append(Sel(code, float(p_model), float(p_sb) if _valid(p_sb) else None, price, p_published))
 
     # match result / double chance
     x12 = r.extra.x12 or {}
     h, d, a = sb.get("1X2") or (None, None, None)
     m = markets.power_demargin([h, d, a]) if all(o and o > 1 for o in (h, d, a)) else None
-    for code, o, idx in (("H", h, 0), ("D", d, 1), ("A", a, 2)):
-        add(code, x12.get(code), m[idx] if m else None, o)
+    model_x12 = [x12.get("H"), x12.get("D"), x12.get("A")]
+    published_x12 = policy.publish_1x2(model_x12, m) if all(_valid(p) for p in model_x12) else None
+    if published_x12 is not None:
+        for code, o, idx in (("H", h, 0), ("D", d, 1), ("A", a, 2)):
+            add(code, x12.get(code), m[idx] if m else None, o, published_x12[idx])
     dc = sb.get("DC") or {}
     for code, pair in (("1X", (0, 1)), ("12", (0, 2)), ("X2", (1, 2))):
         add(code, x12.get(code), (m[pair[0]] + m[pair[1]]) if m else None, dc.get(code))
@@ -475,8 +490,8 @@ def selections(r) -> list[Sel]:
 
 
 def sel_dict(s: Sel, home: str, away: str) -> dict:
-    """p / p_model = model probability; p_sb = market implied (comparison); fair = 1 / model probability;
-    diff_pp = model − market in percentage points; ev = model probability × price − 1."""
+    """p_model is the pre-publication model probability; p is the published probability after policy anchoring.
+    p_sb is the de-vigged market probability; diff_pp = model − market; fair odds and EV use published p."""
     check = s.price_check
     return {"sel": s.sel, "group": s.group, "label": label(s.sel, home, away), "p": round(s.p, 3),
             "p_model": round(s.p_model, 3), "p_sb": round(s.p_sb, 3) if s.p_sb is not None else None,

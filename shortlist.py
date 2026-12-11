@@ -1,20 +1,20 @@
 """High-conviction daily shortlist: analyse broadly, select strictly.
 
-This module is a FILTER on top of what the pipeline already computed. It reads the model's probabilities,
-the Sportybet prices, the de-vigged market view, the data-quality audit, the automatic warnings and the
-research context; it never changes any of them and it never adds a probability of its own.
+This module is a FILTER on top of what the pipeline already computed. It reads published and pre-publication model
+probabilities, Sportybet prices, the de-vigged market view, the data-quality audit, automatic warnings and research
+context; it never changes any of them and it never adds a probability of its own.
 
 Every priced selection of every analysed match in the window the user sees goes through the same gate,
-whatever the market. Market policy (user rules 2026-10-17, policy.py): the focus is Over 1.5, Over 2.5, BTTS and
-bookings (1X2 and corners overs stay available); team goals, double chance and every under are dropped, and
-Over 2.5 and BTTS START from a 55% model probability instead of 70%:
+whatever the market. Market policy (policy.py): the default focus is total-goal overs from 1.5, corners overs and 1X2; BTTS, cards,
+team goals, double chance and every under are disabled by default. Published-probability floors are market-specific:
+Over 2.5 and 1X2 start from 55%, while other eligible goals lines start from 70% and corners from 65%:
 
   hard gates (fail one = REJECTED)
     H1  the match passed the pipeline's own data checks (data_ok)
     H2  a verified Sportybet price exists (unknown = "N/A", never assumed)
     H3  odds inside the band: MIN_ODDS <= odds <= MAX_ODDS (1.16 to 1.90 — user rule; the 1.15 floor moved
         in the 2026-10-27 review, the ceiling did not)
-    H4  model probability clears the bar for that market (stated explicitly in BARS)
+    H4  published probability clears the bar for that market (stated explicitly in BARS)
     H5  the model/market gap is believable: <= MAX_EDGE over the de-vigged market (or the raw price when
         no de-vigged view exists). A much wider gap is the signature of a data fault, not strength
     H6  HO05/AO05 also need 4/5 recent scoring, 2/3 at the relevant venue, and 2/5 opponent concessions
@@ -66,8 +66,8 @@ MIN_ODDS = float(os.getenv("SHORTLIST_MIN_ODDS", str(policy.PRICE_FLOOR)))   # b
 # 2026-10-27: the floor moved 1.15 -> 1.16 (policy.PRICE_FLOOR). At 1.12-1.15 the bookmaker's hold needs ~89 % to
 # break even, and the review's 1.12-1.15 band lost money even when the probability was right.
 MAX_ODDS = float(os.getenv("SHORTLIST_MAX_ODDS", "1.90"))     # band ceiling: odds above this are rejected
-# Probability bar per market group. A selection the policy names starts from its own floor instead:
-# Over 2.5, BTTS and 1X2 at 55% (policy.SEL_MIN_P); Over 1.5 and the other goals lines stay at 70%.
+# Published-probability bar per market group. A selection the policy names starts from its own floor instead:
+# Over 2.5, enabled BTTS and 1X2 at 55% (policy.SEL_MIN_P); Over 1.5 and other goals lines stay at 70%.
 # ("dc" and "team" are gone — double chance and team goals are no longer offered.)
 BARS = {"result": policy.SEL_MIN_P["H"], "goals": 0.70, "btts": policy.SEL_MIN_P["BTTS"], "corners": 0.65, "cards": 0.65}
 MAX_EDGE = 0.12          # more than 12 pp over the de-vigged market = data fault, not edge
@@ -88,10 +88,10 @@ KEEP_DAYS = 120
 # first, and Over 1.5 (and the other goals lines) takes what is left; each lane keeps its best `max_per_market`.
 # A match cut from one lane can still be claimed by a later one (its Over 1.5), and nothing is padded.
 LANES = os.getenv("SHORTLIST_LANES", "1") != "0"
-# 2026-10-21: the match-total corner and card markets get their own lanes, ahead of the team lines. One shared
-# "corners" lane let the three team-corner lines fill every slot, so the total market never reached the shortlist —
-# and therefore never reached the videos. Totals claim first; the team lanes keep a smaller cap.
-LANE_ORDER = ("o25", "btts", "cards", "cards_team", "corners", "corners_team", "result", "goals")
+# 2026-10-21: match-total corner and card markets get their own lanes, ahead of team lines. Result picks now claim
+# first, followed by Over 2.5, priced BTTS, total bookings, corners and finally the other goals lines; team lanes
+# keep smaller caps so they cannot crowd out match totals.
+LANE_ORDER = ("result", "o25", "btts", "cards", "cards_team", "corners", "corners_team", "goals")
 LANE_CAP = {"cards_team": 5, "corners_team": 5}
 
 
@@ -182,7 +182,7 @@ def evaluate(r, s, *, min_odds: float | None = None, max_odds: float | None = No
     elif odds > ceil:
         hard.append(f"odds {odds:.2f} above the {ceil:.2f} ceiling (band {floor:.2f}\u2013{ceil:.2f})")
     if s.p < bar:
-        hard.append(f"probability {100 * s.p:.0f}% below the {100 * bar:.0f}% bar for {group}")
+        hard.append(f"published probability {100 * s.p:.0f}% below the {100 * bar:.0f}% bar for {group}")
     if s.sel in safe_mod.TEAM_GOAL_MARKETS:
         form_ok, form_reason = safe_mod.team_goal_form_status(r, s.sel)
         if not form_ok:
@@ -773,9 +773,9 @@ def markdown(board: dict) -> list[str]:
         imp = "N/A" if x["p_sb"] is None else "%.0f%%" % (100 * x["p_sb"])
         edge = "N/A" if x["edge_pp"] is None else "%+.1f pp" % x["edge_pp"]
         ev = "N/A" if x["ev"] is None else "%+.1f%%" % (100 * x["ev"])
-        L.append("%d. **%s v %s** (%s) — %s @ %.2f · model %.0f%% · implied %s · edge %s · EV %s · data %s — "
+        L.append("%d. **%s v %s** (%s) — %s @ %.2f · published %.0f%% · pre-publication model %.0f%% · implied %s · published edge %s · published EV %s · data %s — "
                  "risk: %s · **QUALIFIED FOR FURTHER REVIEW**" % (x["rank"], x["home"], x["away"], x["league"], x["label"],
-                                                                 x["odds"], 100 * x["p"], imp, edge, ev, x["quality"], x["risk"]))
+                                                                 x["odds"], 100 * x["p"], 100 * x["p_model"], imp, edge, ev, x["quality"], x["risk"]))
     if board["watchlist"]:
         L += ["", "**Watchlist:** " + "; ".join(f"{x['home']} v {x['away']} ({x['label']}: {x['reasons'][0]})"
                                               for x in board["watchlist"][:5])]

@@ -691,7 +691,7 @@ def load_main_results(divs: set[str], seasons: list[str], live_seasons: tuple[st
                 continue
             country, league = MAIN_LEAGUES[div]
             frames.append(pd.DataFrame({
-                "country": country, "div": div, "league": league,
+                "country": country, "div": div, "league": league, "source": "football-data",
                 "date": parse_dates(df["Date"]),
                 "home": df["HomeTeam"].astype(str).str.strip(),
                 "away": df["AwayTeam"].astype(str).str.strip(),
@@ -719,7 +719,7 @@ def load_extra_results(codes: set[str], since: datetime) -> pd.DataFrame:
         league = df["League"].astype(str).str.strip()
         out = pd.DataFrame({
             "country": df["Country"].astype(str).str.strip(),
-            "div": code + ":" + league, "league": league,
+            "div": code + ":" + league, "league": league, "source": "football-data-extra",
             "date": parse_dates(df["Date"]),
             "home": df["Home"].astype(str).str.strip(),
             "away": df["Away"].astype(str).str.strip(),
@@ -937,30 +937,88 @@ def compute_div_avgs(results: pd.DataFrame, now: datetime) -> dict[str, DivAvg]:
     return out
 
 
-def dedupe_results(results: pd.DataFrame) -> pd.DataFrame:
-    """One row per real match: the same fixture arrives from more than one source and must not count twice.
+def validate_result_pool(results: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """Fail closed on malformed or future-dated historical results before they reach any model."""
+    if results is None or results.empty:
+        return results
+    required = ("date", "home", "away", "hg", "ag")
+    if not all(col in results.columns for col in required):
+        log.warning("History integrity: result pool is missing required columns")
+        return results.iloc[0:0].copy()
+    out = results.copy()
+    out["date"] = pd.to_datetime(out["date"], errors="coerce")
+    out["hg"] = pd.to_numeric(out["hg"], errors="coerce")
+    out["ag"] = pd.to_numeric(out["ag"], errors="coerce")
+    names_ok = out["home"].fillna("").astype(str).str.strip().ne("") & out["away"].fillna("").astype(str).str.strip().ne("")
+    scores_ok = (out["hg"].notna() & out["ag"].notna()
+                 & np.isfinite(out["hg"]) & np.isfinite(out["ag"])
+                 & (out["hg"] >= 0) & (out["ag"] >= 0)
+                 & ((out["hg"] % 1).abs() < 1e-9) & ((out["ag"] % 1).abs() < 1e-9))
+    dates_ok = out["date"].notna() & (out["date"].dt.normalize() <= pd.Timestamp(now.date()))
+    valid = names_ok & scores_ok & dates_ok
+    removed = int((~valid).sum())
+    if removed:
+        log.warning("History integrity: rejected %d malformed, incomplete or future-dated result row(s)", removed)
+    return out.loc[valid].reset_index(drop=True)
 
-    The history pool is a concat of the domestic feeds, the extra-league feeds and the world archive, so a completed
-    match can land in it two or three times (different source, same clubs and date). Every statistic built on the
-    pool then counts that match two or three times: "last five" showed the same 2-3 twice, the sample size `n` was
-    inflated, and the form list a video reads was really three matches described as five. Found while cross-checking
-    live picks against the internet on 2026-10-28 (Aberdeen's last five held Dundee United 2-3 twice). The first row
-    wins, which keeps the more specific domestic feed over the archive, and the score columns are compared so a
-    genuinely corrected result is not silently merged away.
+
+def dedupe_results(results: pd.DataFrame) -> pd.DataFrame:
+    """Deduplicate copies and resolve score conflicts only when source precedence is explicit.
+
+    Football-data domestic/extra feeds are preferred to the Livescore archive. If the highest-priority source itself
+    contains conflicting scores, the fixture is excluded. Rows with no recognised source retain the legacy behaviour:
+    distinct scorelines remain visible rather than being silently swallowed.
     """
     if results is None or results.empty:
         return results
     need = ("country", "date", "home", "away")
     if not all(col in results.columns for col in need):
         return results
-    key = []
-    for _i, row in results[list(need)].iterrows():
-        key.append("|".join(" ".join(str(row[col]).strip().lower().split()) for col in need))
-    out = results.assign(__k=key)
-    for score in ("hg", "ag"):
-        if score in out.columns:
-            out["__k"] = out["__k"] + "|" + out[score].astype(str)
-    return out.drop_duplicates(subset="__k", keep="first").drop(columns="__k").reset_index(drop=True)
+    source_priority = {"football-data": 0, "football-data-extra": 0, "livescore-archive": 1}
+    keys = []
+    for row in results[list(need)].itertuples(index=False, name=None):
+        country, date, home, away = row
+        try:
+            day = pd.Timestamp(date).strftime("%Y-%m-%d")
+        except (TypeError, ValueError):
+            day = str(date)[:10]
+        country_key = "" if pd.isna(country) else str(country).strip().casefold()
+        keys.append("|".join((country_key, day, sporty.norm(home), sporty.norm(away))))
+    out = results.assign(__fixture_key=keys)
+    if {"hg", "ag"}.issubset(out.columns):
+        excluded = set()
+        resolved = 0
+        for key, group in out.groupby("__fixture_key", sort=False):
+            scores = group[["hg", "ag"]].dropna().drop_duplicates()
+            if len(scores) <= 1:
+                continue
+            if "source" not in group.columns:
+                continue
+            priorities = group["source"].map(source_priority)
+            if priorities.isna().any():
+                continue
+            best = priorities.min()
+            preferred = group.loc[priorities == best]
+            preferred_scores = preferred[["hg", "ag"]].dropna().drop_duplicates()
+            if len(preferred_scores) == 1:
+                score = preferred_scores.iloc[0]
+                out = out[~out["__fixture_key"].eq(key) |
+                          ((out["hg"] == score["hg"]) & (out["ag"] == score["ag"]))]
+                resolved += 1
+            else:
+                excluded.add(key)
+        if excluded:
+            log.error("History integrity: excluded %d fixture(s) where the preferred source has conflicting final scores",
+                      len(excluded))
+            out = out[~out["__fixture_key"].isin(excluded)]
+        if resolved:
+            log.warning("History integrity: resolved %d cross-source score conflict(s) using source priority", resolved)
+    before = len(out)
+    subset = ["__fixture_key"] + (["hg", "ag"] if {"hg", "ag"}.issubset(out.columns) else [])
+    out = out.drop_duplicates(subset=subset, keep="first")
+    if len(out) < before:
+        log.info("History integrity: removed %d duplicate result row(s)", before - len(out))
+    return out.drop(columns="__fixture_key").reset_index(drop=True)
 
 
 def make_long(results: pd.DataFrame, div_avgs: dict[str, DivAvg]) -> pd.DataFrame:
@@ -2053,25 +2111,23 @@ def render_safest(ctx: dict) -> list[str]:
     if not sf:
         return []
     L = [f"## 📈 High-probability selections — {run_desc(ctx['run'])}", ""]
-    L.append(f"_Goals, corners and cards selections whose **football-data model** probability is at least {pct(sf['min_p'])} "
-             f"(the Sportybet price is shown for comparison but never used to filter — no minimum odds, disagreements "
-             f"included), ranked by model probability. "
-             f"A 75% probability still loses about one time in four. Graded automatically (`data/safe_bets.csv`)._")
+    L.append("_Eligible total-goal, corner and 1X2 selections are filtered using their market-specific published-probability floors. "
+             "The published value follows the market-anchor policy; the pre-publication model probability and "
+             "de-vigged market probability remain separately recorded. Graded automatically (`data/safe_bets.csv`)._")
     L.append("")
     groups = ctx.get("botd_groups") or []
     if groups:
         L.append(f"### ⭐ Bets of the day — {ctx['now']:%A %d %B}")
         L.append("")
-        L.append("_Built on Over 1.5, Over 2.5, BTTS and bookings (no team goals, no double chance, no unders). 1X2, BTTS and "
-                 "Over 2.5 only with strong supporting form (model ≥70% — Over 2.5 and BTTS from 55%); Bookings and Corners ≥65%. Overs only, prices shown "
-                 "but never used to filter, one market per match on the whole card. "
-                 "Probabilities are model probabilities (football data only); each pick shows its data quality._")
+        L.append("_The active default policy admits total-goal overs from 1.5, corner overs and 1X2. BTTS, cards, team goals, "
+                 "double chance and unders remain excluded. Eligibility floors apply to the published probability; "
+                 "pre-publication model probabilities remain separately available._")
         L.append("")
         icon = {"hit": "✅ hit", "miss": "❌ miss", "pending": "⏳", "void": "void"}
         for g in groups:
             L.append(f"**{g['title']}** — {len(g['bets'])} pick(s)")
             L.append("")
-            L.append("| Kick-off | Match | Competition | Selection | Price | Model % | Data quality | Status |")
+            L.append("| Kick-off | Match | Competition | Selection | Price | Published % | Data quality | Status |")
             L.append("|---|---|---|---|---|---|---|---|")
             qmap = sf.get("quality") or {}
             for b in g["bets"]:
@@ -2085,15 +2141,15 @@ def render_safest(ctx: dict) -> list[str]:
         except Exception:  # noqa: BLE001 - report section is optional
             pass
     bets = sf.get("bets") or []
-    L.append(f"### High-probability singles (model ≥70%) — top {min(len(bets), 25)} of {len(bets)}")
+    L.append(f"### High-probability singles (market-specific published-probability floors) — top {min(len(bets), 25)} of {len(bets)}")
     L.append("")
     if bets:
-        L.append("| Kick-off | Match | Competition | Selection | Price | Model % | Market implied % | Diff (pp) | Data quality |")
-        L.append("|---|---|---|---|---|---|---|---|---|")
+        L.append("| Kick-off | Match | Competition | Selection | Price | Model before publication % | Published % | Market implied % | Model − market (pp) | Data quality |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|")
         qmap = sf.get("quality") or {}
         for b in bets[:25]:
             diff = None if b.p_sb is None else 100 * (b.p_model - b.p_sb)
-            L.append(f"| {b.kickoff[5:]} | {b.home} v {b.away} | {b.league} | **{b.label}** | **{b.odds:.2f}** | **{pct(b.p_model)}** | "
+            L.append(f"| {b.kickoff[5:]} | {b.home} v {b.away} | {b.league} | **{b.label}** | **{b.odds:.2f}** | **{pct(b.p_model)}** | **{pct(b.p)}** | "
                      f"{pct(b.p_sb) if b.p_sb is not None else '–'} | {f'{diff:+.1f}' if diff is not None else '–'} | "
                      f"{qmap.get(b.key) or '–'} |")
     else:
@@ -2115,11 +2171,11 @@ def render_value_check(picks: dict, sb_ok: bool) -> list[str]:
         L.append("_Sportybet prices were not available for this run._")
         L.append("")
         return L
-    L.append("_Model % = football-data model. Implied % = Sportybet price with the margin removed. Difference = model − market "
-             "in percentage points. EV = model % × price − 1. The market is a comparison layer only — it never feeds the "
-             "model, and the backtest showed model-v-market disagreement is not a reliable value signal on its own._")
+    L.append("_Model % = pre-publication football-data probability. Implied % = Sportybet price with the margin removed. "
+             "Difference = model − market in percentage points. Raw model EV = model probability × price − 1. "
+             "Published selection EV is calculated separately from the market-anchored published probability._")
     L.append("")
-    L.append("| Market | Match | Kick-off | Model % | Sportybet | Implied % | Difference | EV |")
+    L.append("| Market | Match | Kick-off | Model % | Sportybet | Implied % | Model − market | Raw model EV |")
     L.append("|---|---|---|---|---|---|---|---|")
     n = 0
     for mkt, name in MARKETS.items():
@@ -2306,14 +2362,13 @@ def render_report(ctx: dict, rows: list[MatchRow], picks: dict, summary: dict, n
         "* **World coverage (v4):** every competition on Livescore.com that Sportybet prices is analysed with the same "
         "team-form model from Livescore's season results (goals markets only; corners and cards need the richer "
         "football-data feed of the 22 main European leagues). Sportybet's de-margined prices are the market view there.",
-        "* **High-probability selections** = Over-goals, BTTS, corners and bookings selections with model probability ≥70% "
-        "(Over 2.5 and BTTS from 55%; odds never filter — the price is shown for comparison), **overs only** (no unders / no-BTTS), "
-        "no team goals, no double chance; parlays and accumulators are no longer produced "
-        "(the backtest showed they lose money). **Bets of the day** = built on Over 1.5, Over 2.5, BTTS and bookings (≥70%, up to five); "
-        "1X2, BTTS and Over 2.5 only with strong supporting form (model ≥70% — Over 2.5 and BTTS ≥55% — plus recent-form backing, up to two each); "
-        "bookings and corners ≥65% (up to two each); one market per match; graded separately. The tracked record keeps one "
-        "market per match so markets can be compared.",
-        "* **Sportybet prices** never enter the probability model; they are the market view shown next to it.",
+        "* **High-probability selections** = eligible total-goal overs from 1.5, corner overs and 1X2. Eligibility floors "
+        "apply to the **published probability** (the policy's model/market anchor); the pre-publication model probability "
+        "and de-vigged market probability remain separately available. The default policy excludes BTTS, cards, team goals, "
+        "double chance, Over 0.5 and all unders. Parlays and accumulators are not produced. **Bets of the day** use only "
+        "families admitted by the same policy and their market-specific published-probability floors; one market per match.",
+        "* **Sportybet prices** never enter the base football-data model. They are used for the separately declared publication "
+        "anchor and market-comparison fields; raw model probabilities remain separately recorded.",
         f"* Data: football-data.co.uk, Livescore.com. All times are {TZL} ({CONFIG['TIMEZONE']}). ⚠️ marks teams with too little history "
         "— they are never shortlisted.",
         "* This is statistical information, not advice. Past hit-rates do not guarantee future results.",
@@ -2990,7 +3045,7 @@ def telegram_shortlist(sl_pub: dict, now: datetime) -> None:
     for x in fresh:
         odds = "N/A" if x.get("odds") is None else f"{x['odds']:.2f}"
         pr = "N/A" if x.get("p") is None else f"{100 * x['p']:.0f}%"
-        L.append(f"🎯 <b>{x['home']} v {x['away']}</b> — {x['label']} @ {odds} · model {pr}\n"
+        L.append(f"🎯 <b>{x['home']} v {x['away']}</b> — {x['label']} @ {odds} · published {pr}\n"
                  f"🕘 {x['kickoff']} · {x.get('country', '')} — {x.get('league', '')}")
     send_telegram("\n".join(L))
     st["sent"] = [list(k) for k in sent | {tuple(x["key"]) for x in fresh}]
@@ -3021,7 +3076,7 @@ def telegram_text(ctx: dict, rows: list[MatchRow], picks: dict, report_url: str 
     L.append("")
     _fl = sf.get("floors") or {}
     _lo = min(_fl.values()) if _fl else None
-    L.append(f"📈 <b>High-probability selections</b> (model ≥{pct(sf.get('min_p', 0.7))}"
+    L.append(f"📈 <b>High-probability selections</b> (published ≥{pct(sf.get('min_p', 0.7))}"
              + (f"; Over 2.5 & BTTS ≥{pct(_lo)}" if _lo is not None and _lo < sf.get("min_p", 0.7) else "") + f") — {len(bets)}")
     if not bets:
         L.append("nothing priced met the rules in this window")
@@ -3373,11 +3428,9 @@ def main() -> None:
     world_all = archive.results_frame(since - timedelta(days=365 * 3)) if archive is not None else pd.DataFrame()
     pool = pd.concat([f for f in (main_all, extra_all, world_all) if f is not None and not f.empty] or [empty_results()],
                      ignore_index=True)
-    pool = pool.dropna(subset=["date", "hg", "ag"]).sort_values("date", ascending=False).reset_index(drop=True)
-    before = len(pool)
+    pool = validate_result_pool(pool, now)
+    pool = pool.sort_values("date", ascending=False, kind="stable").reset_index(drop=True)
     pool = dedupe_results(pool)
-    if len(pool) < before:
-        log.info("History pool: dropped %d duplicate match row(s) (the same fixture from two sources)", before - len(pool))
     results = pool[pool["date"] >= since].reset_index(drop=True)
     log.info("History pool: %d matches for the model (%d incl. older seasons for head-to-head; %d from Livescore)",
              len(results), len(pool), 0 if world_all is None or world_all.empty else len(world_all))

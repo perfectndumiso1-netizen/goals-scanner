@@ -398,7 +398,7 @@ def explanation(r, ev_h: dict, ev_a: dict, config: dict) -> dict:
 
 
 def market_layer(r) -> dict:
-    """Model v market per priced selection: model %, price, implied % (margin removed), difference, EV."""
+    """Keep raw model, published probability and de-vigged market distinct for every priced selection."""
     from safe import label as _label, selections as _selections  # local import: safe imports nothing from here
     out = {"xg": {"model_home": _f(r.mod_h), "model_away": _f(r.mod_a), "model_total": _f(r.mod_h + r.mod_a),
                   "market_home": _f(r.mkt_h), "market_away": _f(r.mkt_a),
@@ -410,9 +410,11 @@ def market_layer(r) -> dict:
         if s.p_sb is None and s.odds is None:
             continue
         out["selections"].append({"sel": s.sel, "label": _label(s.sel, r.fx["home"], r.fx["away"]),
-                                  "p_model": round(s.p_model, 3), "p_market": _f(s.p_sb, 3),
-                                  "odds": _f(s.odds), "diff_pp": None if s.p_sb is None else round(100 * (s.p_model - s.p_sb), 1),
-                                  "ev": None if not s.odds else round(s.p_model * s.odds - 1, 3)})
+                                  "p_model": round(s.p_model, 3), "p_published": round(s.p, 3),
+                                  "p_market": _f(s.p_sb, 3), "odds": _f(s.odds),
+                                  "diff_pp": None if s.p_sb is None else round(100 * (s.p_model - s.p_sb), 1),
+                                  "ev": None if not s.odds else round(s.p_model * s.odds - 1, 3),
+                                  "ev_published": None if not s.odds else round(s.p * s.odds - 1, 3)})
     return out
 
 
@@ -496,8 +498,7 @@ def _split_row(name: str, st: dict | None) -> str:
 
 
 def recompute(d: dict) -> list:
-    """Rebuild the score matrix from the published λ values and rho (plain math, independent of scanner.py) and
-    return [(key, name, published_p, recomputed_p)] for the main lines — the audit's self-check."""
+    """Rebuild the base-model score matrix from λ and rho and return base-model vs recomputed probabilities."""
     import math
     ex = d.get("explain") or {}
     lh, la = (ex.get("lambda_home") or {}).get("value"), (ex.get("lambda_away") or {}).get("value")
@@ -519,10 +520,10 @@ def recompute(d: dict) -> list:
         return sum(M[i][j] for i in range(n) for j in range(n) if cond(i, j))
     p = d.get("p") or {}
     x12 = d.get("x12") or {}
-    out = [("O15", "Over 1.5", p.get("O15"), s(lambda i, j: i + j >= 2)),
-           ("O25", "Over 2.5", p.get("O25"), s(lambda i, j: i + j >= 3)),
-           ("O35", "Over 3.5", p.get("O35"), s(lambda i, j: i + j >= 4)),
-           ("BTTS", "Both teams to score", p.get("BTTS"), s(lambda i, j: i >= 1 and j >= 1))]
+    out = [("O15", "Over 1.5", p.get("model_O15", p.get("O15")), s(lambda i, j: i + j >= 2)),
+           ("O25", "Over 2.5", p.get("model_O25", p.get("O25")), s(lambda i, j: i + j >= 3)),
+           ("O35", "Over 3.5", p.get("model_O35", p.get("O35")), s(lambda i, j: i + j >= 4)),
+           ("BTTS", "Both teams to score", p.get("model_BTTS", p.get("BTTS")), s(lambda i, j: i >= 1 and j >= 1))]
     if x12:
         out += [("H", "Home win", x12.get("H"), s(lambda i, j: i > j)), ("D", "Draw", x12.get("D"), s(lambda i, j: i == j)),
                 ("A", "Away win", x12.get("A"), s(lambda i, j: i < j))]
@@ -535,8 +536,9 @@ def audit_markdown(d: dict) -> str:
     xg = d.get("xg") or {}; p = d.get("p") or {}; h2h = d.get("h2h_meta") or {}
     L = [f"# Data audit — {d['home']} v {d['away']}", "",
          f"{d.get('competition', '')} ({d.get('country', '')}) · kick-off {d.get('kickoff', '')} · generated {d.get('generated', q.get('collected', ''))}", "",
-         "Vocabulary: **historical frequency** = what happened in the sample; **model probability** = football-data model "
-         "(Dixon-Coles); **market implied** = bookmaker price with the margin removed (comparison only, never a model input).", ""]
+         "Vocabulary: **base model probability** = football-data Dixon-Coles output; **pre-publication model** = base model "
+         "after any declared research adjustment; **published probability** = the value after the publication policy; "
+         "**market implied** = bookmaker price with the margin removed. Prices never enter the base statistical model.", ""]
     # 1. data quality
     L += ["## 1. Data quality", "", f"**Overall: {q.get('overall', 'N/A')}** (score {q.get('score', 'N/A')} / 1.00) — {q.get('note', '')}", "",
           "| Component | Score | Reason |", "|---|---|---|"]
@@ -610,10 +612,10 @@ def audit_markdown(d: dict) -> str:
           f"* **Model xG home {xg.get('model_home')}** = {lh.get('formula')} = {' × '.join(str(t) for t in lh.get('terms') or [])}",
           f"* **Model xG away {xg.get('model_away')}** = {la.get('formula')} = {' × '.join(str(t) for t in la.get('terms') or [])}",
           f"* Model total {xg.get('model_total')}", "",
-          "| Market | Model probability | Confidence |", "|---|---|---|"]
+          "| Market | Base model probability | Final model before anchor | Published probability | Confidence |", "|---|---|---|---|---|"]
     conf = d.get("confidence") or {}
     for k, nm in (("O15", "Over 1.5"), ("O25", "Over 2.5"), ("O35", "Over 3.5"), ("BTTS", "Both teams to score")):
-        L.append(_row(nm, _pct(p.get(k)), conf.get(k, "N/A")))
+        L.append(_row(nm, _pct(p.get(f"model_{k}")), _pct(p.get(f"final_{k}")), _pct(p.get(k)), conf.get(k, "N/A")))
     x12 = d.get("x12") or {}
     if x12:
         L.append(_row("Home / draw / away", f"{_pct(x12.get('H'))} / {_pct(x12.get('D'))} / {_pct(x12.get('A'))}", conf.get("X12", "N/A")))
@@ -621,29 +623,36 @@ def audit_markdown(d: dict) -> str:
     if tg:
         L.append(_row("Team to score (home / away)", f"{_pct(tg.get('H_o05'))} / {_pct(tg.get('A_o05'))}", conf.get("TG", "N/A")))
     L += ["", "Steps:"] + [f"* {s}" for s in ex.get("steps") or []] + [""]
-    # 4b. independent recomputation from the published inputs (pure Python, no scanner import)
+    # 4b. independent recomputation of the base model from the published λ values (pure Python, no scanner import)
     rc = recompute(d)
     if rc:
-        L += ["**Independent recomputation** — Dixon-Coles matrix rebuilt here from λ home / λ away and rho as published above; "
-              "a mismatch would mean the file and the model disagree:", "",
-              "| Market | Published | Recomputed | Match |", "|---|---|---|---|"]
+        L += ["**Independent base-model recomputation** — Dixon-Coles matrix rebuilt here from λ home / λ away and rho as published above; "
+              "this checks the data-only model before any market publication anchor:", "",
+              "| Market | Base model | Recomputed base | Match |", "|---|---|---|---|"]
         for k, nm, pub, new in rc:
             L.append(_row(nm, _pct(pub), _pct(new), "✅" if pub is not None and abs(pub - new) < 0.006 else "⚠️ differs"))
         L.append("")
     # 5. market comparison
-    L += ["## 5. Market comparison (separate layer)", "",
+    L += ["## 5. Market and publication comparison", "",
           f"* Market xG: home {xg.get('market_home')} / away {xg.get('market_away')} / total {xg.get('market_total')} "
           f"(source: {xg.get('market_source') or 'N/A'}) — v model total {xg.get('model_total')}"
           + (f" → gap {mk.get('xg', {}).get('gap_total'):+.2f}" if (mk.get('xg') or {}).get('gap_total') is not None else ""), "",
-          "| Selection | Model % | Sportybet price | Implied % | Difference (pp) | EV |", "|---|---|---|---|---|---|"]
+          "| Selection | Base model % | Published % | Sportybet price | Implied % | Model − market (pp) | Raw model EV | Published EV |",
+          "|---|---|---|---|---|---|---|---|"]
     for s in mk.get("selections") or []:
-        L.append(_row(s.get("label") or s["sel"], _pct(s["p_model"]), s["odds"], _pct(s["p_market"]), s["diff_pp"], None if s["ev"] is None else f"{100 * s['ev']:+.1f}%"))
-    L += ["", "Difference = model − market implied; EV = model probability × price − 1. The market never feeds back into the model.", ""]
+        raw_ev = None if s.get("ev") is None else f"{100 * s['ev']:+.1f}%"
+        pub_ev = None if s.get("ev_published") is None else f"{100 * s['ev_published']:+.1f}%"
+        L.append(_row(s.get("label") or s["sel"], _pct(s["p_model"]), _pct(s.get("p_published")),
+                      s["odds"], _pct(s["p_market"]), s["diff_pp"], raw_ev, pub_ev))
+    L += ["", "Difference = pre-publication model − market implied. Pre-publication EV = pre-publication model probability × price − 1. "
+          "Published EV = published probability × price − 1. The market does not alter the base statistical model; "
+          "it enters only through the separately declared publication policy.", ""]
     # 6. warnings
     L += ["## 6. Warnings and checks", ""]
     ws = d.get("warnings") or []
     L += [f"* {'⚠️' if w['level'] == 'warn' else 'ℹ️'} {w['text']}" for w in ws] or ["* none"]
     L += ["", "## 7. Traceability", "",
-          "final probability ← Dixon-Coles score matrix ← λ home / λ away ← league baseline × shrunk ratings ← time-weighted, league-normalised "
-          "goals of the matches listed above ← results feeds (football-data.co.uk / Livescore).", ""]
+          "base model probability ← Dixon-Coles score matrix ← λ home / λ away ← league baseline × shrunk ratings ← time-weighted, "
+          "league-normalised goals of the matches listed above ← results feeds (football-data.co.uk / Livescore). Published selection "
+          "probability ← policy applied to the final model value and, where priced, the de-vigged bookmaker market.", ""]
     return "\n".join(L)

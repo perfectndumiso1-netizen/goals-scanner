@@ -268,14 +268,14 @@ window.PR = (function () {
    *  KU35 / KHU25 / KAU25 (cards) and NBTTS (no BTTS). The old pattern let the team-level corner and card unders through. */
   const isUnder = (sel) => /^(?:NBTTS|(?:[HA]|C[HA]?|K[HA]?)?U\d+)$/.test(sel || '');
   /** user rules 2026-10-17: team goals (HO05, AU15 …) and double chance (1X, 12, X2) are dropped altogether, and
-   *  Over 2.5 and BTTS START from a 55% model probability (everything else keeps its own bar). The server applies the
+   *  Over 2.5 and enabled BTTS START from a 55% published probability (everything else keeps its own bar). The server applies the
    *  same policy (policy.py); the app repeats it so a payload published before the change cannot show them either. */
-  // 2026-10-27 model review: the families the Python policy dropped (policy.family_of) — unders, double chance,
-  // cards / bookings, BTTS and Over 0.5 — are hidden client-side too, so an old cached payload cannot resurrect them.
+  // Restored: priced BTTS and evidence-gated TOTAL bookings overs. Team bookings remain disabled until separately
+  // validated. Keep the server's restrictions mirrored here so stale cached payloads cannot resurrect banned markets.
   const isDropped = (sel) => isUnder(sel) || sel === '1X' || sel === '12' || sel === 'X2'
-    || sel === 'BTTS' || sel === 'NBTTS' || sel === 'O05'
-    || /^K[HA]?[OU]\d+$/.test(sel || '') || /^[HA][OU]\d+$/.test(sel || '');
-  const SEL_FLOOR = { O25: 0.55, BTTS: 0.55, H: 0.55, D: 0.55, A: 0.55 };
+    || sel === 'NBTTS' || sel === 'O05'
+    || /^K[HA][OU]\d+$/.test(sel || '') || /^[HA][OU]\d+$/.test(sel || '');
+  const SEL_FLOOR = { O25: 0.55, BTTS: 0.55, KO35: 0.65, KO45: 0.65, KO55: 0.65, H: 0.55, D: 0.55, A: 0.55 };
   function selGroup(sel) {
     if (sel === 'H' || sel === 'D' || sel === 'A') return 'result';
     if (sel === '1X' || sel === '12' || sel === 'X2') return 'dc';
@@ -338,7 +338,7 @@ window.PR = (function () {
   const isFT = (s) => s && ['FT', 'AET', 'AP'].includes(s.status);
 
   // ------------------------------------------------------------------ data
-  /** sels rows: [sel, p (model), p_model, p_market (implied, comparison only), odds, disagreement flag, diff pp, EV] */
+  /** sels rows: [sel, p (published), p_model (pre-publication model), p_market (de-vigged), odds, disagreement flag, model-market pp, published EV] */
   const selObj = (x) => Array.isArray(x) ? { sel: x[0], p: x[1], p_model: x[2], p_sb: x[3], odds: x[4], diff: !!x[5], diff_pp: x.length > 6 ? x[6] : (x[2] != null && x[3] != null ? Math.round(1000 * (x[2] - x[3])) / 10 : null), ev: x.length > 7 ? x[7] : (x[2] != null && x[4] ? Math.round(1000 * (x[2] * x[4] - 1)) / 1000 : null) } : x;
   function indexData(d) {
     d._byId = {}; (d.fixtures || []).forEach((f) => { d._byId[f.id] = f; f.sels = (f.sels || []).map(selObj); f.p = f.p || {}; f.xg = f.xg || [null, null]; f.x12 = f.x12 || [null, null, null]; f.major = f.tier !== 'world'; });

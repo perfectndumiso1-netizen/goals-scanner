@@ -23,7 +23,7 @@ def test_strong_market_codes_are_the_two_families_that_survived_the_review():
     keep = ["O15", "CO75", "CO85", "CO95", "CHO35", "CAO45"]
     for code in keep:
         assert policy.is_strong_market(code), code
-    # team goals and bookings are no longer strong markets (nor offered at all), and neither is anything else
+    # Team goals and bookings are not in the dedicated 78% strong-markets collection; total bookings have a separate 65% evidence gate.
     for code in ("O25", "O35", "BTTS", "NBTTS", "H", "D", "A", "1X", "12", "X2", "U15", "U25",
                  "CU85", "CHU35", "CO05", "HO05", "AO05", "HO15", "AU15", "KO25", "KO35", "KHO15", "KAO25"):
         assert not policy.is_strong_market(code), code
@@ -115,7 +115,7 @@ def test_the_board_fills_the_total_corner_lane_before_the_team_lines_and_never_w
     cards_team = [b for b in bets if b.sel[:2] in ("KH", "KA")]
     assert len(totals) == safe.SAFE_LANE_CAP["corners"] == 4        # the total market always gets its slots
     assert len(teams) == safe.SAFE_LANE_CAP["corners_team"]         # team corners cannot swallow them any more
-    assert not cards_t and not cards_team                       # bookings dropped 2026-10-27
+    assert not cards_t and not cards_team                       # no card-stat sample is supplied in this fixture
     assert len({b.key for b in bets}) == len(bets)                  # still one market per match
     # a board with only team-corner candidates must not borrow the total lane's slots
     only_team = safe.safest([_row(i, corner_team=0.88) for i in range(10)], now, now + timedelta(days=1))["bets"]
