@@ -1,7 +1,7 @@
 """Market policy: which selections may be offered, from what probability and at what price.
 
-2026-10-27 (docs/MODEL_REVIEW_2026-10-27.md): double chance, team goals, cards, BTTS and Over 0.5 joined the unders
-on the dropped list; nothing priced below 1.16 is offered; the published probability is a 25/75 model/market blend.
+Post-review policy: double chance, team goals, team bookings, no-BTTS and Over 0.5 remain excluded. Priced BTTS and total
+bookings with 10+ card-stat matches per team are restored; nothing priced below 1.16 is offered.
 Older assertions below are kept where they still describe the policy (labels, settlement, the 55 % Over-2.5 start)."""
 from datetime import datetime, timedelta
 from types import SimpleNamespace as NS
@@ -16,9 +16,9 @@ UNDERS = ["U15", "U25", "U35", "U45", "U55", "NBTTS", "HU15", "AU15", "CU85", "C
 OVERS = ["O05", "O15", "O25", "O35", "O45", "O55", "BTTS", "H", "D", "A", "CO85", "CO105", "CHO35", "CAO35", "KO35", "KHO25", "KAO25"]
 TEAM_GOALS = ["HO05", "AO05", "HO15", "AO15", "HU15", "AU15"]
 DOUBLE_CHANCE = ["1X", "12", "X2"]
-CARDS = ["KO35", "KU95", "KHO25", "KAU25", "KCO15" if False else "KO55"]
+CARDS = ["KO35", "KU95", "KHO25", "KAU25", "KO55"]
 BTTS = ["BTTS", "NBTTS"]
-DROPPED_2026_10_27 = TEAM_GOALS + DOUBLE_CHANCE + CARDS + BTTS + ["O05"]
+DROPPED_2026_10_27 = TEAM_GOALS + DOUBLE_CHANCE + ["KHO25", "KAU25", "KO55", "NBTTS", "O05"]
 
 
 def test_every_under_in_every_market_is_recognised():
@@ -36,8 +36,9 @@ def test_team_goals_are_not_confused_with_team_corners_or_cards():
 
 
 def test_policy_allows_exactly_the_focus_markets():
-    # 2026-10-27: unders, double chance, cards, BTTS, Over 0.5 and team goals are all refused by default
-    assert [c for c in UNDERS + DOUBLE_CHANCE + CARDS + BTTS + TEAM_GOALS + ["O05"] if policy.allowed(c)] == []
+    # Team bookings and all unders remain refused; total bookings overs and priced BTTS are restored.
+    assert [c for c in UNDERS + DOUBLE_CHANCE + ["KHO25", "KAU25"] + ["NBTTS"] + TEAM_GOALS + ["O05"] if policy.allowed(c)] == []
+    assert policy.allowed("BTTS") and policy.allowed("KO35")
     for code in ("O15", "O25", "O35", "O45", "O55", "H", "D", "A", "CO85", "CO105", "CHO35", "CAO35"):
         assert policy.allowed(code), code
 
@@ -81,7 +82,8 @@ def _full_row():
         extra=NS(x12={"H": 0.50, "D": 0.26, "A": 0.24, "1X": 0.76, "12": 0.74, "X2": 0.50},
                  tg={"H_o05": 0.80, "H_o15": 0.45, "A_o05": 0.70, "A_o15": 0.30},
                  corner_p={"total": {9.5: 0.55}, "home": {4.5: 0.5}, "away": {3.5: 0.5}},
-                 card_p={"total": {3.5: 0.58}, "home": {1.5: 0.6}, "away": {1.5: 0.5}}),
+                 card_p={"total": {3.5: 0.58}, "home": {1.5: 0.6}, "away": {1.5: 0.5}},
+                 cards=NS(h_n=12, a_n=12, eh=1.8, ea=1.7)),
         p_final={"O05": 0.97, "O15": 0.82, "O25": 0.60, "O35": 0.33, "O45": 0.15, "O55": 0.06, "BTTS": 0.58},
         sb_full={"CORNH": {4.5: (2.0, 1.7)}, "CARDSH": {1.5: (1.6, 2.2)}},
     )
@@ -92,6 +94,7 @@ def test_selections_carry_only_the_families_that_survived_the_review():
     assert codes, "the kept markets must still be there"
     for bad in DROPPED_2026_10_27:
         assert bad not in codes, bad
+    assert "BTTS" in codes and "KO35" in codes
     for good in ("H", "D", "A", "O15", "O25", "O35", "CO95", "CHO45"):
         assert good in codes, good
 
@@ -118,11 +121,11 @@ def _cands(row, signal=None):
     return safe.botd_candidates([row], datetime(2026, 10, 17, 12, 0), signal=signal)
 
 
-def test_botd_over25_starts_from_55_and_btts_is_no_longer_offered():
+def test_botd_over25_and_priced_btts_start_from_55():
     r = _bet_row({"O25": 0.58, "BTTS": 0.56})
     sels = {b.sel: b for b in _cands(r, signal=lambda row, sel: True)}
     assert "O25" in sels                                   # 58% — would have been refused at 70%
-    assert "BTTS" not in sels                              # dropped 2026-10-27 (-7.0 % ROI, 15 pp optimistic unpriced)
+    assert "BTTS" in sels                                  # restored because this fixture has a verified BTTS price
     r = _bet_row({"O25": 0.54, "BTTS": 0.54})
     sels = {b.sel for b in _cands(r, signal=lambda row, sel: True)}
     assert "O25" not in sels and "BTTS" not in sels        # below 55% / not offered
@@ -168,7 +171,7 @@ def test_safest_uses_the_per_selection_floor():
 def test_corners_and_1x2_stay_on_by_default_and_can_be_switched_off(monkeypatch):
     # the user did not ask for these to go — they stay, with a one-line switch (MODEL_DROP=corners,result)
     assert policy.allowed("CO85") and policy.allowed("CHO35") and policy.allowed("H") and policy.allowed("D")
-    assert policy.describe()["kept_by_default"] == ["corners (overs)", "1X2 (home / away)"]
+    assert policy.describe()["kept_by_default"] == ["corners (overs)", "1X2 (home / draw / away)"]
     monkeypatch.setattr(policy, "DROP", frozenset(("corners",)))
     assert not policy.allowed("CO85") and not policy.allowed("CAO35") and policy.allowed("O15") and policy.allowed("H")
     monkeypatch.setattr(policy, "DROP", frozenset(("result",)))
@@ -238,13 +241,14 @@ def test_the_apps_dropped_set_and_floors_match_the_python_policy():
     dropped = re.search(r"const isDropped = \(sel\) => ([^;]+);", js)
     assert dropped, "isDropped moved — update this test"
     expr = dropped.group(1)
-    # 2026-10-27: the client mirror also hides team goals, cards, BTTS and Over 0.5, not just unders and double chance
+    # Team bookings, team goals, no-BTTS, Over 0.5, unders and double chance remain hidden.
     assert "isUnder(sel)" in expr
     for dc in DOUBLE_CHANCE:
         assert f"sel === '{dc}'" in js
-    for code in ("BTTS", "O05"):
+    for code in ("NBTTS", "O05"):
         assert f"sel === '{code}'" in expr
-    assert "^K[HA]?[OU]" in expr and "^[HA][OU]" in expr
+    assert "sel === 'BTTS'" not in expr
+    assert "^K[HA][OU]" in expr and "^[HA][OU]" in expr
     floors = re.search(r"const SEL_FLOOR = \{ O25: ([0-9.]+), BTTS: ([0-9.]+)", js)
     assert floors and float(floors.group(1)) == policy.SEL_MIN_P["O25"] and float(floors.group(2)) == policy.SEL_MIN_P["BTTS"]
 
@@ -296,11 +300,11 @@ def _safest(rows, **kw):
     return safe.safest(rows, now, now + timedelta(days=1), **kw)["bets"]
 
 
-def test_safest_gives_over25_its_own_lane_and_btts_is_gone():
+def test_safest_gives_over25_and_priced_btts_their_own_lanes():
     rows = [_match(i, 0.88, 0.70, 0.66) for i in range(14)] + [_match(20 + i, 0.88) for i in range(8)]
     bets = _safest(rows)
     mix = {k: sum(1 for b in bets if b.sel == k) for k in ("O25", "BTTS", "O15")}
-    assert mix["O25"] == 10 and mix["BTTS"] == 0 and mix["O15"] == 12, mix      # O2.5 claims 10, O1.5 takes the rest
+    assert mix["O25"] == 10 and mix["BTTS"] == 10 and mix["O15"] == 12, mix    # O2.5 / BTTS claim separate lanes
     assert len({b.key for b in bets}) == len(bets)                                # ONE market per match, still
     assert bets == sorted(bets, key=lambda b: (-b.p, -b.odds))                    # displayed by probability, as before
 
@@ -316,5 +320,5 @@ def test_safest_lane_caps_hold_and_the_total_is_bounded():
     bets = _safest(rows)
     assert len(bets) <= safe.MAX_BETS
     assert sum(1 for b in bets if b.sel == "O25") == safe.SAFE_LANE_CAP["o25"]
-    assert sum(1 for b in bets if b.sel == "BTTS") == 0                            # dropped 2026-10-27
+    assert sum(1 for b in bets if b.sel == "BTTS") == safe.SAFE_LANE_CAP["btts"]
     assert sum(1 for b in bets if b.sel == "O15") == safe.MAX_BETS - 10            # the rest of the board
