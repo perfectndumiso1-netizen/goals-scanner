@@ -248,6 +248,25 @@ def test_the_detail_file_declares_the_anchor_and_its_inputs():
     assert rec["cap_pp"] == pytest.approx(policy.EDGE_CAP * 100) and rec["max_p"] == policy.P_MAX_PRICED
 
 
+def test_publication_gate_validates_1x2_as_one_normalized_distribution():
+    import verify
+
+    model = (0.50, 0.26, 0.24)
+    market = (0.42, 0.30, 0.28)
+    published = policy.publish_1x2(model, market)
+    odds = (2.20, 3.40, 4.00)
+    rows = [[code, published[i], model[i], market[i], odds[i], 0, None, published[i] * odds[i] - 1]
+            for i, code in enumerate(("H", "D", "A"))]
+    det = {"context": {"market_anchor": policy.market_anchor_record()}, "sels": rows}
+    assert verify.selection_integrity_errors(det) == []
+    _, ok = verify._anchored(det)
+    assert ok
+    rows[1][1] += 0.02
+    assert verify.selection_integrity_errors(det)
+    _, ok = verify._anchored(det)
+    assert not ok
+
+
 def test_the_gate_accepts_a_published_probability_it_can_re_derive():
     import verify
 
