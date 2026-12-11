@@ -235,6 +235,13 @@ def test_safe_selections_publish_a_coherent_home_draw_away_distribution():
         [sels[k].p_sb for k in ("H", "D", "A")]))
 
 
+def test_incomplete_1x2_distribution_is_not_published_as_partial_outcomes():
+    row = NS(sb={"1X2": (1.90, 3.60, 4.20)},
+             extra=NS(x12={"H": 0.60, "D": 0.0, "A": 0.40}, tg={}, corner_p=None, card_p=None, cards=None),
+             p_final={}, sb_full={})
+    assert not {x.sel for x in safe.selections(row)}.intersection({"H", "D", "A"})
+
+
 def test_match_page_payload_exposes_draw_and_joint_1x2_fields():
     assert "D" in appdata.BOARD_SELS
     pages = (ROOT / "android/app/src/main/assets/www/pages.js").read_text(encoding="utf-8")
