@@ -410,8 +410,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         prev = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else None
     except (OSError, ValueError):
         prev = None
-    # pick groups for the app: "today's strong markets" (any odds) and "value" (priced by Sportybet but the
-    # model beats that price). Presentation only — probabilities are the unchanged model probabilities.
+    # pick groups for the app: "today's strong markets" and "value". The published probability follows safe/policy;
+    # the pre-publication model probability and de-vigged market remain separate fields.
     strong_picks: list[dict] = []
     value_picks: list[dict] = []
     strong_candidates: list[dict] = []     # the home page's "strong markets for the day" (policy.is_strong_market)
@@ -449,8 +449,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
                 continue
             base = {"id": fid, "sel": d.get("sel"), "p": round(p, 3),
                     "odds": d.get("odds"), "g": d.get("group"), "q": _qo}
-            # strong: model probability ≥ 0.70 (Over 2.5 and BTTS: ≥ 0.55), decent data — odds never filter (user decision 2026-10-01)
-            # value: Sportybet prices it, the model beats that price by ≥ 8 points of expected value at p ≥ 0.60
+            # strong: published probability ≥ 0.70 (Over 2.5 and enabled BTTS: ≥ 0.55), decent data — odds never filter
+            # value: Sportybet prices it, published probability beats that price by ≥ 8 points of expected value at p ≥ 0.60
             # both boards are titled "Today", so only this day's matches qualify
             if date != _today:
                 continue
