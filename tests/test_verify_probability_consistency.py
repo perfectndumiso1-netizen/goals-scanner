@@ -29,3 +29,12 @@ def test_verifier_rejects_published_probability_that_does_not_match_policy():
     errors = verify.selection_integrity_errors({"sels": [row]})
 
     assert any("published probability does not match" in e for e in errors)
+
+
+def test_ev_check_allows_expected_export_rounding_on_long_prices():
+    model_exact, market_exact, odds_exact = 0.2344, 0.2012, 13.374
+    published_exact = policy.publish_p(model_exact, market_exact)
+    row = ["O35", round(published_exact, 3), round(model_exact, 3), round(market_exact, 3),
+           round(odds_exact, 2), 0, 3.3, round(published_exact * odds_exact - 1, 3)]
+
+    assert verify.selection_integrity_errors({"sels": [row]}) == []
