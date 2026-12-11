@@ -41,6 +41,9 @@ Switches (rollback without a code change):
     POLICY_PRICE_VS_FAIR=0.95                price / fair-price needed to be promoted to primary
     POLICY_MIN_P_O25 / POLICY_MIN_P_BTTS     override the 0.55 starting floors (NOT MIN_P_O25 / MIN_P_BTTS: scan.yml
                                              already uses those names, at 0.60, for the older star thresholds)
+    POLICY_MIN_P_CARDS                        override the 0.65 total-bookings floor
+    POLICY_CARD_MIN_MATCHES                   minimum card-stat matches required for each team (default 10)
+    POLICY_TEAM_CARDS=1                       explicit opt-in for team-card lines (off until separately backtested)
     POLICY_STRONG_P_MIN=0.78                 the home page's strong-markets floor
 """
 from __future__ import annotations
