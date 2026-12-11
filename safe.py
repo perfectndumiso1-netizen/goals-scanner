@@ -54,7 +54,7 @@ SAFE_LANES = os.getenv("SAFE_LANES", "1") != "0"
 # lines (which sit at higher probabilities on strong sides) took every slot, and the match-total corners — the
 # market the user actually wants — never reached the board. Each family now claims its own matches: the total
 # market first, then the team lines, so a corner-heavy fixture's total always has a slot of its own.
-SAFE_LANE_ORDER = ("cards", "cards_team", "corners", "corners_team", "o25", "btts", "goals")
+SAFE_LANE_ORDER = ("o25", "btts", "cards", "corners", "cards_team", "corners_team", "goals")
 SAFE_LANE_CAP = {"cards": 4, "cards_team": 2, "corners": 4, "corners_team": 2, "o25": 10, "btts": 10, "goals": MAX_BETS}
 
 
@@ -177,10 +177,10 @@ def team_goal_form_ok(r, sel: str) -> bool:
 BOTD_GROUPS = [
     ("result", "1X2", lambda sel: sel in ("H", "A"), 0.70, 5),   # straight home / away wins claim their match slots first
     ("o25", "Over 2.5 goals", lambda sel: sel == "O25", 0.70, 7),
-    ("o15", "Goals · Over 1.5", lambda sel: sel == "O15", 0.70, 7),
     ("btts", "Both teams to score", lambda sel: sel == "BTTS", 0.70, 7),
     ("cards", "Bookings", lambda sel: sel.startswith("KO"), 0.65, 7),
     ("corners", "Corners", lambda sel: sel.startswith(("CO", "CH", "CA")), 0.65, 7),
+    ("o15", "Goals · Over 1.5", lambda sel: sel == "O15", 0.70, 7),
 ]
 
 
