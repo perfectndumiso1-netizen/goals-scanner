@@ -198,7 +198,7 @@ jobs:
             adb install "$RUNNER_TEMP/previous.apk"
             adb install -r "$RUNNER_TEMP/Mr2Odds.apk"
             adb shell am start -W -n com.playreport.app/.MainActivity
-            adb shell dumpsys package com.playreport.app | grep 'versionName=1.6.91'
+            adb shell dumpsys package com.playreport.app | grep "versionName=${APP_VERSION_NAME}"
 
       - name: Unit tests (host allowlist, update digest)
         run: |
