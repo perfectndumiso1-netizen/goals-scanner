@@ -97,7 +97,7 @@ def is_btts(sel: str) -> bool:
 
 
 # ---------------------------------------------------------------- "strong markets for the day" (home page)
-# One section on the home page: model probability >= 78 % AND a real price of 1.16 or more, and only the two families
+# One section on the home page: published probability >= 78 % AND a real price of 1.16 or more, and only the two families
 # that survived the 2026-10-27 review — Over 1.5 total goals and corners. Team goals and bookings left with their
 # families (they were the two worst markets on the board), and the floor moved 75 % -> 78 % because the 75-80 %
 # band was 993 selections at -2.8 %. Total corner lines keep their own cap in appdata.STRONG_CAPS so the team lines
