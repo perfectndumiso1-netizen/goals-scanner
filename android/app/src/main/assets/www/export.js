@@ -56,7 +56,7 @@
     const anchor = (x.context || {}).market_anchor || {};
     const weight = Number.isFinite(Number(anchor.weight)) ? Number(anchor.weight) : null;
     const basis = anchor.enabled && weight != null
-      ? `Raw model is data-only; published probability uses ${Math.round((1 - weight) * 100)}% model + ${Math.round(weight * 100)}% de-vigged market, subject to caps.`
+      ? `Raw model is data-only; independent markets use ${Math.round((1 - weight) * 100)}% model + ${Math.round(weight * 100)}% de-vigged market, subject to caps; 1X2 is blended jointly and normalized to 100%.`
       : 'Raw model is data-only; published probability follows the declared publication policy.';
     L.push(row(['Mr 2 Odds match analysis']));
     L.push(row(['Match', `${x.home} v ${x.away}`]));
@@ -129,6 +129,7 @@
       L.push('');
       L.push(row([k === 'corners' ? 'Corners' : 'Cards (bookings)', 'Home', 'Away', 'Total']));
       L.push(row(['Expected', c.home, c.away, c.total]));
+      if (k === 'cards') L.push(row(['Card-stat matches used', c.n ? c.n[0] : '', c.n ? c.n[1] : '', c.evidence || '']));
       Object.entries((c.p || {}).total || {}).forEach(([line, pr]) => L.push(row([`Over ${line} total %`, '', '', pc(pr)])));
       Object.entries((c.p || {}).home || {}).forEach(([line, pr]) => L.push(row([`Over ${line} home %`, pc(pr), '', ''])));
       Object.entries((c.p || {}).away || {}).forEach(([line, pr]) => L.push(row([`Over ${line} away %`, '', pc(pr), ''])));
