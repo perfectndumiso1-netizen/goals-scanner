@@ -3329,10 +3329,21 @@ def main() -> None:
     # reads the world archive + the coverage window already fetched above; never feeds the model)
     try:
         import leagues
-        leagues.build(LS_DIR / "stages", now, DATA_DIR / "app" / "leagues", tz_hours=2, events=ls_events or None,
-                  allow=league_allowed if CONFIG["MODEL_DIET"] else None)
+        league_out = DATA_DIR / "app" / "leagues"
+        leagues.build(LS_DIR / "stages", now, league_out, tz_hours=2, events=ls_events or None,
+                      allow=league_allowed if CONFIG["MODEL_DIET"] else None)
+        manifest_path = league_out / "research-queue.json"
+        if not manifest_path.is_file():
+            raise RuntimeError("leagues.build completed without writing research-queue.json")
+        with manifest_path.open("r", encoding="utf-8") as fh:
+            manifest = json.load(fh)
+        if not isinstance(manifest, dict) or not isinstance(manifest.get("fixtures"), list):
+            raise RuntimeError("research-queue.json has an invalid document shape")
+        if manifest.get("count") != len(manifest["fixtures"]):
+            raise RuntimeError("research-queue.json count does not match its fixture array")
+        log.info("Research queue manifest validated: %d fixtures", manifest["count"])
     except Exception as exc:  # noqa: BLE001
-        log.warning("Leagues build failed (non-fatal): %s", exc)
+        log.exception("Research queue manifest build/validation failed: %s", exc)
     ls_events = None   # last use — free the ~17k window events before the analysis runs
 
     tracker = load_tracker()
