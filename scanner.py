@@ -2127,7 +2127,7 @@ def render_safest(ctx: dict) -> list[str]:
     L.append("")
     if bets:
         L.append("| Kick-off | Match | Competition | Selection | Price | Model before publication % | Published % | Market implied % | Model − market (pp) | Data quality |")
-        L.append("|---|---|---|---|---|---|---|---|---|")
+        L.append("|---|---|---|---|---|---|---|---|---|---|")
         qmap = sf.get("quality") or {}
         for b in bets[:25]:
             diff = None if b.p_sb is None else 100 * (b.p_model - b.p_sb)
@@ -2344,14 +2344,13 @@ def render_report(ctx: dict, rows: list[MatchRow], picks: dict, summary: dict, n
         "* **World coverage (v4):** every competition on Livescore.com that Sportybet prices is analysed with the same "
         "team-form model from Livescore's season results (goals markets only; corners and cards need the richer "
         "football-data feed of the 22 main European leagues). Sportybet's de-margined prices are the market view there.",
-        "* **High-probability selections** = Over-goals, BTTS, corners and bookings selections with model probability ≥70% "
-        "(Over 2.5 and BTTS from 55%; odds never filter — the price is shown for comparison), **overs only** (no unders / no-BTTS), "
-        "no team goals, no double chance; parlays and accumulators are no longer produced "
-        "(the backtest showed they lose money). **Bets of the day** = built on Over 1.5, Over 2.5, BTTS and bookings (≥70%, up to five); "
-        "1X2, BTTS and Over 2.5 only with strong supporting form (model ≥70% — Over 2.5 and BTTS ≥55% — plus recent-form backing, up to two each); "
-        "bookings and corners ≥65% (up to two each); one market per match; graded separately. The tracked record keeps one "
-        "market per match so markets can be compared.",
-        "* **Sportybet prices** never enter the probability model; they are the market view shown next to it.",
+        "* **High-probability selections** = eligible total-goal overs from 1.5, corner overs and 1X2. Eligibility floors "
+        "apply to the **published probability** (the policy's model/market anchor); the pre-publication model probability "
+        "and de-vigged market probability remain separately available. The default policy excludes BTTS, cards, team goals, "
+        "double chance, Over 0.5 and all unders. Parlays and accumulators are not produced. **Bets of the day** use only "
+        "families admitted by the same policy and their market-specific published-probability floors; one market per match.",
+        "* **Sportybet prices** never enter the base football-data model. They are used for the separately declared publication "
+        "anchor and market-comparison fields; raw model probabilities remain separately recorded.",
         f"* Data: football-data.co.uk, Livescore.com. All times are {TZL} ({CONFIG['TIMEZONE']}). ⚠️ marks teams with too little history "
         "— they are never shortlisted.",
         "* This is statistical information, not advice. Past hit-rates do not guarantee future results.",
