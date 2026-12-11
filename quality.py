@@ -498,8 +498,7 @@ def _split_row(name: str, st: dict | None) -> str:
 
 
 def recompute(d: dict) -> list:
-    """Rebuild the score matrix from the published λ values and rho (plain math, independent of scanner.py) and
-    return [(key, name, published_p, recomputed_p)] for the main lines — the audit's self-check."""
+    """Rebuild the base-model score matrix from λ and rho and return base-model vs recomputed probabilities."""
     import math
     ex = d.get("explain") or {}
     lh, la = (ex.get("lambda_home") or {}).get("value"), (ex.get("lambda_away") or {}).get("value")
@@ -537,8 +536,9 @@ def audit_markdown(d: dict) -> str:
     xg = d.get("xg") or {}; p = d.get("p") or {}; h2h = d.get("h2h_meta") or {}
     L = [f"# Data audit — {d['home']} v {d['away']}", "",
          f"{d.get('competition', '')} ({d.get('country', '')}) · kick-off {d.get('kickoff', '')} · generated {d.get('generated', q.get('collected', ''))}", "",
-         "Vocabulary: **historical frequency** = what happened in the sample; **model probability** = football-data model "
-         "(Dixon-Coles); **market implied** = bookmaker price with the margin removed (comparison only, never a model input).", ""]
+         "Vocabulary: **base model probability** = football-data Dixon-Coles output; **pre-publication model** = base model "
+         "after any declared research adjustment; **published probability** = the value after the publication policy; "
+         "**market implied** = bookmaker price with the margin removed. Prices never enter the base statistical model.", ""]
     # 1. data quality
     L += ["## 1. Data quality", "", f"**Overall: {q.get('overall', 'N/A')}** (score {q.get('score', 'N/A')} / 1.00) — {q.get('note', '')}", "",
           "| Component | Score | Reason |", "|---|---|---|"]
