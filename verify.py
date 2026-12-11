@@ -54,7 +54,8 @@ def _anchored(det: dict) -> tuple[float, bool]:
     Returns (allow_pp, ok). The anchor is declared in the detail file (`context.market_anchor`, written by
     `policy.market_anchor_record`). When it is declared, every published probability must be reproducible from the
     inputs the file also carries — the model number the anchor was applied to (`final_*`, or a `sels` row's second
-    and third columns) and the de-vigged market it anchored to (`market_*` / `p_sb`) — through `policy.publish_p`.
+    and third columns) and the de-vigged market it anchored to (`market_*` / `p_sb`). Independent selections use
+    `policy.publish_p`; Home / Draw / Away are checked together through `policy.publish_1x2`.
     One number that does not come out of the formula, and the anchor explains nothing: the old zero-tolerance rule
     applies again. That keeps the gate meaningful instead of turning it off with a boolean.
     """
@@ -108,7 +109,7 @@ def _anchored(det: dict) -> tuple[float, bool]:
 
 
 def selection_integrity_errors(det: dict) -> list[str]:
-    """Check that selection probabilities, market comparisons and EV all use their declared probability layer."""
+    """Check that independent selections use publish_p and the 1X2 trio uses its joint normalized publication layer."""
     errors: list[str] = []
     for i, row in enumerate(det.get("sels") or []):
         if isinstance(row, dict):
