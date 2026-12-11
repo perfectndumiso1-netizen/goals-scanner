@@ -1,3 +1,12 @@
+## What’s new — PlayReport 1.6.94
+
+- **Home and Live Centre rendering fix.** The current Home and Live screens now remain active at runtime; legacy presentation scripts can no longer replace them.
+- **Home:** Match Insights and Today’s Picks are brought into the main matchday screen with refreshed hierarchy and presentation.
+- **Live Centre:** Competition-grouped live football, tracked matches and a collapsible finished section.
+- **Match Insights:** Pending results are excluded from settled history.
+- **Performance Hub:** Clearer statistics and mobile presentation.
+- **Preservation:** Existing prediction calculations, thresholds, data feeds, tickets, Supabase integration, app identity and signing are retained.
+
 ## What’s new — PlayReport 1.6.93
 
 - **Home redesigned around Match Insights and Today’s Picks.** The opening screen now gives direct access to the daily selection card, model research, matchday coverage and standout markets.
