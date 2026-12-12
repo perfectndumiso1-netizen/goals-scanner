@@ -74,6 +74,8 @@ def load_main() -> pd.DataFrame:
                 "hg": num(df, "FTHG"), "ag": num(df, "FTAG"),
                 "oo": num(df, "Avg>2.5"), "ou": num(df, "Avg<2.5"),          # opening market average
                 "hxg": num(df, "HxG"), "axg": num(df, "AxG"),               # xG (published from season 26/27 only)
+                "hst": num(df, "HST"), "ast": num(df, "AST"),               # shots on target; historical match-level input
+                "hs": num(df, "HS"), "as": num(df, "AS"),                   # total shots; secondary diagnostic input
                 "coo": num(df, "AvgC>2.5"), "cou": num(df, "AvgC<2.5"),      # closing market average
                 "oh": num(df, "AvgH"), "od": num(df, "AvgD"), "oa": num(df, "AvgA"),
                 "source": "main",
