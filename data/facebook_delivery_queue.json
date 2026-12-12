@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "file": "briefing-9x16-reel-e84fe660906f8a07f826.mp4",
+      "sha256": "e84fe660906f8a07f8268fa64db6cec067f8e4e09520ed29d7bc533a6275d7e0",
+      "caption": "Today's Football Predictions\n02 November 2026\n\n#FootballPredictions #Football #Soccer #SoccerPredictions #FootballTips",
+      "date": "2026-11-02",
+      "receipt_required": true,
+      "video_id": "1146633724719078",
+      "edition": "noon",
+      "edition_date": "2026-11-02",
+      "artifact_id": "13128962167",
+      "attempts": 1,
+      "status": "confirmed"
+    }
+  ]
+}

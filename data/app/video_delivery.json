@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "since": "2026-11-01T20:18:12.139304+02:00",
+  "days": {
+    "2026-12-07": {
+      "morning": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48135936495:1",
+          "reserved_at": "2026-12-08T20:55:41.101984+02:00",
+          "confirmed_at": "2026-12-08T20:55:43.428289+02:00"
+        }
+      },
+      "noon": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48135936495:1",
+          "reserved_at": "2026-12-08T20:55:41.101984+02:00",
+          "confirmed_at": "2026-12-08T20:55:43.734905+02:00"
+        }
+      },
+      "evening": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48135936495:1",
+          "reserved_at": "2026-12-08T20:55:41.101984+02:00",
+          "confirmed_at": "2026-12-08T20:55:44.084951+02:00"
+        }
+      }
+    },
+    "2026-12-08": {
+      "morning": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48135936495:1",
+          "reserved_at": "2026-12-08T20:55:41.101984+02:00",
+          "confirmed_at": "2026-12-08T20:55:44.491473+02:00"
+        }
+      },
+      "noon": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48135936495:1",
+          "reserved_at": "2026-12-08T20:55:41.101984+02:00",
+          "confirmed_at": "2026-12-08T20:55:44.858694+02:00"
+        }
+      },
+      "evening": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48135936495:1",
+          "reserved_at": "2026-12-08T20:55:41.101984+02:00",
+          "confirmed_at": "2026-12-08T20:55:45.342076+02:00"
+        }
+      }
+    },
+    "2026-12-09": {
+      "morning": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "last_result": "blocked",
+        "checked_at": "2026-12-09T07:11:21.182447+02:00",
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48218823696:1",
+          "reserved_at": "2026-12-09T05:12:17.238706+02:00",
+          "confirmed_at": "2026-12-09T05:12:19.448358+02:00"
+        }
+      },
+      "noon": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "last_result": "blocked",
+        "checked_at": "2026-12-09T12:07:01.003263+02:00",
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48267133138:1",
+          "reserved_at": "2026-12-09T11:08:16.393125+02:00",
+          "confirmed_at": "2026-12-09T11:08:18.612235+02:00"
+        }
+      },
+      "evening": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "last_result": "blocked",
+        "checked_at": "2026-12-09T17:16:21.593176+02:00",
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48318651143:1",
+          "reserved_at": "2026-12-09T16:04:20.680345+02:00",
+          "confirmed_at": "2026-12-09T16:04:22.497218+02:00"
+        }
+      }
+    },
+    "2026-12-10": {
+      "morning": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "last_result": "blocked",
+        "checked_at": "2026-12-10T07:11:18.836494+02:00",
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48460987613:1",
+          "reserved_at": "2026-12-10T05:01:27.552841+02:00",
+          "confirmed_at": "2026-12-10T05:01:29.817917+02:00"
+        }
+      },
+      "noon": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "last_result": "blocked",
+        "checked_at": "2026-12-10T12:11:32.689409+02:00",
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48511778269:1",
+          "reserved_at": "2026-12-10T11:11:34.533385+02:00",
+          "confirmed_at": "2026-12-10T11:11:37.243220+02:00"
+        }
+      },
+      "evening": {
+        "lanes": {
+          "facebook": {
+            "status": "pending"
+          },
+          "telegram": {
+            "status": "pending"
+          }
+        },
+        "last_result": "blocked",
+        "checked_at": "2026-12-10T17:06:49.061546+02:00",
+        "health": "needs_attention",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48563608753:1",
+          "reserved_at": "2026-12-10T16:06:34.595756+02:00",
+          "confirmed_at": "2026-12-10T16:06:37.200835+02:00"
+        }
+      }
+    },
+    "2026-12-11": {
+      "morning": {
+        "lanes": {
+          "facebook": {
+            "status": "confirmed",
+            "checked_at": "2026-12-11T05:12:23.646772+02:00",
+            "receipt_id": "1398167572229219",
+            "evidence": "publishing_complete"
+          },
+          "telegram": {
+            "status": "confirmed",
+            "checked_at": "2026-12-11T05:12:27.648546+02:00",
+            "receipt_id": "2807",
+            "evidence": "sendVideo_acknowledged"
+          }
+        },
+        "last_result": "already_delivered",
+        "checked_at": "2026-12-11T07:11:50.883303+02:00",
+        "health": "confirmed_both_channels"
+      },
+      "noon": {
+        "lanes": {
+          "facebook": {
+            "status": "confirmed",
+            "checked_at": "2026-12-11T11:07:57.218745+02:00",
+            "receipt_id": "1151198944360848",
+            "evidence": "publishing_complete"
+          },
+          "telegram": {
+            "status": "confirmed",
+            "checked_at": "2026-12-11T11:08:02.833989+02:00",
+            "receipt_id": "2846",
+            "evidence": "sendVideo_acknowledged"
+          }
+        },
+        "last_result": "already_delivered",
+        "checked_at": "2026-12-11T12:06:27.453925+02:00",
+        "health": "confirmed_both_channels"
+      },
+      "evening": {
+        "lanes": {
+          "facebook": {
+            "status": "confirmed",
+            "checked_at": "2026-12-11T17:06:37.269821+02:00",
+            "receipt_id": "2654903375012763",
+            "evidence": "publishing_complete"
+          },
+          "telegram": {
+            "status": "confirmed",
+            "checked_at": "2026-12-11T17:06:42.244878+02:00",
+            "receipt_id": "2899",
+            "evidence": "sendVideo_acknowledged"
+          }
+        },
+        "health": "confirmed_both_channels",
+        "last_result": "already_delivered",
+        "checked_at": "2026-12-11T17:11:46.682495+02:00",
+        "alert": {
+          "status": "confirmed",
+          "run_key": "48799477694:1",
+          "reserved_at": "2026-12-11T16:13:03.958677+02:00",
+          "confirmed_at": "2026-12-11T16:13:05.809000+02:00"
+        }
+      }
+    },
+    "2026-12-12": {
+      "morning": {
+        "lanes": {
+          "facebook": {
+            "status": "confirmed",
+            "checked_at": "2026-12-12T05:16:18.664262+02:00",
+            "receipt_id": "4307096892914401",
+            "evidence": "publishing_complete"
+          },
+          "telegram": {
+            "status": "confirmed",
+            "checked_at": "2026-12-12T05:16:23.588230+02:00",
+            "receipt_id": "2974",
+            "evidence": "sendVideo_acknowledged"
+          }
+        },
+        "last_result": "already_delivered",
+        "checked_at": "2026-12-12T07:19:50.837024+02:00",
+        "health": "confirmed_both_channels"
+      },
+      "noon": {
+        "lanes": {
+          "facebook": {
+            "status": "confirmed",
+            "checked_at": "2026-12-12T11:20:28.050778+02:00",
+            "receipt_id": "1039227131809177",
+            "evidence": "publishing_complete"
+          },
+          "telegram": {
+            "status": "confirmed",
+            "checked_at": "2026-12-12T11:20:32.567687+02:00",
+            "receipt_id": "3031",
+            "evidence": "sendVideo_acknowledged"
+          }
+        },
+        "last_result": "already_delivered",
+        "checked_at": "2026-12-12T11:56:17.393062+02:00",
+        "health": "confirmed_both_channels"
+      },
+      "evening": {
+        "lanes": {
+          "facebook": {
+            "status": "confirmed",
+            "checked_at": "2026-12-12T16:10:07.371203+02:00",
+            "receipt_id": "1498979788859130",
+            "evidence": "publishing_complete"
+          },
+          "telegram": {
+            "status": "confirmed",
+            "checked_at": "2026-12-12T16:10:11.661138+02:00",
+            "receipt_id": "3076",
+            "evidence": "sendVideo_acknowledged"
+          }
+        },
+        "last_result": "already_delivered",
+        "checked_at": "2026-12-12T17:06:30.658538+02:00",
+        "health": "confirmed_both_channels"
+      }
+    }
+  }
+}
