@@ -16,6 +16,10 @@ workflows:
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-python@v5.6.0'
         - 'actions/upload-artifact@v4.6.2'
+    '.github/workflows/challenger-audit.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'actions/setup-python@v5.6.0'
+        - 'actions/upload-artifact@v4.6.2'
     '.github/workflows/build-app.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-java@v4.9.1'
