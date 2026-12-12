@@ -20,10 +20,25 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from backtest.backtest import (  # noqa: E402
-    EVAL_START, TRAIN_END, load_all, run_model, score_matrix, probs_from_matrix,
-    logloss, brier, calibration_table,
-)
+# Load the sibling script by file path. Running this file directly puts its
+# directory first on sys.path, where backtest.py shadows the "backtest" package name.
+import importlib.util  # noqa: E402
+_BACKTEST_PATH = ROOT / "backtest" / "backtest.py"
+_SPEC = importlib.util.spec_from_file_location("goals_scanner_backtest", _BACKTEST_PATH)
+if _SPEC is None or _SPEC.loader is None:
+    raise ImportError(f"Cannot load backtest engine from {_BACKTEST_PATH}")
+_BACKTEST = importlib.util.module_from_spec(_SPEC)
+sys.modules[_SPEC.name] = _BACKTEST
+_SPEC.loader.exec_module(_BACKTEST)
+EVAL_START = _BACKTEST.EVAL_START
+TRAIN_END = _BACKTEST.TRAIN_END
+load_all = _BACKTEST.load_all
+run_model = _BACKTEST.run_model
+score_matrix = _BACKTEST.score_matrix
+probs_from_matrix = _BACKTEST.probs_from_matrix
+logloss = _BACKTEST.logloss
+brier = _BACKTEST.brier
+calibration_table = _BACKTEST.calibration_table
 
 HL = 150.0
 STRENGTH_K = 40.0
