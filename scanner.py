@@ -214,7 +214,7 @@ CONFIG = {
     "PDF": os.getenv("PDF", "1") != "0",
     "LIVESCORE": os.getenv("LIVESCORE", "1") != "0",   # Livescore.com ids for the app's live tab
     "WORLD": os.getenv("WORLD", "1") != "0",           # every competition on Livescore (priced by Sportybet) — v4
-    "FULL_MARKETS_MAX": int(_env_float("FULL_MARKETS_MAX", 160)),   # per-event Sportybet market fetches (corners / cards)
+    "FULL_MARKETS_MAX": int(_env_float("FULL_MARKETS_MAX", 4)),   # strict per-run budget; list feed already supplies core markets
     "BOTD_N": int(_env_float("BOTD_N", 3)),            # bets of the day: picks per section
     "REPORT_MAX_ROWS": int(_env_float("REPORT_MAX_ROWS", 60)),
     "DETAIL_MAX": int(os.getenv("DETAIL_MAX", "12")),        # match dossiers in the report / PDF
@@ -3470,7 +3470,8 @@ def main() -> None:
     sbmap, sb_ok = {}, False
     if CONFIG["SPORTYBET"] and rows:
         events = sporty.fetch_upcoming(CONFIG["COVER_DAYS"] * 24 + 6)
-        sb_ok = bool(events)
+        # A partially paginated response after 19411 is not a healthy complete feed.
+        sb_ok = bool(events) and not sporty.is_rate_limited()
         sbmap = sporty.match_fixtures(todays, events) if events else {}
     if not sb_ok:
         # the book blocked the fetch (HTTP 403 happens): restore the last verified price sets, stamped
@@ -3488,15 +3489,22 @@ def main() -> None:
             log.warning("Sportybet carry-forward failed (non-fatal): %s", exc)
     attach_prices(rows, sbmap, todays)
     ctx["sb_ok"] = sb_ok
-    # full market lists (corners / cards) for the main-league matches the count models cover
+    # Full event-market lookups are expensive and Sportybet rate-limits bursts. The list
+    # endpoint already supplies the core goals / 1X2 / BTTS / total corners / bookings prices.
+    # Fetch extra team-corner/card lines only for a tiny number of near-term app fixtures.
     n_full = 0
-    if sb_ok:
-        for r in sorted(rows, key=lambda r: r.fx["kickoff"]):
-            if n_full >= CONFIG["FULL_MARKETS_MAX"]:
+    if sb_ok and not sporty.is_rate_limited():
+        near_term_rows = sorted(
+            (r for r in app_rows if r.fx["kickoff"] > now
+             and r.sb_event and r.sb_event.get("id")
+             and (r.extra.corners or r.extra.cards)),
+            key=lambda r: r.fx["kickoff"],
+        )
+        for r in near_term_rows:
+            if n_full >= CONFIG["FULL_MARKETS_MAX"] or sporty.is_rate_limited():
                 break
-            if r.sb_event and r.sb_event.get("id") and (r.extra.corners or r.extra.cards):
-                r.sb_full = sporty.fetch_event_markets(r.sb_event["id"])
-                n_full += 1
+            r.sb_full = sporty.fetch_event_markets(r.sb_event["id"])
+            n_full += 1
     log.info("Sportybet: %d fixtures priced, %d full market lists", len(sbmap), n_full)
     if sb_ok:
         try:
