@@ -30,6 +30,17 @@ LIST_MARKETS = "1,10,18,29,19,20,166,139"    # 1X2, DC, totals, BTTS, team total
 TIMEOUT = 20
 MAX_PAGES = 40
 
+# Be deliberately conservative with Sportybet's public feed. The list endpoint is paced,
+# and per-event market lookups are much slower. A provider rate-limit response pauses all
+# further requests in this process instead of rotating transports or retrying aggressively.
+_REQUEST_INTERVAL_SECONDS = float(os.getenv("SPORTY_REQUEST_INTERVAL_SECONDS", "1.25"))
+_EVENT_REQUEST_INTERVAL_SECONDS = float(os.getenv("SPORTY_EVENT_INTERVAL_SECONDS", "8"))
+_RATE_LIMIT_COOLDOWN_SECONDS = int(os.getenv("SPORTY_RATE_LIMIT_COOLDOWN_SECONDS", "900"))
+_LAST_REQUEST_AT = 0.0
+_LAST_EVENT_REQUEST_AT = 0.0
+_RATE_LIMIT_UNTIL = 0.0
+_LAST_ERROR = ""
+
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": UA, "Accept": "application/json", "Accept-Language": "en"})
 
@@ -88,12 +99,38 @@ def _fetch(url: str, mode: str) -> tuple[int, str]:
         return 0, ""
 
 
+def is_rate_limited() -> bool:
+    """Whether Sportybet has asked this process to stop requesting its feed."""
+    return time.time() < _RATE_LIMIT_UNTIL
+
+
+def last_error() -> str:
+    """Coarse last-request status for callers; never includes provider payloads."""
+    return _LAST_ERROR
+
+
 def _get(url: str) -> dict | None:
+    global _LAST_REQUEST_AT, _LAST_EVENT_REQUEST_AT, _RATE_LIMIT_UNTIL, _LAST_ERROR
     try:
+        is_event = "/event?" in url
+        now = time.time()
+        if now < _RATE_LIMIT_UNTIL:
+            _LAST_ERROR = "rate_limited"
+            return None
+        interval = _EVENT_REQUEST_INTERVAL_SECONDS if is_event else _REQUEST_INTERVAL_SECONDS
+        last = _LAST_EVENT_REQUEST_AT if is_event else _LAST_REQUEST_AT
+        wait = interval - (now - last)
+        if wait > 0:
+            time.sleep(wait)
+        requested_at = time.time()
+        _LAST_REQUEST_AT = requested_at
+        if is_event:
+            _LAST_EVENT_REQUEST_AT = requested_at
+        _LAST_ERROR = ""
         modes = _modes()
         mode = _TRANSPORT["mode"] if _TRANSPORT["mode"] in modes else modes[0]
         code, body = _fetch(url, mode)
-        # 403 (IP block) / 202 (WAF challenge) / 0 (transport error): try the next transport once
+        # Transport fallback is limited to connection/WAF failures, never provider rate limits.
         for nxt in (m for m in modes if m != mode):
             if code not in (0, 202, 403):
                 break
@@ -101,18 +138,29 @@ def _get(url: str) -> dict | None:
             mode, _TRANSPORT["mode"] = nxt, nxt
             code, body = _fetch(url, mode)
         if code != 200:
-            feed_health.record("sportybet", "error", f"http_{code or 'transport'}")
+            _LAST_ERROR = f"http_{code or 'transport'}"
+            feed_health.record("sportybet", "error", _LAST_ERROR)
             log.warning("Sportybet HTTP %s for %s", code, url[:120])
             return None
         d = json.loads(body)
         if d.get("bizCode") not in (10000, None):
-            feed_health.record("sportybet", "error", "provider_error")
-            log.warning("Sportybet bizCode %s: %s", d.get("bizCode"), str(d.get("message"))[:100])
+            biz_code = str(d.get("bizCode"))
+            if biz_code == "19411":
+                _RATE_LIMIT_UNTIL = time.time() + _RATE_LIMIT_COOLDOWN_SECONDS
+                _LAST_ERROR = "rate_limited"
+                feed_health.record("sportybet", "error", "rate_limited")
+                log.warning("Sportybet rate limit (bizCode 19411); pausing requests for %ss",
+                            _RATE_LIMIT_COOLDOWN_SECONDS)
+            else:
+                _LAST_ERROR = "provider_error"
+                feed_health.record("sportybet", "error", "provider_error")
+                log.warning("Sportybet bizCode %s: %s", biz_code, str(d.get("message"))[:100])
             return None
         data = d.get("data") or {}
         feed_health.record("sportybet", "success" if data else "empty", "valid_response")
         return data
     except (requests.RequestException, ValueError, subprocess.SubprocessError, OSError) as exc:
+        _LAST_ERROR = "request_or_json_error"
         feed_health.record("sportybet", "error", "request_or_json_error")
         log.warning("Sportybet request failed: %s", exc)
         return None
@@ -205,7 +253,9 @@ def fetch_event_market_catalog(event_id: str) -> dict:
 
     data = _get(f"{BASE}/event?eventId={event_id}&productId=3")
     if data is None:
-        return {"status": "unavailable", "event_id": str(event_id), "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        status = "rate_limited" if is_rate_limited() or last_error() == "rate_limited" else "unavailable"
+        return {"status": status, "event_id": str(event_id), "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                "retry_after_seconds": max(0, int(_RATE_LIMIT_UNTIL - time.time())) if status == "rate_limited" else None,
                 "markets": [], "normalized": {}}
     raw = data.get("markets") or []
     catalog = []
