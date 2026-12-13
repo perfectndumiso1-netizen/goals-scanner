@@ -1,0 +1,68 @@
+import json
+
+import pytest
+
+from team_intelligence_worker import validate_insights
+
+
+def _write_payload(tmp_path, *, points=48, leaders=True):
+    table = [
+        {"team": "Barcelona", "pos": 1, "p": 17, "w": 15, "d": 3, "l": 0,
+         "gd": 35, "pts": 48, "form": "WWWWW"},
+        {"team": "Real Madrid", "pos": 2, "p": 17, "w": 13, "d": 3, "l": 1,
+         "gd": 24, "pts": 42, "form": "WWDWW"},
+        {"team": "Villarreal", "pos": 3, "p": 17, "w": 12, "d": 2, "l": 3,
+         "gd": 18, "pts": 38, "form": "WDWWW"},
+    ]
+    (tmp_path / "spain__laliga.json").write_text(
+        json.dumps({"table": table}), encoding="utf-8"
+    )
+    leader_rows = [
+        {key: value for key, value in row.items()}
+        for row in table
+    ] if leaders else []
+    if leader_rows:
+        leader_rows[0]["pts"] = points
+    (tmp_path / "insights.json").write_text(
+        json.dumps({
+            "generated": "2026-12-13 10:00",
+            "league_count": 1,
+            "leader_count": len(leader_rows),
+            "leaders": [{
+                "slug": "spain__laliga.json",
+                "country": "Spain",
+                "league": "LaLiga",
+                "teams": leader_rows,
+            }],
+        }),
+        encoding="utf-8",
+    )
+
+
+def test_validates_leaders_against_same_league_table(tmp_path):
+    _write_payload(tmp_path, points=48)
+    result = validate_insights(tmp_path, expected_files=1)
+    assert result["status"] == "validated"
+    assert result["league_count"] == 1
+    assert result["leader_rows_checked"] == 3
+
+
+def test_rejects_leader_statistics_that_disagree_with_table(tmp_path):
+    _write_payload(tmp_path, points=15)
+    with pytest.raises(RuntimeError, match="mismatched pts"):
+        validate_insights(tmp_path, expected_files=1)
+
+
+def test_rejects_empty_team_intelligence_payload(tmp_path):
+    _write_payload(tmp_path, leaders=False)
+    with pytest.raises(RuntimeError, match="no verified league leaders"):
+        validate_insights(tmp_path, expected_files=1)
+
+
+def test_rejects_non_sequential_leader_positions(tmp_path):
+    _write_payload(tmp_path)
+    payload = json.loads((tmp_path / "insights.json").read_text(encoding="utf-8"))
+    payload["leaders"][0]["teams"][1]["pos"] = 4
+    (tmp_path / "insights.json").write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="positions are not sequential"):
+        validate_insights(tmp_path, expected_files=1)
