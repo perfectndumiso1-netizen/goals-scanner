@@ -49,7 +49,8 @@
         if (!old || strength > old.strength) byFixture.set(f.id, Object.assign(row, { strength }));
       });
     });
-    const end = new Date((first + DAYS - 1) * 86400000).toISOString().slice(0, 10);\n    return { rows: Array.from(byFixture.values()), fixtures, days: Array.from(days).sort(), start: today, end, generated: d.meta && d.meta.generated || '' };
+    const end = new Date((first + DAYS - 1) * 86400000).toISOString().slice(0, 10);
+    return { rows: Array.from(byFixture.values()), fixtures, days: Array.from(days).sort(), start: today, end, generated: d.meta && d.meta.generated || '' };
   }
   function ranked(pool, trainIndex) {
     return pool.rows.map((r) => {
