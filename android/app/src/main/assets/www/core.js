@@ -230,9 +230,10 @@ window.PR = (function () {
     const left = sc ? `<div class="minute ${liveNow ? 'on' : 'ft'}">${esc(liveNow ? status : ft ? 'FT' : status)}</div>${ft || liveNow ? '' : ''}` : `<div class="ko">${esc(opts.short ? koTime(m.kickoff) : koShort(m.kickoff)).replace(' ', '<br>')}</div>`;
     const hw = sc && sc.hg > sc.ag, aw = sc && sc.ag > sc.hg;
     const tm = (side, won) => `<div class="tm ${won ? 'won' : ''}">${badge(m[side], m.badges && m.badges[side], 22)}<span class="nm" data-team="${esc(m[side])}" data-country="${esc(m.country || '')}" data-div="${esc(m.div || '')}">${esc(opts.long ? (m[side + '_long'] || m[side]) : m[side])}</span>${sc ? `<span class="sc">${side === 'home' ? sc.hg : sc.ag}</span>` : ''}</div>`;
+    const favButton = `<button type="button" class="icon-btn fav-toggle" data-fav-toggle="${esc(m.id)}" aria-label="${isFav(m.id) ? 'Remove fixture from favourites' : 'Add fixture to favourites'}" title="${isFav(m.id) ? 'Remove favourite' : 'Favourite fixture'}" style="min-width:30px;width:30px;height:30px;padding:0;font-size:19px">${isFav(m.id) ? '★' : '☆'}</button>`;
     return `<div class="mrow ${opts.tap === false ? '' : 'tap'} ${liveNow ? 'is-live' : ''}" data-fx="${esc(m.id)}"><div class="mrow-l">${left}</div>
       <div class="mrow-m">${tm('home', hw)}${tm('away', aw)}${opts.sub != null ? `<div class="sub">${opts.sub}</div>` : `<div class="sub">${flag(m.country)} ${esc(m.competition || m.league || '')}</div>`}</div>
-      ${opts.right ? `<div class="mrow-r">${opts.right}</div>` : ''}</div>`;
+      ${opts.right ? `<div class="mrow-r">${opts.right}</div>` : ''}${favButton}</div>`;
   }
   const skeleton = (n) => `<div class="card sk">${Array.from({ length: n || 3 }).map(() => '<div class="sk-row"><span class="sk-b"></span><span class="sk-l"></span></div>').join('')}</div>`;
   /** 0–1 → SVG ring */
@@ -870,6 +871,8 @@ window.PR = (function () {
 
   // ------------------------------------------------------------------ global click handling
   document.addEventListener('click', (e) => {
+    const fav = e.target.closest('[data-fav-toggle]');
+    if (fav) { e.preventDefault(); e.stopPropagation(); toggleFav(fav.dataset.favToggle); return; }
     const t = e.target.closest('[data-team]');
     if (t) { e.preventDefault(); e.stopPropagation(); openTeam(t.dataset.team, t.dataset.country, t.dataset.div); return; }
     const m = e.target.closest('[data-fx]');
