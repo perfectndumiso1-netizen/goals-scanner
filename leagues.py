@@ -235,9 +235,11 @@ def league_like(evts: list[dict]) -> bool:
     played several different opponents. Knockout rounds (1 opponent per team) fail this test."""
     opp: dict[str, set[str]] = defaultdict(set)
     for e in evts:
-        if e["finished"]:
-            opp[e["home"]].add(e["away"])
-            opp[e["away"]].add(e["home"])
+        if e.get("finished"):
+            home_id = str(e.get("home_id") or e["home"].casefold())
+            away_id = str(e.get("away_id") or e["away"].casefold())
+            opp[home_id].add(away_id)
+            opp[away_id].add(home_id)
     if len(opp) < _MIN_TEAMS:
         return False
     return sum(1 for o in opp.values() if len(o) >= 3) / len(opp) >= 0.5
@@ -399,7 +401,6 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         if not evts:
             continue
         finished = sorted((e for e in evts if e["finished"]), key=lambda e: e["ko"], reverse=True)
-        teams = {e["home"] for e in evts} | {e["away"] for e in evts}
         key = d["key"]
         up = sorted((e for e in up_by_stage.get(key, []) if e["kickoff"] >= now - timedelta(minutes=5)),
                     key=lambda e: e["kickoff"])
@@ -415,8 +416,8 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         # standings are the CURRENT season's table (backfilled earlier seasons stay in the
         # results/trends, never mixed into the table)
         season_events = [e for e in finished if season_start is None or e["ko"] >= season_start]
-        table = compute_table(season_events) if (season_events and league_like(season_events) and len(teams) >= _MIN_TEAMS) else []
         season_teams = {e["home_id"] for e in season_events} | {e["away_id"] for e in season_events}
+        table = compute_table(season_events) if (season_events and league_like(season_events) and len(season_teams) >= _MIN_TEAMS) else []
         valid_table, table_reason = validate_table(table, len(season_teams) if table else None)
         if table and not valid_table:
             log.error("leagues: withholding invalid table for %s: %s", key, table_reason)
@@ -450,7 +451,7 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
                 (winning_rows if run["type"] == "W" else losing_rows).append(row)
 
         entry = {"slug": path.name, "country": d.get("country") or "", "league": d.get("league") or "",
-                 "teams": len(teams), "played": len(finished),
+                 "teams": len(season_teams), "played": len(season_events),
                  "season": (st or {}).get("season") or _season(d.get("backfill")),
                  "table": bool(table), "next": up[0]["kickoff"].strftime("%Y-%m-%d %H:%M") if up else None,
                  "fetched": d.get("fetched") or None}
