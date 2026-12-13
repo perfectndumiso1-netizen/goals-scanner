@@ -64,6 +64,19 @@ def test_public_app_brand_and_theme_references_are_consistent():
         assert 'Punter’s Paradise' in (MAIN/'java/com/playreport/app'/name).read_text()
 
 
+
+def test_team_intelligence_has_a_working_home_entry_point():
+    home = (WWW/'views.js').read_text()
+    leagues = (WWW/'leagues.js').read_text()
+    assert 'PR.teamIntelligenceCard()' in home
+    assert "$('#home-team-intel-open')" in home
+    assert 'PR.openTeamIntelligence' in home
+    assert 'state.lgTab = \'intel\'' in leagues
+    assert "PR.setTab('leagues')" in leagues
+    assert 'data-home-team-intel-open' not in home  # CTA uses a directly wired button, not a dead data attribute
+    assert 'home-intel-stats' in leagues and 'winning_streaks' in leagues and 'losing_streaks' in leagues
+
+
 def test_selected_logo_exports_are_identical_and_square():
     from scripts.build_brand_assets import artwork, build
     build()
