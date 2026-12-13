@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from team_intelligence_worker import validate_insights
+from team_intelligence_worker import load_allowed_leagues, validate_insights
 
 
 def _write_payload(tmp_path, *, points=48, leaders=True):
@@ -41,7 +41,7 @@ def _write_payload(tmp_path, *, points=48, leaders=True):
 
 def test_validates_leaders_against_same_league_table(tmp_path):
     _write_payload(tmp_path, points=48)
-    result = validate_insights(tmp_path, expected_files=1)
+    result = validate_insights(tmp_path, expected_files=1, allowed_competitions=1)
     assert result["status"] == "validated"
     assert result["league_count"] == 1
     assert result["leader_rows_checked"] == 3
@@ -66,3 +66,26 @@ def test_rejects_leader_positions_that_disagree_with_table(tmp_path):
     (tmp_path / "insights.json").write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(RuntimeError, match="mismatched pos"):
         validate_insights(tmp_path, expected_files=1)
+
+def test_loads_only_named_competitions_from_existing_app_index(tmp_path):
+    index = tmp_path / "index.json"
+    index.write_text(json.dumps({
+        "leagues": [
+            {"country": "Spain", "league": "LaLiga"},
+            {"country": "England", "league": "Premier League"},
+            {"country": "", "league": "Invalid"},
+        ]
+    }), encoding="utf-8")
+    assert load_allowed_leagues(index) == {
+        ("Spain", "LaLiga"),
+        ("England", "Premier League"),
+    }
+
+
+def test_rejects_missing_or_empty_published_league_index(tmp_path):
+    with pytest.raises(RuntimeError, match="missing"):
+        load_allowed_leagues(tmp_path / "missing.json")
+    empty = tmp_path / "empty.json"
+    empty.write_text(json.dumps({"leagues": []}), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="empty or malformed"):
+        load_allowed_leagues(empty)
