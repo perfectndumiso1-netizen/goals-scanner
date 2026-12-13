@@ -3470,7 +3470,8 @@ def main() -> None:
     sbmap, sb_ok = {}, False
     if CONFIG["SPORTYBET"] and rows:
         events = sporty.fetch_upcoming(CONFIG["COVER_DAYS"] * 24 + 6)
-        sb_ok = bool(events)
+        # A partially paginated response after 19411 is not a healthy complete feed.
+        sb_ok = bool(events) and not sporty.is_rate_limited()
         sbmap = sporty.match_fixtures(todays, events) if events else {}
     if not sb_ok:
         # the book blocked the fetch (HTTP 403 happens): restore the last verified price sets, stamped
