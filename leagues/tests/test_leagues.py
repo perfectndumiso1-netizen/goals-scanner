@@ -149,7 +149,8 @@ def test_build_publishes_index_and_details(tmp_path):
     assert by_slug["england__test-league.json"]["season"] == "2025-2026"
     det = json.loads((tmp_path / "out" / "england__test-league.json").read_text())
     assert [r["team"] for r in det["table"]][:1] == ["A"]
-    assert len(det["results"]) == 6 and det["results"][0]["ko"].startswith("2026-09")
+    assert len(det["results"]) == 7 and det["results"][0]["ko"].startswith("2026-09")
+    assert sum(1 for r in det["results"] if r["ko"].startswith("2025-09")) == 1  # historical results remain available
     assert det["teams"] == 4 and det["played"] == 6
     assert det["fixtures"] == []          # no day feed in the test
     assert (tmp_path / "out" / "england__empty.json").exists() is False
