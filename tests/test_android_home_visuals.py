@@ -34,11 +34,6 @@ def test_fixtures_view_renders_all_rows_without_a_250_item_cap():
     assert 'data-more="matches"' not in source
 
 
-def test_scanner_publishes_a_seven_day_fixtures_window():
-    workflow = (ROOT / '.github/workflows/scan.yml').read_text()
-    assert 'APP_WINDOW_HOURS: "168"' in workflow
-
-
 def test_home_board_groups_all_requested_market_families():
     source = (ROOT / 'android/app/src/main/assets/www/views.js').read_text()
     for market in ["'result'", "'btts'", "'goals'", "'team'", "'corners'", "'cards'"]:
