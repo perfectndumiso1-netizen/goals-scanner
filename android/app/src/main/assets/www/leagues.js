@@ -172,11 +172,9 @@
     const byDay = {};
     rows.forEach((f) => { const day = String(f.ko).slice(0, 10); (byDay[day] = byDay[day] || []).push(f); });
     const days = Object.keys(byDay).sort();
-    const CAP = state.lgFxShow || 120;
-    let shown = 0; const dayParts = [];
+    const dayParts = [];
     for (const day of days) {
-      if (shown >= CAP) { dayParts.push(`<div class="row" style="justify-content:center;padding:8px 0 2px"><button class="btn" id="lg-fx-more">Show more · ${rows.length - shown} left</button></div>`); break; }
-      const list = byDay[day]; shown += list.length;
+      const list = byDay[day];
       dayParts.push(`<div class="comp-head">${esc(dayName(day))} · ${list.length}</div><table class="tbl" style="margin-top:2px">${list.map((f) => `<tr class="tap" data-lgfx2="1" data-day="${esc(String(f.ko).slice(0, 10))}" data-home="${esc(f.home)}" data-away="${esc(f.away)}" data-slug="${esc(f.slug)}"><td class="tiny muted nowrap">${esc(koTime(f.ko))}</td><td><div class="res-line">${badge(f.home, null, 20)}<span class="tm">${esc(f.home)}</span><span class="sc muted">v</span><span class="tm">${esc(f.away)}</span>${badge(f.away, null, 20)}</div><div class="tiny muted">${flag(f.country)} ${esc(f.league)}${inWin(f) ? ' · <b class="good">in today&#8217;s analysis</b>' : ''}</div></td></tr>`).join('')}</table>`);
     }
     if (days.length) parts.push(`<div class="card compact">${dayParts.join('')}</div>`);
@@ -189,7 +187,6 @@
         if (w) PR.openMatch(w.id, w.d); else PR.openLeague(el.dataset.slug);
       };
     });
-    const m = $('#lg-fx-more'); if (m) m.onclick = () => { state.lgFxShow = (state.lgFxShow || 120) + 150; PR.render(); };
     $$('[data-lgtab]').forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
   }
 
@@ -254,13 +251,13 @@
         (a.pos - b.pos));
       const gd = (x) => (x.gd > 0 ? '+' : '') + x.gd;
       parts.push(`<div class="card compact"><div class="row" style="gap:8px"><div class="grow"><div class="b">Standings</div><div class="tiny muted">pts · gd · gf · form = last five · tap a team for its profile</div></div>${select('lg-tsort', [['pts', 'Sort: Points'], ['gd', 'Sort: GD'], ['gf', 'Sort: Goals for'], ['name', 'Sort: Name']], ts)}</div>
-        <div class="tbl-wrap"><table class="tbl head table" style="margin-top:6px;min-width:560px"><tr><th>#</th><th>Team</th><th class="right">P</th><th class="right">W-D-L</th><th class="right">GF</th><th class="right">GA</th><th class="right">GD</th><th class="right">Pts</th><th class="right">Form</th></tr>
+        <div class="tbl-wrap"><table class="tbl head table league-standings" style="margin-top:6px"><tr><th>#</th><th>Team</th><th class="right">P</th><th class="right">W-D-L</th><th class="right">GF</th><th class="right">GA</th><th class="right">GD</th><th class="right">Pts</th><th class="right">Form</th></tr>
         ${tbl.map((x) => `<tr${teamAttrs(x.team)}><td class="muted">${x.pos}</td><td><div class="tname">${badge(x.team, null, 22)}<span class="nm">${esc(x.team)}</span></div></td><td class="right">${x.p}</td><td class="right">${x.w}-${x.d}-${x.l}</td><td class="right">${x.gf}</td><td class="right">${x.ga}</td><td class="right">${gd(x)}</td><td class="right b">${x.pts}</td><td class="right">${x.form ? formBadges(x.form.split('')) : '<span class="tiny muted">–</span>'}</td></tr>`).join('')}</table></div></div>`);
       const half = (key, title) => {
         const rows = tbl.map((x) => ({ team: x.team, h: x[key] })).filter((r) => r.h && r.h.p)
           .sort((a, b) => (b.h.pts - a.h.pts) || ((b.h.gf - b.h.ga) - (a.h.gf - a.h.ga)) || (b.h.gf - a.h.gf));
         if (!rows.length) return '';
-        return `<div class="b tiny" style="margin-top:10px">${title} record</div><div class="tbl-wrap"><table class="tbl head" style="margin-top:2px"><tr><th>Team</th><th class="right">P</th><th class="right">W-D-L</th><th class="right">GF</th><th class="right">GA</th><th class="right">Pts</th></tr>
+        return `<div class="b tiny" style="margin-top:10px">${title} record</div><div class="tbl-wrap"><table class="tbl head league-splits" style="margin-top:2px"><tr><th>Team</th><th class="right">P</th><th class="right">W-D-L</th><th class="right">GF</th><th class="right">GA</th><th class="right">Pts</th></tr>
           ${rows.map((r) => `<tr${teamAttrs(r.team)}><td><div class="tname">${badge(r.team, null, 20)}<span class="nm">${esc(r.team)}</span></div></td><td class="right">${r.h.p}</td><td class="right">${r.h.w}-${r.h.d}-${r.h.l}</td><td class="right">${r.h.gf}</td><td class="right">${r.h.ga}</td><td class="right b">${r.h.pts}</td></tr>`).join('')}</table></div>`;
       };
       if (d.table.some((x) => x.h && x.h.p)) {
