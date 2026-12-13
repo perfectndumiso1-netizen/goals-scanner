@@ -121,7 +121,7 @@ def test_build_publishes_index_and_details(tmp_path):
     ev = {}
     for i, (h, a, hg, ag) in enumerate([("A", "B", 2, 0), ("C", "D", 1, 1), ("A", "C", 3, 2),
                                         ("B", "D", 0, 0), ("A", "D", 1, 0), ("B", "C", 2, 2)]):
-        ev[str(1000 + i)] = _rec(f"20260{8 + i // 2}1500", h, a, hg, ag)
+        ev[str(1000 + i)] = _rec(f"202609{1 + i:02d}1500", h, a, hg, ag)
     (stages / "england__test-league.json").write_text(json.dumps(
         {"key": "england/test-league", "country": "England", "league": "Test League",
          "fetched": "2026-09-29 08:45", "events": ev, "backfill": {"2024-2025": 6, "2025-2026": 6}}))
