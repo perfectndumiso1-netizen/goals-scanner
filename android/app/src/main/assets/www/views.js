@@ -534,6 +534,7 @@
     const feedBadge = `<span class="tiny ${feedWarn ? 'warn' : 'good'}" style="margin-left:6px">● ${m.odds_asof ? 'Cached prices' : feedWarn ? 'Degraded feed' : 'Feed live'}</span>`;
     parts.push(`<div class="hero-row matchday-head"><div><div class="kicker">${esc(dayLabel)}</div><h1>Every match. More insight.</h1></div><span class="quality updated-pill">${icon('refresh', 'sm')} Updated ${esc(koTime(m.generated || ''))}${feedBadge}</span></div>`);
     parts.push(homeLaunchpad(collections));
+    if (PR.teamIntelligenceCard) parts.push(PR.teamIntelligenceCard());
     parts.push(`<section class="card hero matchday-hero home-stadium">
       <div class="pitch-art" aria-hidden="true"><i></i><span></span></div>
       <div class="matchday-heading"><div><div class="eyebrow">THE MATCHDAY PICTURE</div><div class="matchday-intro">One game. Every angle.</div></div><span class="coverage-tag">${cov.competitions || '–'} competitions</span></div>
@@ -557,6 +558,7 @@
     parts.push(contactCard(true));
     view().innerHTML = parts.join('');
     wireCommon(); wireHomeBoard(); if (PR.wireTickets) PR.wireTickets();
+    const homeIntel = $('#home-team-intel-open'); if (homeIntel) homeIntel.onclick = () => PR.openTeamIntelligence && PR.openTeamIntelligence();
     const wn = $('#wn-close'); if (wn) wn.onclick = () => { settings.seenVersion = PR.APP_VERSION; PR.saveSettings(); PR.render(); };
   };
   function wireCommon() {
