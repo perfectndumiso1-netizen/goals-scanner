@@ -27,6 +27,23 @@ def test_selection_price_maps_only_supported_codes():
     assert worker._selection_price("O25", {"OU": {2.5: (1.8, None)}}) is None
 
 
+def test_scanner_context_facts_preserve_freshness_and_subject():
+    current = worker._serial_fact({
+        "category": "fatigue", "subject": "Home FC",
+        "text": "Last match was seven days ago.", "source": "Results archive",
+        "retrieved_at": "2026-12-13T19:00:00Z", "effective_at": "2026-12-13T19:00:00Z",
+        "confidence": "provider", "verified": False, "stale": False,
+    })
+    stale = worker._serial_fact({
+        "text": "Old injury note", "source": "Old report",
+        "retrieved_at": "2026-12-01T00:00:00Z", "confidence": "press", "stale": True,
+    })
+    assert current["status"] == "current"
+    assert current["category"] == "fatigue"
+    assert current["subject"] == "Home FC"
+    assert stale["status"] == "stale"
+
+
 def test_selection_labels_are_readable():
     assert worker._selection_label("O25", "Home", "Away") == "Over 2.5 total goals"
     assert worker._selection_label("CO85", "Home", "Away") == "Over 8.5 total corners"
