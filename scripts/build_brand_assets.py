@@ -24,6 +24,12 @@ def build():
         side, art_side = round(108*scale), round(92*scale)
         foreground = Image.new('RGBA',(side,side),(0,0,0,0))
         foreground.alpha_composite(logo.resize((art_side,art_side),Image.Resampling.LANCZOS),((side-art_side)//2,(side-art_side)//2))
+        # Keep the optical centre fully opaque. Resampling can otherwise leave
+        # a 1–2 level alpha fringe at the exact centre, which some launchers
+        # render as a pinhole against the adaptive-icon background.
+        cx = cy = side // 2
+        red, green, blue, _ = foreground.getpixel((cx, cy))
+        foreground.putpixel((cx, cy), (red, green, blue, 255))
         foreground.save(folder/'ic_launcher_foreground.png',optimize=True)
         logo.resize((round(48*scale),round(48*scale)),Image.Resampling.LANCZOS).save(folder/'ic_launcher.png',optimize=True)
     art=logo.resize((368,368),Image.Resampling.LANCZOS)
