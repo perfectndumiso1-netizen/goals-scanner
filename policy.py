@@ -127,6 +127,7 @@ PRICE_FLOOR = _env_float("POLICY_PRICE_FLOOR", 1.16)
 # A pick whose price is below this share of its own fair price (1 / p) is real but not good: 65 % of the old book was
 # in that state. It is recorded as a watchlist row instead of being promoted to primary.
 PRICE_VS_FAIR = _env_float("POLICY_PRICE_VS_FAIR", 0.95)
+TEAM_GOAL_PRICE_EDGE = _env_float("POLICY_TEAM_GOAL_PRICE_EDGE", 1.05)
 TEAM_GOAL_MIN_P = _env_float("POLICY_TEAM_GOAL_MIN_P", 0.65)
 
 
@@ -140,12 +141,12 @@ def price_check(p, odds) -> dict | None:
         return None
     fair = 1 / p
     ratio = odds / fair
-    if ratio >= PRICE_VS_FAIR:
-        verdict, text = "value", "at least 5% above fair odds"
-    elif ratio >= 1.0:
-        verdict, text = "fair", "above fair odds, but below the 5% value margin"
+    if ratio >= 1.0:
+        verdict, text = "value", "priced above our fair price"
+    elif ratio >= PRICE_VS_FAIR:
+        verdict, text = "fair", "priced close to our fair price"
     else:
-        verdict, text = "short", "priced below fair odds"
+        verdict, text = "short", "priced below our fair price"
     return {"fair": round(fair, 2), "ratio": round(ratio, 3), "verdict": verdict, "text": text}
 
 
@@ -332,6 +333,7 @@ def describe() -> dict:
         "price_floor": PRICE_FLOOR,
         "price_vs_fair_to_promote": PRICE_VS_FAIR,
         "team_goal_min_p": TEAM_GOAL_MIN_P,
+        "team_goal_price_edge": TEAM_GOAL_PRICE_EDGE,
         "market_weight": MARKET_WEIGHT,
         "published_p_cap": {"priced": P_MAX_PRICED, "unpriced": P_MAX_UNPRICED},
         "strong_markets": {"min_p": STRONG_P_MIN, "min_odds": STRONG_ODDS_MIN,
