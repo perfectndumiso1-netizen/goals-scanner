@@ -468,6 +468,12 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
                 "scanner_generated_at": (latest.get("meta") or {}).get("generated"), "matches": []}
 
     rules = (latest.get("shortlist") or {}).get("rules") or {}
+    sporty_health = (((latest.get("meta") or {}).get("feed_health") or {}).get("sources") or {}).get("sportybet") or {}
+    feed_status = str(sporty_health.get("status") or "").lower()
+    feed_errors = int(sporty_health.get("errors") or 0)
+    feed_success = int(sporty_health.get("success") or 0)
+    # Do not hammer a source the main scanner already reports as degraded.
+    allow_market_refresh = feed_status not in ("degraded", "unhealthy") and feed_errors <= max(5, feed_success * 2)
     fixtures = {str(x.get("id")): x for x in (latest.get("fixtures") or []) if isinstance(x, dict) and x.get("id")}
     shortlist = latest.get("shortlist") or {}
     candidates, seen = [], set()
@@ -495,7 +501,10 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
             detail = json.loads((app / "fx" / f"{key}.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             detail = {}
-        reports.append(_candidate_report(candidate, fixture, detail, now, rules))
+        report = _candidate_report(candidate, fixture, detail, now, rules, allow_refresh=allow_market_refresh)
+        reports.append(report)
+        if report.get("market_refresh_failed"):
+            allow_market_refresh = False
     order = {"Strong candidate": 0, "Watchlist": 1, "No Bet": 2}
     reports.sort(key=lambda x: (order.get(x.get("decision"), 3), x.get("kickoff") or ""))
     return {
@@ -504,6 +513,7 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
         "timezone": "Africa/Johannesburg",
         "status": "ok",
         "scanner_generated_at": (latest.get("meta") or {}).get("generated"),
+        "sportybet_feed_health": sporty_health,
         "summary": {
             "researched": len(reports),
             "strong_candidates": sum(x.get("decision") == "Strong candidate" for x in reports),
@@ -511,7 +521,7 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
             "no_bet": sum(x.get("decision") == "No Bet" for x in reports),
         },
         "matches": reports,
-        "methodology": "Independent review of the scanner shortlist, current SportyBet event markets, the existing statistical model outputs, and attributed reputable-source reporting. No model probabilities are changed. Unmodelled SportyBet markets are listed but never assigned invented probabilities.",
+        "methodology": "Independent review of the scanner shortlist, SportyBet event markets or clearly timestamped fresh scanner snapshots when the event endpoint is rate-limited, the existing statistical model outputs, and attributed reputable-source reporting. No model probabilities are changed. Unmodelled SportyBet markets are listed but never assigned invented probabilities.",
     }
 
 
