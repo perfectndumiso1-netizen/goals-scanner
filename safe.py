@@ -116,6 +116,20 @@ def _positive_goal_count(matches: list, field: str, required: int) -> int | None
     return count
 
 
+def _multi_goal_count(matches: list, field: str, required: int) -> int | None:
+    """Count matches with at least two goals for / against, failing closed on a short sample."""
+    sample = matches[:required]
+    if len(sample) < required:
+        return None
+    count = 0
+    for match in sample:
+        try:
+            count += float(match.get(field) or 0) >= 2
+        except (AttributeError, TypeError, ValueError):
+            continue
+    return count
+
+
 def team_goal_form_evidence(r, sel: str) -> dict | None:
     """Return pre-match form counts for a team-to-score market, or None for other markets."""
     if sel not in TEAM_GOAL_MARKETS:
@@ -133,6 +147,9 @@ def team_goal_form_evidence(r, sel: str) -> dict | None:
         "venue_n": min(len(venue), TEAM_GOAL_VENUE_N),
         "opponent_conceded": _positive_goal_count(defense, "ga", TEAM_GOAL_LAST_N),
         "opponent_n": min(len(defense), TEAM_GOAL_LAST_N),
+        "attack_multi_scored": _multi_goal_count(attack, "gf", TEAM_GOAL_LAST_N),
+        "venue_multi_scored": _multi_goal_count(venue, "gf", TEAM_GOAL_VENUE_N),
+        "opponent_multi_conceded": _multi_goal_count(defense, "ga", TEAM_GOAL_LAST_N),
         "venue": "home" if home_pick else "away",
     }
 
@@ -158,6 +175,15 @@ def team_goal_form_status(r, sel: str) -> tuple[bool, str]:
     if evidence["opponent_conceded"] < TEAM_GOAL_MIN_OPP_CONCEDED:
         return False, (f"recent-form gate: opponent conceded in {evidence['opponent_conceded']}/5 recent matches; "
                        f"need at least {TEAM_GOAL_MIN_OPP_CONCEDED}/5")
+    if sel.endswith("15"):
+        if evidence["attack_multi_scored"] is None or evidence["venue_multi_scored"] is None or evidence["opponent_multi_conceded"] is None:
+            return False, "recent-form gate: insufficient 5-match / 3-match multi-goal evidence for Over 1.5"
+        if evidence["attack_multi_scored"] < 3:
+            return False, f"Over 1.5 form gate: team scored 2+ in only {evidence['attack_multi_scored']}/5; need 3/5"
+        if evidence["venue_multi_scored"] < 1:
+            return False, f"Over 1.5 form gate: team scored 2+ in {evidence['venue_multi_scored']}/3 recent {evidence['venue']} matches; need 1/3"
+        if evidence["opponent_multi_conceded"] < 2:
+            return False, f"Over 1.5 form gate: opponent conceded 2+ in only {evidence['opponent_multi_conceded']}/5; need 2/5"
     return True, ""
 
 
