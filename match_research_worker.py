@@ -19,6 +19,7 @@ import sporty
 log = logging.getLogger("match_research_worker")
 SAST = ZoneInfo("Africa/Johannesburg")
 MAX_CANDIDATES = 12
+MAX_LIVE_MARKET_REFRESHES = 1  # one extra event lookup per 30-minute scanner cycle
 MAX_NEWS_PER_TEAM = 5
 
 
@@ -477,7 +478,7 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
     feed_errors = int(sporty_health.get("errors") or 0)
     feed_success = int(sporty_health.get("success") or 0)
     # Do not hammer a source the main scanner already reports as degraded.
-    allow_market_refresh = feed_status not in ("degraded", "unhealthy") and feed_errors <= max(5, feed_success * 2)
+    allow_market_refresh = feed_status not in ("degraded", "unhealthy", "failed") and feed_errors <= max(5, feed_success * 2)
     fixtures = {str(x.get("id")): x for x in (latest.get("fixtures") or []) if isinstance(x, dict) and x.get("id")}
     shortlist = latest.get("shortlist") or {}
     candidates, seen = [], set()
@@ -494,8 +495,14 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
                 continue
             seen.add(fid)
             candidates.append((dict(item, status=item.get("status") or status), fixture))
-    candidates.sort(key=lambda pair: str(pair[1].get("kickoff") or ""))
+    # Primary candidates get first access to the single optional event refresh; all
+    # remaining matches use only a timestamped fresh scanner snapshot or report unavailable.
+    candidates.sort(key=lambda pair: (
+        0 if str(pair[0].get("status") or "").lower() == "primary" else 1,
+        str(pair[1].get("kickoff") or ""),
+    ))
     reports = []
+    live_refreshes = 0
     for candidate, fixture in candidates[:MAX_CANDIDATES]:
         key = fixture.get("d")
         if not key:
@@ -505,8 +512,11 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
             detail = json.loads((app / "fx" / f"{key}.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             detail = {}
-        report = _candidate_report(candidate, fixture, detail, now, rules, allow_refresh=allow_market_refresh)
+        can_refresh = allow_market_refresh and live_refreshes < MAX_LIVE_MARKET_REFRESHES
+        report = _candidate_report(candidate, fixture, detail, now, rules, allow_refresh=can_refresh)
         reports.append(report)
+        if report.get("market_refresh_attempted"):
+            live_refreshes += 1
         if report.get("market_refresh_failed"):
             allow_market_refresh = False
     order = {"Strong candidate": 0, "Watchlist": 1, "No Bet": 2}
