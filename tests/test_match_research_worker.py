@@ -27,6 +27,23 @@ def test_selection_price_maps_only_supported_codes():
     assert worker._selection_price("O25", {"OU": {2.5: (1.8, None)}}) is None
 
 
+def test_scanner_context_facts_preserve_freshness_and_subject():
+    current = worker._serial_fact({
+        "category": "fatigue", "subject": "Home FC",
+        "text": "Last match was seven days ago.", "source": "Results archive",
+        "retrieved_at": "2026-12-13T19:00:00Z", "effective_at": "2026-12-13T19:00:00Z",
+        "confidence": "provider", "verified": False, "stale": False,
+    })
+    stale = worker._serial_fact({
+        "text": "Old injury note", "source": "Old report",
+        "retrieved_at": "2026-12-01T00:00:00Z", "confidence": "press", "stale": True,
+    })
+    assert current["status"] == "current"
+    assert current["category"] == "fatigue"
+    assert current["subject"] == "Home FC"
+    assert stale["status"] == "stale"
+
+
 def test_selection_labels_are_readable():
     assert worker._selection_label("O25", "Home", "Away") == "Over 2.5 total goals"
     assert worker._selection_label("CO85", "Home", "Away") == "Over 8.5 total corners"
@@ -49,6 +66,7 @@ def test_modelled_options_requires_fresh_price_and_existing_probability():
 
 
 def test_unavailable_sportybet_feed_forces_no_bet(monkeypatch):
+    monkeypatch.setattr(worker, "_news_for", lambda team, country: [])
     monkeypatch.setattr(worker.sporty, "fetch_event_market_catalog",
                         lambda event_id: {"status": "unavailable", "markets": [], "normalized": {}})
     now = datetime.now(ZoneInfo("Africa/Johannesburg"))
@@ -59,7 +77,7 @@ def test_unavailable_sportybet_feed_forces_no_bet(monkeypatch):
                                       fixture, {}, now, {})
     assert result["decision"] == "No Bet"
     assert result["selected_market"] is None
-    assert "did not return a current market catalogue" in result["decision_reason"]
+    assert "neither a live SportyBet catalogue nor a recent non-carried scanner price snapshot" in result["decision_reason"]
 
 
 def test_unmodelled_catalogue_markets_are_listed_not_recommended(monkeypatch):
@@ -112,3 +130,65 @@ def test_stale_context_fact_cannot_promote_strong_candidate(monkeypatch):
                                       fixture, detail, now, {})
     assert result["decision"] == "Watchlist"
     assert result["fresh_evidence_count"] == 0
+
+def test_degraded_sportybet_uses_recent_scanner_snapshot_as_watchlist(monkeypatch):
+    monkeypatch.setattr(worker.sporty, "fetch_event_market_catalog",
+                        lambda event_id: (_ for _ in ()).throw(AssertionError("degraded feed must not be hammered")))
+    now = datetime.now(ZoneInfo("Africa/Johannesburg"))
+    checked = now.astimezone(__import__("datetime").timezone.utc).isoformat()
+    monkeypatch.setattr(worker, "_news_for", lambda team, country: [{
+        "text": f"{team} team update", "source": "Local sports desk", "url": f"https://example.com/{team.replace(' ', '-')}-news",
+        "published_at": checked, "checked_at": checked, "confidence": "press",
+        "verified": False, "status": "reported",
+    }])
+    snapshot_at = now - timedelta(minutes=8)
+    fixture = {"id": "fixture-snapshot", "home": "Home FC", "away": "Away FC", "country": "Test",
+               "kickoff": (now + timedelta(hours=2)).isoformat(), "priced": True, "odds_asof": None,
+               "q": "High", "sportybet_event": {"id": "event-snapshot"}}
+    detail = {
+        "analysis_asof": snapshot_at.isoformat(),
+        "sportybet": {"OU": {"1.5": [1.5, 2.4]}, "1X2": [2.1, 3.2, 3.7]},
+        "sels": [["O15", .8, .82, .78, 1.3, 0, 1, .02]],
+        "context": {"facts": []}, "quality": {"overall": "High"},
+    }
+    result = worker._candidate_report({"fixture": fixture["id"], "sel": "O15", "label": "Over 1.5 goals",
+                                       "odds": 1.3, "p": .8, "p_model": .82, "status": "primary",
+                                       "support": ["Recent goal sample supports the line"]},
+                                      fixture, detail, now, {"min_odds": 1.16, "max_odds": 1.9,
+                                      "bars": {"goals": .7}}, allow_refresh=False)
+    assert result["decision"] == "Watchlist"
+    assert result["selected_market"]["selection"] == "O15"
+    assert result["selected_market"]["price_verified_now"] is False
+    assert result["selected_market"]["price_source"] == "scanner_snapshot"
+    assert result["market_feed_status"] == "snapshot_fallback"
+    assert result["market_catalogue_complete"] is False
+    assert result["price_age_minutes"] == 8.0
+    assert result["available_market_count"] == 2
+    assert len(result["findings"]) == 2
+    assert "not rechecked by this worker" in result["catalogue_note"]
+
+
+def test_stale_scanner_snapshot_is_rejected_but_news_is_still_researched(monkeypatch):
+    monkeypatch.setattr(worker.sporty, "fetch_event_market_catalog",
+                        lambda event_id: (_ for _ in ()).throw(AssertionError("degraded feed must not be queried")))
+    now = datetime.now(ZoneInfo("Africa/Johannesburg"))
+    checked = now.astimezone(__import__("datetime").timezone.utc).isoformat()
+    monkeypatch.setattr(worker, "_news_for", lambda team, country: [{
+        "text": "Team news update", "source": "Sports desk", "url": "https://example.com/report",
+        "published_at": checked, "checked_at": checked, "confidence": "press",
+        "verified": False, "status": "reported",
+    }])
+    fixture = {"id": "fixture-stale", "home": "Home FC", "away": "Away FC", "country": "Test",
+               "kickoff": (now + timedelta(hours=2)).isoformat(), "priced": True, "odds_asof": None,
+               "sportybet_event": {"id": "event-stale"}}
+    detail = {"analysis_asof": (now - timedelta(minutes=45)).isoformat(),
+              "sportybet": {"OU": {"1.5": [1.5, 2.4]}},
+              "sels": [["O15", .8, .82, .78, 1.3, 0, 1, .02]], "context": {"facts": []}}
+    result = worker._candidate_report({"fixture": fixture["id"], "sel": "O15", "p": .8, "p_model": .82},
+                                      fixture, detail, now, {"min_odds": 1.16, "max_odds": 1.9,
+                                      "bars": {"goals": .7}}, allow_refresh=False)
+    assert result["decision"] == "No Bet"
+    assert result["selected_market"] is None
+    assert result["market_feed_status"] == "skipped_degraded"
+    assert result["findings"]
+    assert result["price_source"] == "unavailable"

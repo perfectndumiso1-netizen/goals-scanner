@@ -30,7 +30,7 @@
       const stamp = x.published_at || x.checked_at || '';
       return '<div style="margin:6px 0;padding-bottom:6px;border-bottom:1px solid #1e293b"><b>' + esc(x.source || 'Source') + '</b>'
         + (stamp ? '<span class="tiny muted"> · ' + esc(String(stamp).replace('T', ' ').replace('Z', ' UTC')) + '</span>' : '')
-        + '<div class="small">' + esc(x.text || '') + '</div>'
+        + '<div class="small">' + (x.category ? '<b>' + esc(x.category) + '</b> · ' : '') + (x.subject ? esc(x.subject) + ' — ' : '') + esc(x.text || '') + '</div>'
         + (url ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="tiny">Open source ↗</a>' : '')
         + (x.verified ? '<span class="tiny good"> · first-party verified</span>' : x.confidence === 'press' ? '<span class="tiny muted"> · reported, not official confirmation</span>' : '')
         + '</div>';
@@ -51,14 +51,15 @@
       + '<div style="margin-top:8px"><b>Final assessment</b><div class="small">' + esc(report.decision_reason || '') + '</div></div>'
       + (selected ? '<div style="margin-top:8px"><b>Selected market: ' + esc(selected.label || selected.selection) + '</b>'
         + '<div class="small">SportyBet ' + f2(selected.sportybet_odds) + ' · model ' + pct(selected.model_probability)
-        + ' · model fair odds ' + f2(selected.fair_odds_model) + ' · estimated EV ' + (selected.model_expected_value >= 0 ? '+' : '') + (100 * selected.model_expected_value).toFixed(1) + '%</div>'
+        + ' · model fair odds ' + f2(selected.fair_odds_model) + ' · estimated EV ' + (selected.model_expected_value >= 0 ? '+' : '') + (100 * selected.model_expected_value).toFixed(1) + '%'
+        + (selected.price_verified_now ? ' · refreshed live' : ' · scanner snapshot ' + f2(selected.price_age_minutes) + ' min old') + '</div>'
         + '<div class="tiny muted">' + esc(selected.why_selected || '') + '</div></div>' : '')
       + (support ? '<div style="margin-top:8px"><b>Statistical evidence</b>' + support + '</div>' : '')
       + (trend ? '<div style="margin-top:8px"><b>Recent trends</b>' + trend + '</div>' : '')
       + (alternatives ? '<div style="margin-top:8px"><b>Other model-supported markets compared</b><table class="tbl"><tr><th>Selection</th><th class="right">Model</th><th class="right">Odds</th><th class="right">EV</th></tr>' + alternatives + '</table></div>' : '')
       + (risks ? '<div style="margin-top:8px"><b>Risks and cautions</b>' + risks + '</div>' : '')
       + '<div style="margin-top:8px"><b>Research findings and sources</b>' + (findings || '<div class="tiny muted">No fresh reputable team-news items were returned. Missing reports are unknown, not confirmation that the squads are fully fit.</div>') + '</div>'
-      + '<div style="margin-top:8px"><b>SportyBet markets returned (' + (report.available_market_count || 0) + ')</b>'
+      + '<div style="margin-top:8px"><b>' + (report.market_catalogue_complete ? 'SportyBet markets returned' : 'SportyBet market snapshot — partial') + ' (' + (report.available_market_count || 0) + ')</b>'
       + '<div class="tiny muted">' + esc(report.catalogue_note || '') + '</div>' + (markets || '<div class="tiny muted">No active market outcomes returned.</div>') + '</div>'
       + '<div class="tiny muted" style="margin-top:8px">Checked ' + esc(report.researched_at || report.market_feed_retrieved_at || '') + ' · scanner data quality ' + esc(report.data_quality || 'unknown') + ' · research ' + esc(report.research_completeness || 'unknown') + '</div></details>';
   }
