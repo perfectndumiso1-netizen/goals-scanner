@@ -10,14 +10,14 @@ settled selections said:
 
 So from 2026-10-27:
 
-    * DROPPED families: double chance (1X / 12 / X2), team goals (HO05 / AO05 / HO15 / AU15 …), no-BTTS, Over 0.5 (O05).
+    * DROPPED families: double chance (1X / 12 / X2), team bookings, no-BTTS, Over 0.5 (O05). Team goals are restored behind strict evidence and price gates.
     * RESTORED: BTTS only when Sportybet supplies a two-way price; total bookings overs only when both teams have at least
       10 card-stat matches. Team-card selections remain disabled pending their own backtest.
     * KEPT: total goals Overs from Over 1.5 up, total and team corners, and the full 1X2 result board (H / D / A).
     * No unders in any market (user rule, unchanged).
     * PRICE FLOOR 1.16: a selection priced below it is not offered at all (the 1.12–1.15 band loses even when the
       probability is right, because 1.12 needs ~89 % to break even).
-    * PRICE CHECK: a pick whose price is below 95 % of its own fair price (1 / p) is not promoted to primary — it is
+    * GENERAL PRICE CHECK: a pick below 95 % of its own fair price (1 / p) is not promoted to primary — it is
       still recorded, but as a watchlist row. 65 % of the old book failed this check.
     * PUBLISHED PROBABILITY for independent selections is anchored to the market: p_pub = 0.25 x model + 0.75 x
       de-vigged market, capped at +3 pp above the market and at 90 % (80 % with no price). 1X2 is blended jointly
