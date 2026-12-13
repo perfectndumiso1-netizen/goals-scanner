@@ -38,13 +38,13 @@ def _selection_price(code: str, markets: dict) -> float | None:
     if code in ("H", "D", "A"):
         vals = markets.get("1X2") or ()
         idx = {"H": 0, "D": 1, "A": 2}[code]
-        return vals[idx] if len(vals) > idx else None
+        return vals[idx] if len(vals) == 3 and all(v is not None for v in vals) else None
     if code == "BTTS":
         vals = markets.get("BTTS") or ()
-        return vals[0] if len(vals) else None
+        return vals[0] if len(vals) == 2 and all(v is not None for v in vals) else None
     if code.startswith("O") and code[1:].isdigit():
         pair = (markets.get("OU") or {}).get(int(code[1:]) / 10)
-        return pair[0] if pair else None
+        return pair[0] if pair and len(pair) == 2 and all(v is not None for v in pair) else None
     prefix = None
     key = None
     if code.startswith("CHO") and code[3:].isdigit():
@@ -57,7 +57,7 @@ def _selection_price(code: str, markets: dict) -> float | None:
         key, prefix = "CARDS", code[2:]
     if key and prefix:
         pair = (markets.get(key) or {}).get(int(prefix) / 10)
-        return pair[0] if pair else None
+        return pair[0] if pair and len(pair) == 2 and all(v is not None for v in pair) else None
     return None
 
 
@@ -263,7 +263,6 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
                                 "published_at": item.get("published_at") or item.get("published_at"),
                                 "checked_at": item.get("checked_at") or item.get("retrieved_at")})
     # Markets are intentionally catalogued in full, but only existing modelled selections are eligible for recommendation.
-    modelled_codes = {x["selection"] for x in options}
     catalogue_only = [m["name"] for m in available if m.get("name")]
     return {
         **base,
