@@ -128,7 +128,7 @@
       </div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
   }
   function intelligenceTab(parts) {
-    const wireTop = () => $('[data-lgtab]').forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    const wireTop = () => Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
     const data = INTEL.data;
     if (!data) {
       parts.push(INTEL.loading ? skeleton(7) : `<div class="card empty">${esc(INTEL.error || 'Loading team intelligence…')}<br><button class="btn" id="intel-retry">Try again</button></div>`);
@@ -170,9 +170,9 @@
     }
     view().innerHTML = parts.join('');
     wireTop();
-    $('[data-intel-tab]').forEach((b) => { b.onclick = () => { state.lgIntelTab = b.dataset.intelTab; PR.render(); }; });
-    $('[data-intel-team]').forEach((el) => { el.onclick = () => PR.openTeam(el.dataset.intelTeam,el.dataset.intelCountry,el.dataset.intelDiv); });
-    $('[data-watch-team]').forEach((b) => { b.onclick = (e) => {
+    Array.from(document.querySelectorAll('[data-intel-tab]')).forEach((b) => { b.onclick = () => { state.lgIntelTab = b.dataset.intelTab; PR.render(); }; });
+    Array.from(document.querySelectorAll('[data-intel-team]')).forEach((el) => { el.onclick = () => PR.openTeam(el.dataset.intelTeam,el.dataset.intelCountry,el.dataset.intelDiv); });
+    Array.from(document.querySelectorAll('[data-watch-team]')).forEach((b) => { b.onclick = (e) => {
       e.stopPropagation();
       const key = b.dataset.watchTeam;
       const all = [...(data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t,team:t.team,league:l.league,country:l.country,slug:l.slug,teams_div:l.teams_div}))),
@@ -183,7 +183,7 @@
       if (!rows.some((r) => watchKey(r) === key)) { if (rows.length >= 100) { toast('Maximum 100 followed teams'); return; } rows.push({team:x.team,league:x.league,country:x.country,slug:x.slug,teams_div:x.teams_div || ''}); }
       saveTeamWatchlist(rows); PR.render(); toast('Team added to your followed teams');
     }; });
-    $('[data-unwatch-team]').forEach((b) => { b.onclick = () => { saveTeamWatchlist(teamWatchlist().filter((x) => watchKey(x) !== b.dataset.unwatchTeam)); PR.render(); }; });
+    Array.from(document.querySelectorAll('[data-unwatch-team]')).forEach((b) => { b.onclick = () => { saveTeamWatchlist(teamWatchlist().filter((x) => watchKey(x) !== b.dataset.unwatchTeam)); PR.render(); }; });
   }
 
   // ------------------------------------------------------------------ TAB: league browser
@@ -195,7 +195,7 @@
       ${LG.idx ? `<span class="tiny muted">${LG.idx.count} competitions · ${new Set((LG.idx.leagues || []).map((x) => x.country)).size} countries${LG.idxStale ? ' · saved copy' : ''}</span>` : ''}</div>`);
     if (sum) parts.push(`<div class="tiny muted" style="margin:2px 4px 0">Data collection: <b>${sum.active}</b> active · <b>${sum.eligible}</b> model-eligible${sum.collecting ? ` · <b>${sum.collecting}</b> still collecting stats` : ''}${sum.no_stats ? ` · <b>${sum.no_stats}</b> where the provider publishes no stats (corners/cards N/A)` : ''}${sum.data_error ? ` · ${sum.data_error} data error${sum.data_error === 1 ? '' : 's'}` : ''}. One bad league never stops the worldwide scan.</div>`);
     parts.push(`<div class="card compact" style="margin-bottom:8px">${segmented([['comps', `${icon('trophy', 'sm')} Competitions`], ['fixtures', `${icon('calendar', 'sm')} Fixtures`], ['intel', `${icon('trend', 'sm')} Team Intelligence`]], state.lgTab, 'lgtab')}</div>`);
-    const wireSeg = () => $$('[data-lgtab]').forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    const wireSeg = () => $Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
     if (state.lgTab === 'fixtures') { fixturesTab(parts); return; }
     if (state.lgTab === 'intel') { if (PR.resources && INTEL.data) loadInsights(false).catch(() => {}); intelligenceTab(parts); return; }
     parts.push(`<div class="row" style="padding:0 4px 6px;gap:8px"><div class="grow tiny muted">${LG.idx ? `${LG.idx.count} competitions` : ''} · tap a league to open it · the search bar above filters everything</div>${select('lg-sort', [['country', 'Sort: Country'], ['name', 'Sort: Name'], ['next', 'Sort: Next fixture'], ['played', 'Sort: Most played'], ['teams', 'Sort: Most teams']], state.lgSort || 'country')}</div>`);
@@ -295,7 +295,7 @@
         if (w) PR.openMatch(w.id, w.d); else PR.openLeague(el.dataset.slug);
       };
     });
-    $$('[data-lgtab]').forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    $Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
   }
 
   // ------------------------------------------------------------------ PAGE: one league
