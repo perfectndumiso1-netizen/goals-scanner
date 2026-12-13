@@ -49,6 +49,7 @@ def test_modelled_options_requires_fresh_price_and_existing_probability():
 
 
 def test_unavailable_sportybet_feed_forces_no_bet(monkeypatch):
+    monkeypatch.setattr(worker, "_news_for", lambda team, country: [])
     monkeypatch.setattr(worker.sporty, "fetch_event_market_catalog",
                         lambda event_id: {"status": "unavailable", "markets": [], "normalized": {}})
     now = datetime.now(ZoneInfo("Africa/Johannesburg"))
