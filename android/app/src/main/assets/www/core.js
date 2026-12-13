@@ -182,7 +182,7 @@ window.PR = (function () {
     const keep = ymd(new Date(tzNow().getTime() - 2 * 86400000));
     favs = favs.filter((f) => f.kickoff.slice(0, 10) >= keep);
     persist('pr_favs_full', JSON.stringify(favs));
-    if (native && native.setString) { try { native.setString('favs', JSON.stringify(favs.map((f) => ({ eid: f.eid, kickoff: f.kickoff, home: f.home, away: f.away, competition: f.competition })))); } catch (e) { /* ignore */ } }
+    if (native && native.setString) { try { native.setString('favs', JSON.stringify(favs.map((f) => ({ fixture: f.fixture, eid: f.eid, kickoff: f.kickoff, home: f.home, away: f.away, competition: f.competition, country: f.country })))); } catch (e) { /* ignore */ } }
   }
   function toggleFavRecord(record) {
     if (!record) return;
