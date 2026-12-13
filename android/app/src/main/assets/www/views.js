@@ -7,6 +7,61 @@
     GROUPS, GROUP_ICON, liveVerdict, isLive, isFT, segmented, select, contactCard, matchRow, tzNow, parseLocal, ymd, icon, flag, badge, fxBadge, teamSpan, isUnder } = PR;
   const sh = (ico, title, cls) => `<h2><span class="ico ${cls || ''}">${icon(ico)}</span>${title}</h2>`;
   const view = () => $('#view');
+  function ensureResearchWorker() {
+    if (state.researchWorker || state.researchWorkerLoading || state.researchWorkerFailed) return;
+    state.researchWorkerLoading = true;
+    PR.getJson(PR.rawUrl('data/app/research_approved.json')).then((data) => {
+      state.researchWorker = data || { matches: [] };
+      state.researchWorkerLoading = false;
+      PR.render();
+    }).catch(() => {
+      state.researchWorkerLoading = false;
+      state.researchWorkerFailed = true;
+    });
+  }
+  function researchReviewBlock(fixtureId) {
+    const report = state.researchWorker && (state.researchWorker.matches || []).find((x) => x.fixture === fixtureId);
+    if (!report) return state.researchWorkerLoading ? '<div class="tiny muted">Independent research review is being loaded…</div>' : '';
+    const decisionClass = report.decision === 'Strong candidate' ? 'good' : report.decision === 'No Bet' ? 'warn' : '';
+    const selected = report.selected_market;
+    const safeUrl = (u) => /^https?:\/\//i.test(String(u || '')) ? esc(u) : '';
+    const findings = (report.findings || []).map((x) => {
+      const url = safeUrl(x.url);
+      const stamp = x.published_at || x.checked_at || '';
+      return '<div style="margin:6px 0;padding-bottom:6px;border-bottom:1px solid #1e293b"><b>' + esc(x.source || 'Source') + '</b>'
+        + (stamp ? '<span class="tiny muted"> · ' + esc(String(stamp).replace('T', ' ').replace('Z', ' UTC')) + '</span>' : '')
+        + '<div class="small">' + esc(x.text || '') + '</div>'
+        + (url ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="tiny">Open source ↗</a>' : '')
+        + (x.verified ? '<span class="tiny good"> · first-party verified</span>' : x.confidence === 'press' ? '<span class="tiny muted"> · reported, not official confirmation</span>' : '')
+        + '</div>';
+    }).join('');
+    const markets = (report.available_markets || []).map((m) => {
+      const outcomes = (m.outcomes || []).map((o) => esc(o.name) + (o.odds ? ' @ ' + f2(o.odds) : '')).join(' · ');
+      return '<div class="tiny" style="margin:3px 0"><b>' + esc(m.name || 'Market') + '</b>'
+        + (m.line ? ' <span class="muted">' + esc(m.line) + '</span>' : '') + (outcomes ? ' — ' + outcomes : '') + '</div>';
+    }).join('');
+    const alternatives = (report.alternatives_considered || []).map((x) =>
+      '<tr><td>' + esc(x.label || x.selection) + '</td><td class="right">' + pct(x.model_probability) + '</td><td class="right">' + f2(x.sportybet_odds) + '</td><td class="right">' + (x.model_expected_value >= 0 ? '+' : '') + (100 * x.model_expected_value).toFixed(1) + '%</td></tr>'
+    ).join('');
+    const risks = (report.risks || []).map((x) => '<div class="tiny" style="margin:3px 0">⚠ ' + esc(x) + '</div>').join('');
+    const support = (report.statistical_support || []).map((x) => '<div class="tiny" style="margin:3px 0">• ' + esc(x) + '</div>').join('');
+    const trend = (report.recent_trends || []).map((x) => '<div class="tiny" style="margin:3px 0">• ' + esc(x) + '</div>').join('');
+    return '<details class="tiny" data-research-expand style="margin-top:8px;padding:8px;border:1px solid #29415d;border-radius:10px">'
+      + '<summary class="b" style="cursor:pointer">Independent research · <span class="' + decisionClass + '">' + esc(report.decision || 'Review') + '</span> · Expand findings</summary>'
+      + '<div style="margin-top:8px"><b>Final assessment</b><div class="small">' + esc(report.decision_reason || '') + '</div></div>'
+      + (selected ? '<div style="margin-top:8px"><b>Selected market: ' + esc(selected.label || selected.selection) + '</b>'
+        + '<div class="small">SportyBet ' + f2(selected.sportybet_odds) + ' · model ' + pct(selected.model_probability)
+        + ' · model fair odds ' + f2(selected.fair_odds_model) + ' · estimated EV ' + (selected.model_expected_value >= 0 ? '+' : '') + (100 * selected.model_expected_value).toFixed(1) + '%</div>'
+        + '<div class="tiny muted">' + esc(selected.why_selected || '') + '</div></div>' : '')
+      + (support ? '<div style="margin-top:8px"><b>Statistical evidence</b>' + support + '</div>' : '')
+      + (trend ? '<div style="margin-top:8px"><b>Recent trends</b>' + trend + '</div>' : '')
+      + (alternatives ? '<div style="margin-top:8px"><b>Other model-supported markets compared</b><table class="tbl"><tr><th>Selection</th><th class="right">Model</th><th class="right">Odds</th><th class="right">EV</th></tr>' + alternatives + '</table></div>' : '')
+      + (risks ? '<div style="margin-top:8px"><b>Risks and cautions</b>' + risks + '</div>' : '')
+      + '<div style="margin-top:8px"><b>Research findings and sources</b>' + (findings || '<div class="tiny muted">No fresh reputable team-news items were returned. Missing reports are unknown, not confirmation that the squads are fully fit.</div>') + '</div>'
+      + '<div style="margin-top:8px"><b>SportyBet markets returned (' + (report.available_market_count || 0) + ')</b>'
+      + '<div class="tiny muted">' + esc(report.catalogue_note || '') + '</div>' + (markets || '<div class="tiny muted">No active market outcomes returned.</div>') + '</div>'
+      + '<div class="tiny muted" style="margin-top:8px">Checked ' + esc(report.researched_at || report.market_feed_retrieved_at || '') + ' · scanner data quality ' + esc(report.data_quality || 'unknown') + ' · research ' + esc(report.research_completeness || 'unknown') + '</div></details>';
+  }
   const MK = { O15: 'Over 1.5 goals', O25: 'Over 2.5 goals', BTTS: 'Both teams to score' };
   const FAMILY = { result: ['result'], goals: ['goals', 'btts', 'team'], corners: ['corners'], cards: ['cards'] };
   const majorOnly = () => settings.leagues === 'major';
@@ -252,6 +307,7 @@
   }
   PR.views.shortlist = function () {
     const d = state.data; const sl = d.shortlist || {}; const c = sl.counts || {}; const R = sl.rules || {};
+    ensureResearchWorker();
     const parts = [];
     const np = (sl.primary || []).length;
     const yr = sl.yesterday_results || {};
@@ -285,6 +341,7 @@
         <tr><td>Data quality · confidence</td><td class="right">${esc(x.quality)} · ${esc(x.confidence)}</td></tr></table>
       ${(x.support || []).length ? `<div class="tiny" style="margin-top:4px"><b>Evidence:</b> ${x.support.map(esc).join(' · ')}</div>` : ''}
       <div class="tiny" style="margin-top:2px"><b>Main risk:</b> ${esc(x.risk || 'N/A')}</div>
+      ${researchReviewBlock(x.fixture)}
       ${art[artId(x)] ? artBlock(art[artId(x)]) : ''}
       ${(x.correlated || []).length ? `<div class="tiny muted" style="margin-top:2px">Same match, correlated (not separate bets): ${x.correlated.map(esc).join(', ')}</div>` : ''}
       <div class="row" style="justify-content:flex-end;margin-top:6px">${PR.addBtn && x.odds ? PR.addBtn(x.fixture, x.sel, x.odds) : ''}</div></div>`;
@@ -301,7 +358,7 @@
     } else {
       parts.push(`<div class="card empty small"><b>NO QUALIFYING SELECTIONS${state.slMk === 'any' ? '' : ' IN THIS MARKET'}.</b> Nothing passed every gate — standards are not lowered to fill the list.</div>`);
     }
-    if ((sl.watchlist || []).length) parts.push(`<div class="card compact"><div class="b">B · Secondary watchlist</div><table class="tbl" style="margin-top:4px">${sl.watchlist.map((x) => `<tr class="tap" data-fx="${esc(x.fixture || '')}"><td><div class="b">${esc(x.home)} v ${esc(x.away)}</div><div class="tiny muted">${esc(x.label)} @ ${na(x.odds, f2)} · published ${pct(x.p)}</div><div class="tiny">Not yet qualified: ${esc((x.reasons || [])[0] || '')}</div></td></tr>`).join('')}</table></div>`);
+    if ((sl.watchlist || []).length) parts.push(`<div class="card compact"><div class="b">B · Secondary watchlist</div><table class="tbl" style="margin-top:4px">${sl.watchlist.map((x) => `<tr class="tap" data-fx="${esc(x.fixture || '')}"><td><div class="b">${esc(x.home)} v ${esc(x.away)}</div><div class="tiny muted">${esc(x.label)} @ ${na(x.odds, f2)} · published ${pct(x.p)}</div><div class="tiny">Not yet qualified: ${esc((x.reasons || [])[0] || '')}</div>${researchReviewBlock(x.fixture)}</td></tr>`).join('')}</table></div>`);
     if ((sl.rejected_patterns || []).length) parts.push(`<div class="card compact"><div class="b">C · Rejected (${c.rejected})</div><div class="tiny muted" style="margin-top:4px">Main reasons: ${sl.rejected_patterns.map((r) => `${esc(r[0])} <b>${r[1]}</b>`).join(' · ')}</div></div>`);
     const tr = sl.track || {}; const trow = (k, n) => { const t = tr[k] || {}; return t.n ? `<tr><td>${n}</td><td class="right">${t.n}</td><td class="right">${pct(t.hit_rate)}</td><td class="right">${pct(t.expected)}</td><td class="right">${t.roi == null ? 'N/A' : `${t.roi > 0 ? '+' : ''}${f1(100 * t.roi)}%`}</td></tr>` : ''; };
     const trBody = trow('primary', 'Shortlist') + trow('watchlist', 'Watchlist') + trow('rejected', 'Rejected');
@@ -311,7 +368,8 @@
     parts.push(`<div class="card tiny muted"><b>How the shortlist is built</b> — every priced selection of every analysed match goes through the same gates. <b>Rejected</b> if: the match failed data checks, no Sportybet price (N/A, never assumed), odds <b>under ${f2(R.min_odds || 1.16)} or over ${f2(R.max_odds || 1.90)}</b> (the high-conviction band), published probability under its market bar (1X2 and Over 2.5 from 55%, corners 65%, every other goals line 70%), or a model/market gap over ${R.max_edge_pp || 12} pp (data fault). <b>Watchlist</b> if: data quality Low, Low confidence, a model-v-data warning, a research conflict, carried prices, or a price under <b>95 % of the pick's own fair price</b> (the 2026-10-27 price check — 65 % of the old book failed it). <b>EV and edge are not gates</b> — strength and data support decide (user rule 2026-10-11); value hunting lives on the Positive EV tab. <b>Every league with enough data</b> (user rule 2026-10-17): the top divisions, the 22 main European divisions, the African leagues and every other league whose archive has a real table, a deep results history and match statistics — no cups, no women/youth/friendlies, no Australia (Japan and the J-League are in), and both teams need 8+ recent matches with data or the match is not analysed at all. <b>Double chance, team goals, Over 0.5 and every under remain excluded. <b>BTTS is restored for priced selections only</b>, and <b>total bookings overs are restored only when both teams have at least 10 card-stat matches</b>; team bookings remain off pending validation. The shortlist competes in <b>Over 1.5, Over 2.5, BTTS, total bookings, corners and 1X2</b>, and nothing priced under <b>1.16</b> is offered at all. The same diet applies to the Leagues browser, the fixtures list and search. Every pick below carries a <b>data-written analysis</b> (form chips, model-v-market bar, deep reasoning) — written from the model's own numbers, never invented. One selection per match; each market claims its own <b>top ${R.max_per_market || 10}</b> matches in priority order: <b>1X2, Over 2.5, BTTS, bookings, corners, then Over 1.5 and other goals lines</b>, so Over 1.5 cannot take every slot — picking the bests, never padding. Ranked by the <b>market-anchored edge</b> (published probability minus the de-vigged price, never more than 3 points) and the price actually on offer, not by probability alone. Calibrated probability is N/A (no validated live calibration). <b>Today's matches only; Overs only (Unders are ignored).</b> A shortlist for your review — never an instruction to bet, never guaranteed.</div>`);
     view().innerHTML = parts.join('');
     $$('[data-slmk]').forEach((b) => { b.onclick = () => { state.slMk = b.dataset.slmk; PR.render(); window.scrollTo(0, 0); }; });
-    $$('[data-pick-open]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const a = art[b.dataset.pickOpen]; if (a) { state.pickArt = a; PR.push({ type: 'pick' }); } }; });
+    $('[data-pick-open]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const a = art[b.dataset.pickOpen]; if (a) { state.pickArt = a; PR.push({ type: 'pick' }); } }; });
+    $('[data-research-expand]').forEach((el) => { el.addEventListener('click', (e) => e.stopPropagation()); });
   };
 
 

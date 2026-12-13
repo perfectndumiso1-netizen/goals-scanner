@@ -59,6 +59,7 @@ jobs:
           node --check android/app/src/main/assets/www/trains.js
           node --check android/app/src/main/assets/www/leagues.js
           node --check android/app/src/main/assets/www/pages.js
+          node --check android/app/src/main/assets/www/views.js
           node --check android/app/src/main/assets/www/core.js
           python - <<'PY'
           from pathlib import Path

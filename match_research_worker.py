@@ -1,0 +1,394 @@
+"""Independent match research worker.
+
+Consumes the scanner's already-screened shortlist, refreshes SportyBet event markets,
+reuses attributed research facts, and publishes a separate expandable research report.
+It never edits scanner probabilities or the original shortlist.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import news
+import sporty
+
+log = logging.getLogger("match_research_worker")
+SAST = ZoneInfo("Africa/Johannesburg")
+MAX_CANDIDATES = 12
+MAX_NEWS_PER_TEAM = 5
+
+
+def _dt(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        d = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return d.replace(tzinfo=SAST) if d.tzinfo is None else d
+    except (TypeError, ValueError):
+        return None
+
+
+def _selection_price(code: str, markets: dict) -> float | None:
+    """Map only selections for which the existing scanner has a probability model."""
+    code = str(code or "").upper()
+    if code in ("H", "D", "A"):
+        vals = markets.get("1X2") or ()
+        idx = {"H": 0, "D": 1, "A": 2}[code]
+        return vals[idx] if len(vals) == 3 and all(v is not None for v in vals) else None
+    if code == "BTTS":
+        vals = markets.get("BTTS") or ()
+        return vals[0] if len(vals) == 2 and all(v is not None for v in vals) else None
+    if code.startswith("O") and code[1:].isdigit():
+        pair = (markets.get("OU") or {}).get(int(code[1:]) / 10)
+        return pair[0] if pair and len(pair) == 2 and all(v is not None for v in pair) else None
+    prefix = None
+    key = None
+    if code.startswith("CHO") and code[3:].isdigit():
+        key, prefix = "CORNH", code[3:]
+    elif code.startswith("CAO") and code[3:].isdigit():
+        key, prefix = "CORNA", code[3:]
+    elif code.startswith("CO") and code[2:].isdigit():
+        key, prefix = "CORN", code[2:]
+    elif code.startswith("KO") and code[2:].isdigit():
+        key, prefix = "CARDS", code[2:]
+    if key and prefix:
+        pair = (markets.get(key) or {}).get(int(prefix) / 10)
+        return pair[0] if pair and len(pair) == 2 and all(v is not None for v in pair) else None
+    return None
+
+
+def _selection_label(code: str, home: str, away: str) -> str:
+    code = str(code or "").upper()
+    if code == "H":
+        return f"{home} to win"
+    if code == "D":
+        return "Draw"
+    if code == "A":
+        return f"{away} to win"
+    if code == "BTTS":
+        return "Both teams to score"
+    if code.startswith("O") and code[1:].isdigit():
+        return f"Over {int(code[1:]) / 10:g} total goals"
+    if code.startswith("CHO") and code[3:].isdigit():
+        return f"{home} over {int(code[3:]) / 10:g} corners"
+    if code.startswith("CAO") and code[3:].isdigit():
+        return f"{away} over {int(code[3:]) / 10:g} corners"
+    if code.startswith("CO") and code[2:].isdigit():
+        return f"Over {int(code[2:]) / 10:g} total corners"
+    if code.startswith("KO") and code[2:].isdigit():
+        return f"Over {int(code[2:]) / 10:g} total bookings"
+    return code
+
+
+def _market_floor(code: str, rules: dict) -> float:
+    bars = rules.get("bars_by_selection") or {}
+    if code in bars:
+        return float(bars[code])
+    group = "result" if code in ("H", "D", "A") else "btts" if code == "BTTS" else \
+            "corners" if code.startswith(("CO", "CHO", "CAO")) else "cards" if code.startswith("KO") else "goals"
+    return float((rules.get("bars") or {}).get(group, 0.70))
+
+
+def _serial_fact(fact: dict) -> dict:
+    return {
+        "text": str(fact.get("text") or ""),
+        "source": str(fact.get("source") or "Unknown source"),
+        "url": str(fact.get("url") or ""),
+        "checked_at": str(fact.get("retrieved_at") or ""),
+        "published_at": str(fact.get("effective_at") or ""),
+        "confidence": str(fact.get("confidence") or "unknown"),
+        "verified": bool(fact.get("verified")),
+        "status": str(fact.get("status") or "unknown"),
+    }
+
+
+def _news_for(team: str, country: str) -> list[dict]:
+    try:
+        items = news.team_headlines(team, country, days=7, limit=MAX_NEWS_PER_TEAM,
+                                    query_hint="football injury suspension team news")
+    except Exception as exc:  # fail soft; a news outage must not cancel publication
+        log.warning("news research failed for %s: %s", team, exc)
+        return []
+    out = []
+    for item in items or []:
+        when = item.get("when")
+        out.append({
+            "text": str(item.get("title") or ""),
+            "source": str(item.get("source") or "News source"),
+            "url": str(item.get("link") or ""),
+            "published_at": when.isoformat() if hasattr(when, "isoformat") else "",
+            "checked_at": datetime.now(timezone.utc).isoformat(),
+            "confidence": "press",
+            "verified": False,
+            "status": "reported",
+        })
+    return out
+
+
+def _catalog_summary(catalog: dict) -> list[dict]:
+    out = []
+    for market in catalog.get("markets") or []:
+        out.append({
+            "id": market.get("id"),
+            "name": market.get("name") or "Unnamed market",
+            "line": market.get("specifier") or "",
+            "outcomes": [{"name": o.get("name"), "odds": o.get("odds")}
+                         for o in (market.get("outcomes") or [])],
+        })
+    return out
+
+
+def _modelled_options(detail: dict, normalized: dict, rules: dict) -> list[dict]:
+    """Compare all supported scanner selections against freshly fetched SportyBet prices."""
+    low = float(rules.get("min_odds") or 1.16)
+    high = float(rules.get("max_odds") or 1.90)
+    out = []
+    seen = set()
+    for row in detail.get("sels") or []:
+        if not isinstance(row, list) or len(row) < 5:
+            continue
+        code = str(row[0] or "").upper()
+        if not code or code in seen:
+            continue
+        seen.add(code)
+        try:
+            published_p = float(row[1])
+            model_p = float(row[2])
+        except (TypeError, ValueError):
+            continue
+        if not 0 < model_p < 1 or not 0 < published_p < 1:
+            continue
+        odds = _selection_price(code, normalized)
+        if odds is None or not low <= float(odds) <= high:
+            continue
+        floor = _market_floor(code, rules)
+        if published_p < floor:
+            continue
+        fair = 1.0 / model_p
+        ev = model_p * float(odds) - 1.0
+        out.append({
+            "selection": code,
+            "label": code,
+            "published_probability": round(published_p, 4),
+            "model_probability": round(model_p, 4),
+            "sportybet_odds": round(float(odds), 3),
+            "fair_odds_model": round(fair, 3),
+            "model_expected_value": round(ev, 4),
+            "probability_floor": floor,
+            "price_verified_now": True,
+        })
+    return sorted(out, key=lambda x: (x["model_expected_value"], x["model_probability"]), reverse=True)
+
+
+def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetime, rules: dict) -> dict:
+    home, away = str(fixture.get("home") or ""), str(fixture.get("away") or "")
+    country = str(fixture.get("country") or "")
+    event = fixture.get("sportybet_event") or {}
+    eid = event.get("id")
+    base = {
+        "fixture": fixture.get("id"),
+        "home": home,
+        "away": away,
+        "country": country,
+        "league": fixture.get("league") or fixture.get("competition") or "",
+        "kickoff": fixture.get("kickoff") or candidate.get("kickoff") or "",
+        "original_scanner_selection": {
+            "selection": candidate.get("sel"),
+            "label": candidate.get("label"),
+            "odds_at_scan": candidate.get("odds"),
+            "published_probability": candidate.get("p"),
+            "model_probability": candidate.get("p_model"),
+            "shortlist_status": candidate.get("status"),
+        },
+        "researched_at": now.astimezone(timezone.utc).isoformat(),
+        "sportybet_event_url": sporty.event_url({
+            "id": eid, "country": event.get("country") or country,
+            "tournament": event.get("tournament") or fixture.get("league"),
+            "home": event.get("home") or home, "away": event.get("away") or away,
+        }) if eid else "",
+    }
+    if not eid:
+        return {**base, "decision": "No Bet", "decision_reason": "No matching SportyBet event ID was available; a live market price could not be verified.",
+                "selected_market": None, "available_markets": [], "modelled_options": [],
+                "findings": [], "risks": ["SportyBet event could not be matched."], "sources": []}
+
+    catalog = sporty.fetch_event_market_catalog(str(eid))
+    available = _catalog_summary(catalog)
+    if catalog.get("status") != "ok":
+        return {**base, "decision": "No Bet", "decision_reason": "SportyBet's event market feed did not return a current market catalogue, so a current price could not be verified. Old or carried-forward prices are not accepted.",
+                "selected_market": None, "available_markets": available, "market_feed_status": catalog.get("status"),
+                "modelled_options": [], "findings": [], "risks": ["Current SportyBet odds could not be verified."], "sources": []}
+
+    options = _modelled_options(detail, catalog.get("normalized") or {}, rules)
+    for option in options:
+        option["label"] = _selection_label(option["selection"], home, away)
+    facts = [_serial_fact(x) for x in ((detail.get("context") or {}).get("facts") or [])
+             if isinstance(x, dict) and x.get("text")]
+    headlines = _news_for(home, country) + _news_for(away, country)
+    findings = facts + headlines
+    # Deduplicate by URL/title while retaining provenance.
+    unique, seen = [], set()
+    for item in findings:
+        key = item.get("url") or (item.get("source"), item.get("text"))
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(item)
+    findings = unique[:24]
+
+    quality = fixture.get("q") or (detail.get("quality") or {}).get("overall") or "Unknown"
+    conflicts = (detail.get("context") or {}).get("conflicts") or []
+    warnings = [str(w.get("text") or "") for w in (detail.get("warnings") or []) if isinstance(w, dict)]
+    support = candidate.get("support") or []
+    trend_rows = []
+    trends = detail.get("trends") or {}
+    for item in (trends.get("match") or [])[:5]:
+        if isinstance(item, dict) and item.get("t"):
+            trend_rows.append(str(item["t"]))
+    risks = [str(candidate.get("risk") or "No quantified risk summary was supplied.")]
+    risks.extend(warnings[:6])
+    for conflict in conflicts[:5]:
+        if isinstance(conflict, dict):
+            risks.append(f"Conflicting information: {conflict.get('subject') or 'unknown'} — {conflict.get('resolution') or 'unresolved'}")
+    if not findings:
+        risks.append("No fresh reputable team-news reports were returned; this does not mean both squads are fully fit.")
+    if len(available) == 0:
+        risks.append("The event returned no active market outcomes.")
+
+    fresh_findings = [x for x in findings if x.get('status') in ('current', 'reported') and x.get('checked_at')]
+    selected = options[0] if options else None
+    if selected:
+        selected = dict(selected)
+        if selected["selection"] == candidate.get("sel"):
+            selected["label"] = candidate.get("label") or selected["label"]
+        selected["why_selected"] = (
+            f"Among the scanner's supported, currently priced selections, this option ranked highest by "
+            f"the model's expected return at the refreshed SportyBet price ({selected['model_expected_value']:+.1%})."
+        )
+        if selected["model_expected_value"] >= 0.05 and quality == "High" and not conflicts and fresh_findings:
+            decision = "Strong candidate"
+            reason = "Current SportyBet price, model probability and available research passed the worker's conservative review gates."
+        elif selected["model_expected_value"] >= 0:
+            decision = "Watchlist"
+            reason = "The best supported option is not strong enough to clear every research gate; review the risks and missing information."
+        else:
+            decision = "No Bet"
+            reason = "The best currently priced, model-supported option does not show positive expected value at the refreshed SportyBet price."
+            selected = None
+    else:
+        decision = "No Bet"
+        reason = "No selection passed both the scanner's probability floor and a fresh SportyBet price check. Other displayed markets are catalogue-only because no validated probability is available for them."
+
+    source_list = []
+    for item in findings:
+        if item.get("url"):
+            source_list.append({"name": item.get("source") or "Source", "url": item["url"],
+                                "published_at": item.get("published_at") or item.get("published_at"),
+                                "checked_at": item.get("checked_at") or item.get("retrieved_at")})
+    # Markets are intentionally catalogued in full, but only existing modelled selections are eligible for recommendation.
+    catalogue_only = [m["name"] for m in available if m.get("name")]
+    return {
+        **base,
+        "decision": decision,
+        "decision_reason": reason,
+        "selected_market": selected,
+        "alternatives_considered": options[:12],
+        "available_markets": available,
+        "available_market_count": len(available),
+        "catalogue_note": "Every active market returned by SportyBet is listed. A market is recommendable only when this app has a supported probability model for its exact selection and a fresh matching price.",
+        "catalogue_only_market_names": catalogue_only,
+        "modelled_option_count": len(options),
+        "findings": findings,
+        "statistical_support": [str(x) for x in support],
+        "recent_trends": trend_rows,
+        "risks": list(dict.fromkeys(x for x in risks if x)),
+        "conflicts": conflicts,
+        "sources": source_list,
+        "data_quality": quality,
+        "research_completeness": "partial" if not fresh_findings or conflicts else "available",
+        "fresh_evidence_count": len(fresh_findings),
+        "market_feed_status": catalog.get("status"),
+        "market_feed_retrieved_at": catalog.get("retrieved_at"),
+    }
+
+
+def build_report(state_dir: Path, now: datetime | None = None) -> dict:
+    now = now or datetime.now(SAST)
+    app = state_dir / "data" / "app"
+    latest_path = app / "latest.json"
+    try:
+        latest = json.loads(latest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {"schema_version": 1, "generated_at": now.astimezone(timezone.utc).isoformat(),
+                "status": "unavailable", "message": f"Latest scanner publication unavailable: {exc}",
+                "matches": []}
+    generated = _dt((latest.get("meta") or {}).get("generated"))
+    if not generated or now - generated > timedelta(minutes=90):
+        return {"schema_version": 1, "generated_at": now.astimezone(timezone.utc).isoformat(),
+                "status": "stale_scan", "message": "Scanner publication is too old for a fresh research review.",
+                "scanner_generated_at": (latest.get("meta") or {}).get("generated"), "matches": []}
+
+    rules = (latest.get("shortlist") or {}).get("rules") or {}
+    fixtures = {str(x.get("id")): x for x in (latest.get("fixtures") or []) if isinstance(x, dict) and x.get("id")}
+    shortlist = latest.get("shortlist") or {}
+    candidates, seen = [], set()
+    for status, key in (("primary", "primary"), ("watchlist", "watchlist")):
+        for item in shortlist.get(key) or []:
+            fid = str(item.get("fixture") or "")
+            if not fid or fid in seen:
+                continue
+            fixture = fixtures.get(fid)
+            if not fixture:
+                continue
+            kickoff = _dt(fixture.get("kickoff") or item.get("kickoff"))
+            if not kickoff or kickoff <= now:
+                continue
+            seen.add(fid)
+            candidates.append((dict(item, status=item.get("status") or status), fixture))
+    candidates.sort(key=lambda pair: str(pair[1].get("kickoff") or ""))
+    reports = []
+    for candidate, fixture in candidates[:MAX_CANDIDATES]:
+        key = fixture.get("d")
+        if not key:
+            reports.append(_candidate_report(candidate, fixture, {}, now, rules))
+            continue
+        try:
+            detail = json.loads((app / "fx" / f"{key}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            detail = {}
+        reports.append(_candidate_report(candidate, fixture, detail, now, rules))
+    order = {"Strong candidate": 0, "Watchlist": 1, "No Bet": 2}
+    reports.sort(key=lambda x: (order.get(x.get("decision"), 3), x.get("kickoff") or ""))
+    return {
+        "schema_version": 1,
+        "generated_at": now.astimezone(timezone.utc).isoformat(),
+        "timezone": "Africa/Johannesburg",
+        "status": "ok",
+        "scanner_generated_at": (latest.get("meta") or {}).get("generated"),
+        "summary": {
+            "researched": len(reports),
+            "strong_candidates": sum(x.get("decision") == "Strong candidate" for x in reports),
+            "watchlist": sum(x.get("decision") == "Watchlist" for x in reports),
+            "no_bet": sum(x.get("decision") == "No Bet" for x in reports),
+        },
+        "matches": reports,
+        "methodology": "Independent review of the scanner shortlist, current SportyBet event markets, the existing statistical model outputs, and attributed reputable-source reporting. No model probabilities are changed. Unmodelled SportyBet markets are listed but never assigned invented probabilities.",
+    }
+
+
+def main() -> None:
+    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+    state_dir = Path(os.getenv("STATE_DIR") or ".").resolve()
+    report = build_report(state_dir)
+    target = state_dir / "data" / "app" / "research_approved.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(report, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log.info("Research worker: %s", report.get("summary") or report.get("status"))
+
+
+if __name__ == "__main__":
+    main()

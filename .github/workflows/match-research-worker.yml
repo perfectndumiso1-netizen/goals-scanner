@@ -1,0 +1,63 @@
+name: Independent match research worker
+
+on:
+  workflow_run:
+    workflows: ["PlayReport scan (every 30 min)"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: independent-match-research
+  cancel-in-progress: false
+
+jobs:
+  research:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STATE_DIR: ${{ github.workspace }}/state
+      SPORTY_CC: za
+      TZ: Africa/Johannesburg
+    steps:
+      - name: Check out the exact scanner revision
+        uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Check out published app data
+        uses: actions/checkout@v4.4.0
+        with:
+          ref: data
+          path: state
+          token: ${{ github.token }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the scanner's pinned dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --retries 5 --timeout 60 -r requirements.txt
+
+      - name: Research shortlisted matches and refresh SportyBet markets
+        run: python match_research_worker.py
+
+      - name: Publish the independent research report
+        run: |
+          set -e
+          cd state
+          git config user.name "playreport-bot"
+          git config user.email "playreport-bot@users.noreply.github.com"
+          git add data/app/research_approved.json
+          if git diff --cached --quiet; then
+            echo "Research report unchanged"
+            exit 0
+          fi
+          git commit -m "Research review $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push origin data
