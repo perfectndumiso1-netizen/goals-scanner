@@ -401,16 +401,26 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         if table and (not st or st.get("eligible") is not False) and (not st or st.get("status") == "ACTIVE"):
             base = {"slug": path.name, "country": d.get("country") or "", "league": d.get("league") or "",
                     "season": (st or {}).get("season") or _season(d.get("backfill")), "teams_div": f"LS:{key}"}
+            table_by_team = {r["team"]: r for r in table}
+            def next_fixture(team_name):
+                for fixture in up:
+                    if fixture["home"].casefold() == team_name.casefold() or fixture["away"].casefold() == team_name.casefold():
+                        return {"ko": fixture["kickoff"].strftime("%Y-%m-%d %H:%M"),
+                                "home": fixture["home"], "away": fixture["away"]}
+                return None
             leader_rows.append({**base, "teams": [{"team": r["team"], "pos": r["pos"], "p": r["p"],
-                "w": r["w"], "d": r["d"], "l": r["l"], "gd": r["gd"], "pts": r["pts"], "form": r["form"]}
-                for r in table[:3]]})
+                "w": r["w"], "d": r["d"], "l": r["l"], "gd": r["gd"], "pts": r["pts"], "form": r["form"],
+                "next": next_fixture(r["team"])} for r in table[:3]]})
             streaks = team_streaks(season_events)
-            pos_by_team = {r["team"]: r["pos"] for r in table}
             for team, run in streaks.items():
                 if run["type"] not in ("W", "L") or run["count"] < 3:
                     continue
-                row = {**base, "team": team, "pos": pos_by_team.get(team), "streak": run["count"],
-                       "form": run["form"], "last": run["last"]}
+                standing = table_by_team.get(team, {})
+                row = {**base, "team": team, "pos": standing.get("pos"), "p": standing.get("p", 0),
+                       "w": standing.get("w", 0), "d": standing.get("d", 0), "l": standing.get("l", 0),
+                       "gd": standing.get("gd", 0), "pts": standing.get("pts", 0),
+                       "streak": run["count"], "form": run["form"], "last": run["last"],
+                       "next": next_fixture(team)}
                 (winning_rows if run["type"] == "W" else losing_rows).append(row)
 
         entry = {"slug": path.name, "country": d.get("country") or "", "league": d.get("league") or "",
