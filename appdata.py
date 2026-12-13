@@ -517,6 +517,10 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
         index.append(slim)
         detail = dict(slim)
         detail.update({
+            # Keep unpriced 1X2 audit outcomes for the publication verifier only. The app reads
+            # the user-facing "sels" list above, which contains Sportybet-priced selections only.
+            "audit_sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d.get("diff") else 0,
+                            d.get("diff_pp"), d.get("ev")] for d in sels],
             "analysis_asof": now.isoformat(timespec="minutes"),
             "home_long": _club_long(fx["home"], (r.sb_event or {}).get("home"), (ls or {}).get("home")),
             "away_long": _club_long(fx["away"], (r.sb_event or {}).get("away"), (ls or {}).get("away")),
