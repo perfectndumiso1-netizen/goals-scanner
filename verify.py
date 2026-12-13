@@ -187,7 +187,7 @@ def context_budget(det: dict) -> tuple[float, float, float, float, bool]:
     tol = 0.2
     allowed_pp = float(tot.get("max_pp") or 0.0) + tol if declared else 0.0
     worst_pp = 0.0
-    for s in det.get("sels") or []:
+    for s in det.get("audit_sels", det.get("sels")) or []:
         if len(s) >= 3 and _num(s[1]) and _num(s[2]):
             worst_pp = max(worst_pp, abs(float(s[1]) - float(s[2])) * 100.0)
     p = det.get("p") or {}

@@ -102,6 +102,6 @@ def test_safe_and_bets_of_the_day_boards_do_not_bypass_the_form_gate(monkeypatch
 
 def test_app_export_filter_hides_failed_recommendation_but_keeps_other_markets():
     r = match_row(home=profile("Home FC", [1, 0, 0, 0, 0], [1, 1, 0, 1, 0], [1, 0, 0]))
-    selections = [{"sel": "HO05"}, {"sel": "O15"}, {"sel": "BTTS"}]
+    selections = [{"sel": "HO05", "odds": 1.55}, {"sel": "O15", "odds": 1.30}, {"sel": "BTTS", "odds": 1.85}]
     visible = appdata._recommended_selections(r, selections, safe.team_goal_form_ok)
     assert [s["sel"] for s in visible] == ["O15", "BTTS"]
