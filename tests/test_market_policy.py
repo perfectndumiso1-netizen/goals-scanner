@@ -1,7 +1,7 @@
 """Market policy: which selections may be offered, from what probability and at what price.
 
-Post-review policy: double chance, team goals, team bookings, no-BTTS and Over 0.5 remain excluded. Priced BTTS and total
-bookings with 10+ card-stat matches per team are restored; nothing priced below 1.16 is offered.
+Post-review policy: double chance, team bookings, no-BTTS and Over 0.5 remain excluded. Priced BTTS and total
+bookings with 10+ card-stat matches per team are restored; team goals use strict form and fair-value gates.
 Older assertions below are kept where they still describe the policy (labels, settlement, the 55 % Over-2.5 start)."""
 from datetime import datetime, timedelta
 from types import SimpleNamespace as NS
