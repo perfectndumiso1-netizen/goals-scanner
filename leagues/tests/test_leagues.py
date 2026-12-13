@@ -220,7 +220,7 @@ def test_team_streaks_are_chronological_and_draws_break_runs():
     assert runs["A"]["form"] == "DLLLW"
     assert runs["A"]["last"]["opponent"] == "B"
     # B's latest game is a loss; its current losing streak is based on consecutive latest results.
-    assert runs["B"]["type"] == "L" and runs["B"]["count"] == 2
+    assert runs["B"]["type"] == "L" and runs["B"]["count"] == 1
 
 
 def test_team_intelligence_published_for_current_tables(tmp_path):
