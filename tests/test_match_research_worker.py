@@ -119,7 +119,7 @@ def test_degraded_sportybet_uses_recent_scanner_snapshot_as_watchlist(monkeypatc
     now = datetime.now(ZoneInfo("Africa/Johannesburg"))
     checked = now.astimezone(__import__("datetime").timezone.utc).isoformat()
     monkeypatch.setattr(worker, "_news_for", lambda team, country: [{
-        "text": f"{team} team update", "source": "Local sports desk", "url": "https://example.com/team-news",
+        "text": f"{team} team update", "source": "Local sports desk", "url": f"https://example.com/{team.replace(' ', '-')}-news",
         "published_at": checked, "checked_at": checked, "confidence": "press",
         "verified": False, "status": "reported",
     }])
