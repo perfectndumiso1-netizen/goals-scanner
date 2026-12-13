@@ -203,6 +203,41 @@
     Array.from(document.querySelectorAll('[data-unwatch-team]')).forEach((b) => { b.onclick = () => { saveTeamWatchlist(teamWatchlist().filter((x) => watchKey(x) !== b.dataset.unwatchTeam)); PR.render(); }; });
   }
 
+  // Home-page entry point and compact Team Intelligence preview. Keep navigation independent
+  // of the league-browser subtab so this destination is reachable with one tap from anywhere.
+  PR.openTeamIntelligence = function () {
+    state.lgTab = 'intel';
+    state.lgIntelTab = state.lgIntelTab || 'leaders';
+    if (state.tab === 'leagues' && !state.stack.length) PR.render();
+    else PR.setTab('leagues');
+  };
+  PR.teamIntelligenceCard = function () {
+    if (!INTEL.data && !INTEL.loading) {
+      loadInsights(false).then(() => { if (state.tab === 'home' && !state.stack.length) PR.render(); });
+    }
+    const data = INTEL.data;
+    const wins = data && Array.isArray(data.winning_streaks) ? data.winning_streaks : [];
+    const losses = data && Array.isArray(data.losing_streaks) ? data.losing_streaks : [];
+    const leaders = data && Array.isArray(data.leaders) ? data.leaders : [];
+    const winPreview = wins.slice(0, 2).map((x) => `<span class="home-intel-chip win">${esc(x.team)} <b>W${esc(x.streak || 0)}</b></span>`).join('');
+    const lossPreview = losses.slice(0, 2).map((x) => `<span class="home-intel-chip loss">${esc(x.team)} <b>L${esc(x.streak || 0)}</b></span>`).join('');
+    const stamp = data && data.generated ? `Updated ${esc(data.generated)}` : (INTEL.loading ? 'Refreshing worldwide team research…' : (INTEL.error ? 'Research temporarily unavailable' : 'Loading current-season research…'));
+    return `<section class="card home-team-intel">
+      <div class="row" style="align-items:center;gap:10px">
+        <div class="lg-ic">${icon('trophy')}</div>
+        <div class="grow"><div class="b">Team Intelligence</div><div class="tiny muted">League standings · form · winning and losing streaks · next fixtures</div></div>
+        <button type="button" class="btn sm primary" id="home-team-intel-open">Explore</button>
+      </div>
+      <div class="home-intel-stats">
+        <div><b>${data ? leaders.length : '–'}</b><span>Leagues</span></div>
+        <div><b>${data ? wins.length : '–'}</b><span>Winning runs</span></div>
+        <div><b>${data ? losses.length : '–'}</b><span>Losing runs</span></div>
+      </div>
+      ${data ? `<div class="home-intel-preview">${winPreview || '<span class="tiny muted">No qualifying winning streaks</span>'}</div><div class="home-intel-preview">${lossPreview || '<span class="tiny muted">No qualifying losing streaks</span>'}</div>` : ''}
+      <div class="tiny muted" style="margin-top:7px">${stamp} · research refreshes every 30 minutes</div>
+    </section>`;
+  };
+
   // ------------------------------------------------------------------ TAB: league browser
   PR.views.leagues = function () {
     if (PR.resources && LG.idx) loadIndex(false).catch(() => {});
