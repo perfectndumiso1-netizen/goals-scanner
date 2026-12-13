@@ -107,6 +107,33 @@ def test_btts_requires_a_verified_two_way_price():
     assert r.p_final["BTTS"] is not None   # still available to the analysis-only probability panel
 
 
+def _team_goal_form_row():
+    r = _full_row()
+    r.home = NS(last5=[{"gf": 1} for _ in range(5)], venue_last5=[{"gf": 1} for _ in range(3)])
+    r.away = NS(last5=[{"ga": 1} for _ in range(5)], venue_last5=[{"gf": 1} for _ in range(3)])
+    r.sb["TGH"][0.5] = (1.60, 2.70)
+    r.extra.tg["H_o05"] = 0.80
+    return r
+
+
+def test_team_goals_require_form_two_way_price_probability_and_fair_value():
+    r = _team_goal_form_row()
+    codes = {s.sel for s in safe.selections(r)}
+    assert "HO05" in codes
+
+    r = _team_goal_form_row()
+    r.home.last5 = [{"gf": 1} for _ in range(3)] + [{"gf": 0} for _ in range(2)]
+    assert "HO05" not in {s.sel for s in safe.selections(r)}  # must score in 4/5
+
+    r = _team_goal_form_row()
+    r.sb["TGH"][0.5] = (1.50, 2.70)
+    assert "HO05" not in {s.sel for s in safe.selections(r)}  # price is not 5% above fair
+
+    r = _team_goal_form_row()
+    r.sb["TGH"][0.5] = (1.60, None)
+    assert "HO05" not in {s.sel for s in safe.selections(r)}  # both bookmaker outcomes required
+
+
 def test_total_bookings_require_ten_card_stat_matches_per_team():
     r = _full_row()
     r.extra.cards = NS(h_n=9, a_n=12, eh=1.8, ea=1.7)
