@@ -126,7 +126,7 @@ def is_strong_market(sel: str) -> bool:
 PRICE_FLOOR = _env_float("POLICY_PRICE_FLOOR", 1.16)
 # A pick whose price is below this share of its own fair price (1 / p) is real but not good: 65 % of the old book was
 # in that state. It is recorded as a watchlist row instead of being promoted to primary.
-PRICE_VS_FAIR = _env_float("POLICY_PRICE_VS_FAIR", 1.05)
+PRICE_VS_FAIR = _env_float("POLICY_PRICE_VS_FAIR", 0.95)
 TEAM_GOAL_MIN_P = _env_float("POLICY_TEAM_GOAL_MIN_P", 0.65)
 
 
