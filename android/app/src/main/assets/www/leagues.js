@@ -81,8 +81,11 @@
 
   const INTEL = state.lgIntel = state.lgIntel || { data: null, loading: false, error: null, stale: false };
   async function loadInsights(force) {
+    // Shared single-flight/cache guard for both native-resource and browser-cache paths.
+    // Without this, a failed Home preview request can restart on every render.
+    if (INTEL.data && !force) return INTEL.data;
+    if (INTEL.loading) return INTEL.data;
     if (PR.resources) {
-      if (INTEL.loading) return INTEL.data;
       INTEL.loading = true; INTEL.error = null;
       try {
         await PR.migrateResource(rawUrl('data/app/leagues/insights.json'), 'leag/insights');
@@ -91,8 +94,6 @@
       finally { INTEL.loading = false; }
       return INTEL.data;
     }
-    if (INTEL.data && !force) return INTEL.data;
-    if (INTEL.loading) return INTEL.data;
     INTEL.loading = true; INTEL.error = null;
     try {
       const j = await getJson(rawUrl('data/app/leagues/insights.json') + '?t=' + Math.floor(Date.now() / 600000));
@@ -212,7 +213,7 @@
     else PR.setTab('leagues');
   };
   PR.teamIntelligenceCard = function () {
-    if (!INTEL.data && !INTEL.loading) {
+    if (!INTEL.data && !INTEL.loading && !INTEL.error) {
       loadInsights(false).then(() => { if (state.tab === 'home' && !state.stack.length) PR.render(); });
     }
     const data = INTEL.data;
@@ -247,7 +248,7 @@
       ${LG.idx ? `<span class="tiny muted">${LG.idx.count} competitions · ${new Set((LG.idx.leagues || []).map((x) => x.country)).size} countries${LG.idxStale ? ' · saved copy' : ''}</span>` : ''}</div>`);
     if (sum) parts.push(`<div class="tiny muted" style="margin:2px 4px 0">Data collection: <b>${sum.active}</b> active · <b>${sum.eligible}</b> model-eligible${sum.collecting ? ` · <b>${sum.collecting}</b> still collecting stats` : ''}${sum.no_stats ? ` · <b>${sum.no_stats}</b> where the provider publishes no stats (corners/cards N/A)` : ''}${sum.data_error ? ` · ${sum.data_error} data error${sum.data_error === 1 ? '' : 's'}` : ''}. One bad league never stops the worldwide scan.</div>`);
     parts.push(`<div class="card compact" style="margin-bottom:8px">${segmented([['comps', `${icon('trophy', 'sm')} Competitions`], ['fixtures', `${icon('calendar', 'sm')} Fixtures`], ['intel', `${icon('trend', 'sm')} Team Intelligence`]], state.lgTab, 'lgtab')}</div>`);
-    const wireSeg = () => $Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    const wireSeg = () => Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
     if (state.lgTab === 'fixtures') { fixturesTab(parts); return; }
     if (state.lgTab === 'intel') { if (PR.resources && INTEL.data) loadInsights(false).catch(() => {}); intelligenceTab(parts); return; }
     parts.push(`<div class="row" style="padding:0 4px 6px;gap:8px"><div class="grow tiny muted">${LG.idx ? `${LG.idx.count} competitions` : ''} · tap a league to open it · the search bar above filters everything</div>${select('lg-sort', [['country', 'Sort: Country'], ['name', 'Sort: Name'], ['next', 'Sort: Next fixture'], ['played', 'Sort: Most played'], ['teams', 'Sort: Most teams']], state.lgSort || 'country')}</div>`);
@@ -357,7 +358,7 @@
         if (w) PR.openMatch(w.id, w.d); else PR.openLeague(el.dataset.slug);
       };
     });
-    $Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
   }
 
   // ------------------------------------------------------------------ PAGE: one league
