@@ -34,8 +34,8 @@ def test_release_version_is_170():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
     assert '?: "92").toInt()' in gradle
-    assert '?: "1.7.3"' in gradle
-    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.3")
+    assert '?: "1.7.4"' in gradle
+    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.4")
 
 
 def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
@@ -63,9 +63,9 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     assert ".v2-live-event" in css and ".v2-library-grid" in css
     assert "pr92-meter" in js and "PUBLISHED FIXTURE INDEX" in js
     assert '?: "92").toInt()' in gradle
-    assert '?: "1.7.3"' in gradle
-    assert 'APP_VERSION_NAME: "1.7.3"' in workflow
-    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.3")
+    assert '?: "1.7.4"' in gradle
+    assert 'APP_VERSION_NAME: "1.7.4"' in workflow
+    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.4")
 
 
 def test_league_standings_fit_mobile_width_and_show_complete_table():
