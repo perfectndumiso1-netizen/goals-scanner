@@ -128,10 +128,12 @@
       </div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
   }
   function intelligenceTab(parts) {
+    const wireTop = () => $('[data-lgtab]').forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
     const data = INTEL.data;
     if (!data) {
       parts.push(INTEL.loading ? skeleton(7) : `<div class="card empty">${esc(INTEL.error || 'Loading team intelligence…')}<br><button class="btn" id="intel-retry">Try again</button></div>`);
       view().innerHTML = parts.join('');
+      wireTop();
       const retry = $('#intel-retry'); if (retry) retry.onclick = () => loadInsights(true).then(() => PR.render());
       if (!INTEL.loading && !INTEL.error) loadInsights(false).then(() => PR.render());
       return;
@@ -167,6 +169,7 @@
       rows.forEach((x) => parts.push(`<div class="card compact"><div class="lg-row"><div class="lg-ic">${badge(x.team,null,24)}</div><div class="grow"><div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div></div><button class="btn sm" data-unwatch-team="${esc(watchKey(x))}">Unfollow</button></div></div>`));
     }
     view().innerHTML = parts.join('');
+    wireTop();
     $('[data-intel-tab]').forEach((b) => { b.onclick = () => { state.lgIntelTab = b.dataset.intelTab; PR.render(); }; });
     $('[data-intel-team]').forEach((el) => { el.onclick = () => PR.openTeam(el.dataset.intelTeam,el.dataset.intelCountry,el.dataset.intelDiv); });
     $('[data-watch-team]').forEach((b) => { b.onclick = (e) => {
