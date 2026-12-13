@@ -94,8 +94,13 @@ jobs:
         # wheels only + retries: a PyPI hiccup once made pip fall back to building pandas from source and the run failed
         # ffmpeg only: the videos are silent slides over the committed music track (no voice since 2026-10-21).
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            echo "ffmpeg is not preinstalled; attempting optional install"
+            sudo apt-get update -qq || echo "apt package index unavailable; continuing without optional video export"
+            sudo apt-get install -y -qq ffmpeg || echo "ffmpeg installation unavailable; optional video export will be skipped"
+          else
+            echo "ffmpeg already available"
+          fi
           for i in 1 2 3; do
             pip install --require-hashes --only-binary=:all: --retries 10 --timeout 60 -r requirements.txt && break
             echo "pip attempt $i failed, retrying"; sleep 20
