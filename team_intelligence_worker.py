@@ -36,7 +36,7 @@ def load_allowed_leagues(index_path: Path) -> set[tuple[str, str]]:
     return allowed
 
 
-def validate_insights(out_dir: Path, expected_files: int) -> dict:
+def validate_insights(out_dir: Path, expected_files: int, allowed_competitions: int) -> dict:
     path = out_dir / "insights.json"
     if not path.is_file():
         raise RuntimeError("leagues.build did not create insights.json")
@@ -90,7 +90,8 @@ def validate_insights(out_dir: Path, expected_files: int) -> dict:
         "generated": payload.get("generated"),
         "league_count": len(leaders),
         "leader_rows_checked": checked,
-        "source_stage_files": expected_files,\n        "allowed_competitions": len(allowed_leagues),
+        "source_stage_files": expected_files,
+        "allowed_competitions": allowed_competitions,
     }
 
 
@@ -122,10 +123,15 @@ def main() -> None:
         shutil.copy2(status_source, generated_dir / "status.json")
         import leagues
 
-        count = leagues.build(stages, now, generated_dir, tz_hours=2, events=[],\n                             allow=lambda country, league: (str(country or '').strip(), str(league or '').strip()) in allowed_leagues)
+        count = leagues.build(
+            stages, now, generated_dir, tz_hours=2, events=[],
+            allow=lambda country, league: (
+                str(country or "").strip(), str(league or "").strip()
+            ) in allowed_leagues,
+        )
         if count <= 0:
             raise RuntimeError(f"leagues.build generated no league detail files (returned {count})")
-        audit = validate_insights(generated_dir, len(stage_files))
+        audit = validate_insights(generated_dir, len(stage_files), len(allowed_leagues))
         source = generated_dir / "insights.json"
         destination = args.publish_dir / "insights.json"
         # Atomic replacement: readers see either the previous complete payload or the new one.
