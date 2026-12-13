@@ -38,7 +38,7 @@ Switches (rollback without a code change):
     MODEL_DROP=corners,result                OPTIONAL: also drop corners and/or 1X2 (not asked for — both stay on)
     POLICY_MARKET_WEIGHT=0.75                weight of the de-vigged market in the published probability (1 = model only)
     POLICY_PRICE_FLOOR=1.16                  the price floor (below it, nothing is offered)
-    POLICY_PRICE_VS_FAIR=0.95                price / fair-price needed to be promoted to primary
+    POLICY_PRICE_VS_FAIR=1.05                team-goal price / fair-price required for promotion
     POLICY_MIN_P_O25 / POLICY_MIN_P_BTTS     override the 0.55 starting floors (NOT MIN_P_O25 / MIN_P_BTTS: scan.yml
                                              already uses those names, at 0.60, for the older star thresholds)
     POLICY_MIN_P_CARDS                        override the 0.65 total-bookings floor
@@ -126,7 +126,8 @@ def is_strong_market(sel: str) -> bool:
 PRICE_FLOOR = _env_float("POLICY_PRICE_FLOOR", 1.16)
 # A pick whose price is below this share of its own fair price (1 / p) is real but not good: 65 % of the old book was
 # in that state. It is recorded as a watchlist row instead of being promoted to primary.
-PRICE_VS_FAIR = _env_float("POLICY_PRICE_VS_FAIR", 0.95)
+PRICE_VS_FAIR = _env_float("POLICY_PRICE_VS_FAIR", 1.05)
+TEAM_GOAL_MIN_P = _env_float("POLICY_TEAM_GOAL_MIN_P", 0.65)
 
 
 def price_check(p, odds) -> dict | None:
@@ -139,12 +140,12 @@ def price_check(p, odds) -> dict | None:
         return None
     fair = 1 / p
     ratio = odds / fair
-    if ratio >= 1.0:
-        verdict, text = "value", "priced above our fair price"
-    elif ratio >= PRICE_VS_FAIR:
-        verdict, text = "fair", "priced close to our fair price"
+    if ratio >= PRICE_VS_FAIR:
+        verdict, text = "value", "at least 5% above fair odds"
+    elif ratio >= 1.0:
+        verdict, text = "fair", "above fair odds, but below the 5% value margin"
     else:
-        verdict, text = "short", "priced below our fair price"
+        verdict, text = "short", "priced below fair odds"
     return {"fair": round(fair, 2), "ratio": round(ratio, 3), "verdict": verdict, "text": text}
 
 
@@ -249,7 +250,7 @@ def _families_allowed() -> frozenset:
     raw = os.getenv("MODEL_MARKETS", "").strip().lower()
     if not raw or raw in ("focus", "default"):
         # Restore BTTS and total bookings as evidence-led markets; safe.selections applies the price/sample gates.
-        return frozenset(("cards", "btts"))
+        return frozenset(("cards", "btts", "team"))
     if raw == "all":
         return frozenset(FAMILIES)
     return frozenset(x.strip() for x in raw.split(",") if x.strip() in FAMILIES)
@@ -318,9 +319,10 @@ def describe() -> dict:
     """Machine-readable summary published with the shortlist rules (shown in the app)."""
     return {
         "focus": ["1X2 (home / draw / away)", "Over 2.5", "BTTS (priced only)", "total bookings (evidence-gated)", "Corners (total first)"],
-        "dropped": ["double chance", "team goals", "team bookings", "no-BTTS", "Over 0.5", "accumulators",
+        "dropped": ["double chance", "team bookings", "no-BTTS", "Over 0.5", "accumulators",
                     "unders (every market)"],
-        "restored": {"BTTS": "priced selections only; unpriced model probability remains analysis-only",
+        "restored": {"Team goals": "Over 0.5 and Over 1.5 only; strict recent-form gate, two-way bookmaker price, 65% published-probability floor and at least 5% above fair odds",
+                     "BTTS": "priced selections only; unpriced model probability remains analysis-only",
                      "total bookings": "total-card overs only; both teams need at least %d card-stat matches" % CARD_MIN_MATCHES},
         "dropped_why": {"double chance": "-16.7 % ROI over 300 priced bets; the model sits below the market on it",
                         "team goals": "-6.4 % (home team to score -10.1 %) over 948 priced bets",
@@ -329,6 +331,7 @@ def describe() -> dict:
                         "Over 0.5": "-5.9 % over 42 priced bets"},
         "price_floor": PRICE_FLOOR,
         "price_vs_fair_to_promote": PRICE_VS_FAIR,
+        "team_goal_min_p": TEAM_GOAL_MIN_P,
         "market_weight": MARKET_WEIGHT,
         "published_p_cap": {"priced": P_MAX_PRICED, "unpriced": P_MAX_UNPRICED},
         "strong_markets": {"min_p": STRONG_P_MIN, "min_odds": STRONG_ODDS_MIN,
