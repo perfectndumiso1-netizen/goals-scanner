@@ -236,7 +236,8 @@ def _modelled_options(detail: dict, normalized: dict, rules: dict, *, price_veri
     return sorted(out, key=lambda x: (x["model_expected_value"], x["model_probability"]), reverse=True)
 
 
-def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetime, rules: dict) -> dict:
+def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetime, rules: dict,
+                      *, allow_refresh: bool = True) -> dict:
     home, away = str(fixture.get("home") or ""), str(fixture.get("away") or "")
     country = str(fixture.get("country") or "")
     event = fixture.get("sportybet_event") or {}
@@ -263,26 +264,12 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
             "home": event.get("home") or home, "away": event.get("away") or away,
         }) if eid else "",
     }
-    if not eid:
-        return {**base, "decision": "No Bet", "decision_reason": "No matching SportyBet event ID was available; a live market price could not be verified.",
-                "selected_market": None, "available_markets": [], "modelled_options": [],
-                "findings": [], "risks": ["SportyBet event could not be matched."], "sources": []}
 
-    catalog = sporty.fetch_event_market_catalog(str(eid))
-    available = _catalog_summary(catalog)
-    if catalog.get("status") != "ok":
-        return {**base, "decision": "No Bet", "decision_reason": "SportyBet's event market feed did not return a current market catalogue, so a current price could not be verified. Old or carried-forward prices are not accepted.",
-                "selected_market": None, "available_markets": available, "market_feed_status": catalog.get("status"),
-                "modelled_options": [], "findings": [], "risks": ["Current SportyBet odds could not be verified."], "sources": []}
-
-    options = _modelled_options(detail, catalog.get("normalized") or {}, rules)
-    for option in options:
-        option["label"] = _selection_label(option["selection"], home, away)
+    # Always gather research, even if SportyBet is temporarily unavailable.
     facts = [_serial_fact(x) for x in ((detail.get("context") or {}).get("facts") or [])
              if isinstance(x, dict) and x.get("text")]
     headlines = _news_for(home, country) + _news_for(away, country)
     findings = facts + headlines
-    # Deduplicate by URL/title while retaining provenance.
     unique, seen = [], set()
     for item in findings:
         key = item.get("url") or (item.get("source"), item.get("text"))
@@ -291,6 +278,72 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
         seen.add(key)
         unique.append(item)
     findings = unique[:24]
+
+    # Prefer a live event-market refresh when the scanner's feed health permits it.
+    catalog = {"status": "skipped_degraded" if not allow_refresh else "no_event_id",
+               "retrieved_at": "", "markets": [], "normalized": {}}
+    if allow_refresh and eid:
+        catalog = sporty.fetch_event_market_catalog(str(eid))
+    live_refresh = catalog.get("status") == "ok"
+    snapshot_time = _dt(detail.get("analysis_asof") or detail.get("generated"))
+    snapshot_age = ((now - snapshot_time).total_seconds() / 60.0) if snapshot_time else None
+    snapshot_valid = (
+        bool(fixture.get("priced"))
+        and not fixture.get("odds_asof")
+        and not detail.get("odds_asof")
+        and snapshot_time is not None
+        and snapshot_age is not None
+        and 0 <= snapshot_age <= 30
+        and isinstance(detail.get("sportybet"), dict)
+        and bool(detail.get("sportybet"))
+    )
+
+    if live_refresh:
+        normalized = catalog.get("normalized") or {}
+        available = _catalog_summary(catalog)
+        price_source = "sportybet_event_refresh"
+        price_age = 0.0
+        price_verified_now = True
+        catalogue_complete = True
+        catalogue_note = (
+            "Complete active-market catalogue returned by SportyBet for this event. "
+            "Only selections with an existing supported probability model are eligible for recommendation."
+        )
+        feed_status = "ok"
+        feed_retrieved_at = catalog.get("retrieved_at")
+    elif snapshot_valid:
+        normalized = sporty._restore(detail.get("sportybet") or {})
+        available = _snapshot_catalogue(normalized)
+        price_source = "scanner_snapshot"
+        price_age = float(snapshot_age)
+        price_verified_now = False
+        catalogue_complete = False
+        catalogue_note = (
+            "SportyBet's full event-market endpoint was unavailable or rate-limited. This is a partial catalogue "
+            f"from the scanner's verified snapshot at {snapshot_time.isoformat(timespec='minutes')} SAST "
+            f"({price_age:.0f} minutes old); it is not exhaustive and these prices were not rechecked by this worker. "
+            "Any positive option remains Watchlist until its live SportyBet price is reconfirmed."
+        )
+        feed_status = "snapshot_fallback"
+        feed_retrieved_at = snapshot_time.isoformat()
+    else:
+        normalized = {}
+        available = []
+        price_source = "unavailable"
+        price_age = None
+        price_verified_now = False
+        catalogue_complete = False
+        catalogue_note = (
+            "No live SportyBet event catalogue or recent non-carried scanner price snapshot was available. "
+            "No market or price has been assumed."
+        )
+        feed_status = catalog.get("status") or "unavailable"
+        feed_retrieved_at = catalog.get("retrieved_at") or None
+
+    options = _modelled_options(detail, normalized, rules, price_verified_now=price_verified_now,
+                                price_source=price_source, price_age_minutes=price_age or 0.0)
+    for option in options:
+        option["label"] = _selection_label(option["selection"], home, away)
 
     quality = fixture.get("q") or (detail.get("quality") or {}).get("overall") or "Unknown"
     conflicts = (detail.get("context") or {}).get("conflicts") or []
@@ -308,41 +361,67 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
             risks.append(f"Conflicting information: {conflict.get('subject') or 'unknown'} — {conflict.get('resolution') or 'unresolved'}")
     if not findings:
         risks.append("No fresh reputable team-news reports were returned; this does not mean both squads are fully fit.")
-    if len(available) == 0:
-        risks.append("The event returned no active market outcomes.")
+    if not available:
+        risks.append("No usable SportyBet market outcomes were available for this fixture.")
+    if snapshot_valid and not live_refresh:
+        risks.append("The worker could not recheck the scanner's prices against SportyBet's live event endpoint.")
 
-    fresh_findings = [x for x in findings if x.get('status') in ('current', 'reported') and x.get('checked_at')]
+    fresh_findings = [x for x in findings if x.get("status") in ("current", "reported") and x.get("checked_at")]
     selected = options[0] if options else None
     if selected:
         selected = dict(selected)
         if selected["selection"] == candidate.get("sel"):
             selected["label"] = candidate.get("label") or selected["label"]
-        selected["why_selected"] = (
-            f"Among the scanner's supported, currently priced selections, this option ranked highest by "
-            f"the model's expected return at the refreshed SportyBet price ({selected['model_expected_value']:+.1%})."
-        )
-        if selected["model_expected_value"] >= 0.05 and quality == "High" and not conflicts and fresh_findings:
-            decision = "Strong candidate"
-            reason = "Current SportyBet price, model probability and available research passed the worker's conservative review gates."
-        elif selected["model_expected_value"] >= 0:
-            decision = "Watchlist"
-            reason = "The best supported option is not strong enough to clear every research gate; review the risks and missing information."
+        if live_refresh:
+            selected["why_selected"] = (
+                f"Among the scanner's supported, currently priced selections, this option ranked highest by "
+                f"the model's expected return at the refreshed SportyBet price ({selected['model_expected_value']:+.1%})."
+            )
+            if selected["model_expected_value"] >= 0.05 and quality == "High" and not conflicts and fresh_findings:
+                decision = "Strong candidate"
+                reason = "Current SportyBet price, model probability and available research passed the worker's conservative review gates."
+            elif selected["model_expected_value"] >= 0:
+                decision = "Watchlist"
+                reason = "The best supported option is not strong enough to clear every research gate; review the risks and missing information."
+            else:
+                decision = "No Bet"
+                reason = "The best currently priced, model-supported option does not show positive expected value at the refreshed SportyBet price."
+                selected = None
+        elif snapshot_valid:
+            selected["why_selected"] = (
+                f"This was the strongest supported option in the scanner's {price_age:.0f}-minute-old SportyBet snapshot "
+                f"({selected['model_expected_value']:+.1%} model expected value). The worker could not refresh the event "
+                "market, so this is not approval to bet at an unconfirmed price."
+            )
+            if selected["model_expected_value"] >= 0:
+                decision = "Watchlist"
+                reason = (
+                    "The scanner snapshot shows a potentially positive option, but SportyBet rate-limited the full "
+                    "event refresh. Confirm the current price before considering it; snapshot-only reviews cannot be Strong candidates."
+                )
+            else:
+                decision = "No Bet"
+                reason = "The best option in the recent scanner snapshot does not show positive model expected value."
+                selected = None
         else:
             decision = "No Bet"
-            reason = "The best currently priced, model-supported option does not show positive expected value at the refreshed SportyBet price."
+            reason = "A supported selection could not be checked against a current SportyBet price. No stale or carried-forward price is accepted."
             selected = None
     else:
         decision = "No Bet"
-        reason = "No selection passed both the scanner's probability floor and a fresh SportyBet price check. Other displayed markets are catalogue-only because no validated probability is available for them."
+        if live_refresh:
+            reason = "No selection passed both the scanner's probability floor and a fresh SportyBet price check. Other displayed markets are catalogue-only because no validated probability is available for them."
+        elif snapshot_valid:
+            reason = "No supported selection passed the probability and price gates in the recent scanner snapshot; the full event catalogue was not available for a live refresh."
+        else:
+            reason = "No selection could be assessed because neither a live SportyBet catalogue nor a recent non-carried scanner price snapshot was available."
 
     source_list = []
     for item in findings:
         if item.get("url"):
             source_list.append({"name": item.get("source") or "Source", "url": item["url"],
-                                "published_at": item.get("published_at") or item.get("published_at"),
+                                "published_at": item.get("published_at") or "",
                                 "checked_at": item.get("checked_at") or item.get("retrieved_at")})
-    # Markets are intentionally catalogued in full, but only existing modelled selections are eligible for recommendation.
-    catalogue_only = [m["name"] for m in available if m.get("name")]
     return {
         **base,
         "decision": decision,
@@ -351,8 +430,8 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
         "alternatives_considered": options[:12],
         "available_markets": available,
         "available_market_count": len(available),
-        "catalogue_note": "Every active market returned by SportyBet is listed. A market is recommendable only when this app has a supported probability model for its exact selection and a fresh matching price.",
-        "catalogue_only_market_names": catalogue_only,
+        "market_catalogue_complete": catalogue_complete,
+        "catalogue_note": catalogue_note,
         "modelled_option_count": len(options),
         "findings": findings,
         "statistical_support": [str(x) for x in support],
@@ -363,8 +442,12 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
         "data_quality": quality,
         "research_completeness": "partial" if not fresh_findings or conflicts else "available",
         "fresh_evidence_count": len(fresh_findings),
-        "market_feed_status": catalog.get("status"),
-        "market_feed_retrieved_at": catalog.get("retrieved_at"),
+        "market_feed_status": feed_status,
+        "market_feed_retrieved_at": feed_retrieved_at,
+        "price_source": price_source,
+        "price_age_minutes": round(price_age, 1) if price_age is not None else None,
+        "market_refresh_attempted": bool(allow_refresh and eid),
+        "market_refresh_failed": bool(allow_refresh and eid and not live_refresh),
     }
 
 
