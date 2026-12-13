@@ -134,6 +134,19 @@ def test_team_goals_require_form_two_way_price_probability_and_fair_value():
     assert "HO05" not in {s.sel for s in safe.selections(r)}  # both bookmaker outcomes required
 
 
+def test_team_over15_needs_multiple_goals_in_recent_form():
+    r = _team_goal_form_row()
+    r.home.last5 = [{"gf": 2}, {"gf": 2}, {"gf": 2}, {"gf": 1}, {"gf": 0}]
+    r.home.venue_last5 = [{"gf": 2}, {"gf": 1}, {"gf": 0}]
+    r.away.last5 = [{"ga": 2}, {"ga": 2}, {"ga": 1}, {"ga": 0}, {"ga": 1}]
+    r.extra.tg["H_o15"] = 0.70
+    r.sb["TGH"][1.5] = (1.60, 3.20)
+    assert "HO15" in {s.sel for s in safe.selections(r)}
+
+    r.home.last5 = [{"gf": 2}, {"gf": 2}, {"gf": 1}, {"gf": 1}, {"gf": 0}]
+    assert "HO15" not in {s.sel for s in safe.selections(r)}
+
+
 def test_total_bookings_require_ten_card_stat_matches_per_team():
     r = _full_row()
     r.extra.cards = NS(h_n=9, a_n=12, eh=1.8, ea=1.7)
