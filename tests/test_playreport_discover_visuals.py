@@ -63,9 +63,9 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     assert ".v2-live-event" in css and ".v2-library-grid" in css
     assert "pr92-meter" in js and "PUBLISHED FIXTURE INDEX" in js
     assert '?: "93").toInt()' in gradle
-    assert '?: "1.7.6"' in gradle
+    assert '?: "1.7.7"' in gradle
     assert 'APP_VERSION_NAME: "1.7.7"' in workflow
-    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.6")
+    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.7")
 
 
 def test_league_standings_fit_mobile_width_and_show_complete_table():
