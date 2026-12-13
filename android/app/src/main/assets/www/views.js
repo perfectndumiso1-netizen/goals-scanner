@@ -391,14 +391,14 @@
 
   // Display-only collections: use existing eligibility and ranking; never recalculate a probability.
   function homeCollections(d) {
-    const strength = (r) => (r.s.p - barOf(r.s.sel, r.g)) * 100 + r.s.p * 10;
+    // Home is a market board, not a single-pick-per-match shortlist: retain each eligible
+    // market selection so users can compare 1X2, totals, BTTS, team goals, corners and cards.
     const eligible = homeBets(d);
-    const all = bestPerMatch(eligible, (r) => r.f.id, strength);
+    const all = eligible.slice();
     const high = all.filter((r) => r.s.p >= highOf(r.s.sel));
-    // Filter BEFORE choosing one market per match: a lower-bar 79% line must not hide an 80% line.
-    // Compare the actual published number, not a rounded percentage or a bookmaker implied probability.
-    const eighty = bestPerMatch(eligible.filter((r) => Number.isFinite(r.s.p) && r.s.p >= 0.80), (r) => r.f.id, strength);
-    const ev = bestPerMatch(homeEvBets(d), (r) => r.f.id, (r) => evOf(r.s));
+    // Use the exact published probability; never round a selection into the 80% collection.
+    const eighty = eligible.filter((r) => Number.isFinite(r.s.p) && r.s.p >= 0.80);
+    const ev = homeEvBets(d);
     return { all, high, eighty, ev };
   }
   function homeLaunchpad(collections) {
@@ -410,12 +410,13 @@
       ${tile('eighty', 'trend', '80%+ Markets', `${collections.eighty.length} qualifying today`, `data-home-open="eighty" aria-pressed="${state.homeTab === 'eighty'}"`)}
     </nav>`;
   }
+  const HOME_MARKET_ORDER = ['result', 'btts', 'goals', 'team', 'corners', 'cards'];
   function homeBoard(d, collections) {
     const { all, high, eighty, ev: evAll } = collections || homeCollections(d);
     const tab = ['high', 'eighty', 'ev'].includes(state.homeTab) ? state.homeTab : 'all';
     const mk = state.homeMk || 'any'; const sort = state.homeSort || (tab === 'ev' ? 'ev' : 'p');
     const base = tab === 'eighty' ? eighty : tab === 'high' ? high : tab === 'ev' ? evAll : all;
-    const groups = Object.keys(GROUPS).filter((g) => base.some((r) => r.g === g));
+    const groups = HOME_MARKET_ORDER;
     const rows = base.filter((r) => mk === 'any' || r.g === mk);
     const cmp = { p: (a, b) => b.s.p - a.s.p, ev: (a, b) => evOf(b.s) - evOf(a.s), odds_d: (a, b) => b.s.odds - a.s.odds, odds_a: (a, b) => a.s.odds - b.s.odds,
       ko: (a, b) => String(a.f.kickoff).localeCompare(String(b.f.kickoff)) || b.s.p - a.s.p,
@@ -428,16 +429,18 @@
         <td class="right nowrap"><b>${f2(s.odds)}</b>${s.p_sb != null ? `<div class="tiny muted">${pct(s.p_sb)} implied</div>` : ''}${evOf(s) > 0 ? `<div class="tiny good">EV +${f1(100 * evOf(s))}%</div>` : ''}</td>
         <td class="right nowrap">${pill(s.p, 0.8, 0.7)} ${PR.addBtn ? PR.addBtn(f.id, s.sel, s.odds) : ''}</td></tr>`; };
     const out = [];
-    out.push(`<section id="home-board" class="home-board-head" tabindex="-1"><div class="kicker">Your matchday collections</div><h2>${tab === 'eighty' ? '80%+ probability markets' : tab === 'high' ? 'High probability' : tab === 'ev' ? 'Positive EV' : 'Today’s Picks'}</h2><p>${tab === 'eighty' ? 'Published probability of at least 80%. No lower-probability fillers.' : 'Explore today’s selections. Open a match for the full analysis.'}</p></section>`);
+    out.push(`<section id="home-board" class="home-board-head" tabindex="-1"><div class="kicker">Your matchday collections</div><h2>${tab === 'eighty' ? '80%+ probability markets' : tab === 'high' ? 'High probability' : tab === 'ev' ? 'Positive EV' : 'Today’s Picks'}</h2><p>${tab === 'eighty' ? 'Published probability of at least 80%. No lower-probability fillers.' : 'Markets are separated below. A match can appear in more than one market when each selection independently qualifies.'}</p></section>`);
     out.push(`<div class="card compact home-board-controls">${segmented([['all', `${icon('star')} Today’s Picks (${all.length})`], ['eighty', `${icon('trend')} 80%+ (${eighty.length})`], ['high', `${icon('trend')} High probability (${high.length})`], ['ev', `${icon('tag')} Positive EV (${evAll.length})`]], tab, 'ht')}
       <div class="chips small-chips" style="margin-top:6px"><button class="chip tapchip ${mk === 'any' ? 'on' : ''}" data-hmk="any">All markets <b>${base.length}</b></button>${groups.map((g) => `<button class="chip tapchip ${mk === g ? 'on' : ''}" data-hmk="${g}">${GROUP_ICON[g]} ${esc(GROUPS[g])} <b>${base.filter((r) => r.g === g).length}</b></button>`).join('')}</div>
-      <div class="row" style="margin-top:6px"><div class="grow tiny muted">${rows.length} bet${rows.length === 1 ? '' : 's'} · ${matches} match${matches === 1 ? '' : 'es'}</div><span class="tiny muted">Sort&nbsp;</span>${select('home-sort', HOME_SORTS, sort)}</div></div>`);
-    const shown = Math.min(rows.length, state.homeShow || 100);
-    if (rows.length) out.push(`<div class="card compact"><table class="tbl head home-selection-table" style="margin-top:4px"><tr><th>Time</th><th>Match · bet</th><th class="right">Sportybet</th><th class="right">Published</th></tr>${rows.slice(0, shown).map(row).join('')}</table>${shown < rows.length ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn" id="home-more">Show ${Math.min(100, rows.length - shown)} more · ${rows.length - shown} left</button></div>` : ''}</div>`);
-    else out.push(`<div class="card empty small">${tab === 'ev' ? `No selection has positive published EV at a Sportybet price of ${f2(HOME_EV_MIN_ODDS)} or more today${mk !== 'any' ? ' in this market' : ''}.` : tab === 'eighty' ? `No eligible priced market has a published probability of 80% or more today${mk !== 'any' ? ' in this market' : ''}. The threshold is never lowered to fill this collection.` : tab === 'high' ? `No priced bet reaches ${pct(HOME_HIGH)} today${mk !== 'any' ? ' in this market' : ''} yet.` : `No priced bet clears its published-probability bar today${mk !== 'any' ? ' in this market' : ''} yet.`} The board fills as Sportybet prices and probabilities firm up.${majorOnly() ? ' (Major leagues only — change in Settings.)' : ''}</div>`);
-    if (tab === 'eighty') out.push(`<div class="card tiny muted"><b>80% is a filter, not a promise.</b> This collection uses the unrounded published probability (≥0.80), today’s fixtures, existing market restrictions, data checks and odds floor of 1.16. One qualifying market per match. Saved data may be out of date; check the cache/updated indicator. A selection can still lose.</div>`);
-    if (tab === 'ev') out.push(`<div class="card tiny muted"><b>Positive EV</b> — bets the published selection probability supports (same bars: 1X2 and Over 2.5 ≥55%, corners ≥65%, every other goals line ≥70%) whose Sportybet price is <b>${f2(HOME_EV_MIN_ODDS)} or more</b> and pays more than the published probability implies is fair: <b>EV = published probability × odds − 1 &gt; 0</b>. EV +5% means the published probability implies 5c back per R1 staked over many such bets — an estimate that is only as good as the model, not a guarantee. Gaps of 15+ points over the price stay quarantined as data faults.</div>`);
-    out.push(`<div class="card tiny muted"><b>How this board is built</b> — <b>one bet per match</b>: the selection policy chooses each match's strongest qualifying market and lists only that one (the match page still shows every market). Today's matches, all markets. A bet appears when the published probability clears its bar (<b>1X2 and Over 2.5 from 55%</b>, <b>corners 65%</b>, <b>every other goals line 70%</b>) <b>and</b> Sportybet prices it at <b>1.16 or more</b>. <b>High probability</b> = published probability ≥70% on any market (Over 2.5 and 1X2 from 55%). The price anchors the published probability (25 % model / 75 % de-vigged market); selections 15+ points above the price are quarantined as data faults. A high probability is not a certainty.</div>`);
+      <div class="row" style="margin-top:6px"><div class="grow tiny muted">${rows.length} selections · ${matches} matches</div><span class="tiny muted">Sort&nbsp;</span>${select('home-sort', HOME_SORTS, sort)}</div></div>`);
+    groups.filter((g) => mk === 'any' || mk === g).forEach((g) => {
+      const marketRows = rows.filter((r) => r.g === g);
+      const marketName = g === 'result' ? '1X2 · Match Result' : g === 'btts' ? 'Both Teams to Score' : g === 'goals' ? 'Total Goals' : g === 'team' ? 'Team Goals' : g === 'corners' ? 'Corners · Match & Team' : 'Bookings · Total Cards';
+      out.push(`<section class="card compact home-market-section" data-market-section="${g}"><div class="section-head"><h2>${GROUP_ICON[g]} ${marketName}</h2><span class="tiny muted">${marketRows.length} qualifying</span></div>${marketRows.length ? `<table class="tbl head home-selection-table"><tr><th>Time</th><th>Match · selection</th><th class="right">Sportybet</th><th class="right">Published</th></tr>${marketRows.map(row).join('')}</table>` : `<div class="tiny muted">No selection currently clears this market’s probability, data-quality and price requirements.</div>`}</section>`);
+    });
+    if (tab === 'eighty') out.push(`<div class="card tiny muted"><b>80% is a filter, not a promise.</b> This collection uses the unrounded published probability (≥0.80), today’s fixtures, existing market restrictions, data checks and odds floor of 1.16. A match may appear in multiple market groups. Saved data may be out of date; check the cache/updated indicator. A selection can still lose.</div>`);
+    if (tab === 'ev') out.push(`<div class="card tiny muted"><b>Positive EV</b> — published probability × Sportybet odds − 1 must be greater than zero; price floor and market probability bars still apply. This is a model estimate, not a guarantee.</div>`);
+    out.push(`<div class="card tiny muted"><b>Market rules:</b> 1X2 outcomes are shown separately; BTTS and Over 2.5 start at 55%; total-goal lines use their existing thresholds; team goals require at least 65% published probability plus all normal data and price checks; corners and total bookings require at least 65%. Team bookings and Double Chance remain excluded until separately validated/approved. Unders are excluded.</div>`);
     if (!PR._homeRefreshed && (d.fixtures || []).length && !(d.fixtures || []).some((f) => (f.sels || []).length)) { PR._homeRefreshed = true; setTimeout(() => PR.loadData(false), 250); }
     return out.join('');
   }
