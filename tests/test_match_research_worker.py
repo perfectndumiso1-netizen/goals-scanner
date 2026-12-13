@@ -27,6 +27,13 @@ def test_selection_price_maps_only_supported_codes():
     assert worker._selection_price("O25", {"OU": {2.5: (1.8, None)}}) is None
 
 
+def test_selection_labels_are_readable():
+    assert worker._selection_label("O25", "Home", "Away") == "Over 2.5 total goals"
+    assert worker._selection_label("CO85", "Home", "Away") == "Over 8.5 total corners"
+    assert worker._selection_label("CHO45", "Home", "Away") == "Home over 4.5 corners"
+    assert worker._selection_label("KO35", "Home", "Away") == "Over 3.5 total bookings"
+
+
 def test_modelled_options_requires_fresh_price_and_existing_probability():
     detail = {"sels": [
         ["O15", .75, .78, .74, 1.35, 0, 1, .02],
