@@ -1,0 +1,145 @@
+/* Punter's Paradise — one-shot seven-day accumulator research. */
+(function (PR) {
+  'use strict';
+  const KEY = 'pr_train_runs';
+  const TARGET_ODDS = 10;
+  const DAYS = 7;
+  const MAX_PER_DAY = 3;
+  const MAX_LEGS = DAYS * MAX_PER_DAY;
+  const $ = PR.$, $$ = PR.$$;
+  const read = () => { try { return JSON.parse(PR.stored(KEY) || '[]') || []; } catch (_) { return []; } };
+  const write = (v) => PR.persist(KEY, JSON.stringify(v));
+  const dayKey = (s) => String(s || '').slice(0, 10);
+  const dayNumber = (s) => { const p = dayKey(s).split('-').map(Number); return p.length === 3 ? Math.floor(Date.UTC(p[0], p[1]-1, p[2]) / 86400000) : NaN; };
+  const family = (sel) => {
+    if (['H','D','A'].includes(sel)) return '1X2';
+    if (sel === 'BTTS') return 'BTTS';
+    if (/^[OU]/.test(sel)) return 'Total goals';
+    if (/^[HA][OU]/.test(sel)) return 'Team goals';
+    if (/^C/.test(sel)) return 'Corners';
+    if (/^K/.test(sel)) return 'Bookings';
+    return 'Other';
+  };
+  const marketAllowed = (sel) => {
+    if (!sel || PR.isUnder(sel) || ['1X','12','X2','NBTTS'].includes(sel)) return false;
+    return ['1X2','BTTS','Total goals','Team goals','Corners','Bookings'].includes(family(sel));
+  };
+  function researchPool() {
+    const d = PR.state.data;
+    if (!d || !Array.isArray(d.fixtures)) return { rows: [], fixtures: 0, days: [] };
+    const now = PR.tzNow(), today = PR.ymd(now), first = dayNumber(today), cutoff = now.getTime() + 15 * 60000;
+    const days = new Set(), byFixture = new Map();
+    let fixtures = 0;
+    (d.fixtures || []).forEach((f) => {
+      const date = dayKey(f.kickoff), dn = dayNumber(date), offset = dn - first;
+      if (!Number.isFinite(dn) || offset < 0 || offset >= DAYS) return;
+      days.add(date);
+      const ko = PR.parseLocal(f.kickoff);
+      if (!ko || ko.getTime() < cutoff || !f.data_ok || !f.priced) return;
+      fixtures++;
+      (f.sels || []).forEach((s) => {
+        const p = Number(s.p), odds = Number(s.odds);
+        if (!marketAllowed(s.sel) || !Number.isFinite(p) || p < 0.62 || p >= 0.995 ||
+            !Number.isFinite(odds) || odds < 1.16 || odds > 5 || s.diff) return;
+        const ev = Number.isFinite(Number(s.ev)) ? Number(s.ev) : (p * odds - 1);
+        const row = { f, s, date, p, odds, ev, group: family(s.sel), kickoff: f.kickoff };
+        const old = byFixture.get(f.id);
+        // Keep only the strongest independently published market for each match.
+        const strength = p * 100 + Math.max(-0.2, Math.min(0.25, ev)) * 8 + Math.log(odds) * 1.2;
+        if (!old || strength > old.strength) byFixture.set(f.id, Object.assign(row, { strength }));
+      });
+    });
+    const end = new Date((first + DAYS - 1) * 86400000).toISOString().slice(0, 10);
+    return { rows: Array.from(byFixture.values()), fixtures, days: Array.from(days).sort(), start: today, end, generated: d.meta && d.meta.generated || '' };
+  }
+  function ranked(pool, trainIndex) {
+    return pool.rows.map((r) => {
+      const value = Math.max(-0.25, Math.min(0.3, r.ev));
+      const price = Math.log(r.odds);
+      const strategy = trainIndex === 0 ? r.p * 100 + value * 5 + price :
+        trainIndex === 1 ? r.p * 100 + value * 11 + price * 1.5 :
+          r.p * 100 + value * 15 + price * 1.8;
+      return Object.assign({}, r, { rank: strategy });
+    }).sort((a, b) => b.rank - a.rank || a.kickoff.localeCompare(b.kickoff));
+  }
+  function assemble(pool, trainIndex) {
+    const chosen = [], perDay = {}, fixtures = new Set();
+    let odds = 1;
+    for (const r of ranked(pool, trainIndex)) {
+      if (chosen.length >= MAX_LEGS || odds >= TARGET_ODDS) break;
+      if (fixtures.has(r.f.id) || (perDay[r.date] || 0) >= MAX_PER_DAY) continue;
+      chosen.push(r); fixtures.add(r.f.id); perDay[r.date] = (perDay[r.date] || 0) + 1;
+      odds *= r.odds;
+    }
+    return { chosen, odds, perDay, reached: odds >= TARGET_ODDS, fixtures: pool.fixtures };
+  }
+  function toLeg(r) {
+    const f = r.f, s = r.s;
+    return { fixture: f.id, d: null, eid: f.livescore_id || null, home: f.home, away: f.away,
+      kickoff: f.kickoff, competition: f.competition, country: f.country, div: f.div || '',
+      badges: f.badges || null, sb: f.sportybet_event || null, sel: s.sel,
+      label: PR.selLabel(s.sel, f.home, f.away), odds: r.odds, p: r.p,
+      p_model: s.p_model, p_sb: s.p_sb, status: 'pending' };
+  }
+  function render() {
+    if (PR.settleTickets) PR.settleTickets(false);
+    const runs = read(), tickets = PR.tickets ? PR.tickets().filter((t) => t.kind === 'train') : [];
+    const latest = runs[0] || null;
+    const parts = [
+      '<section class="pp-train-hero"><div class="pp-eyebrow">PUNTER’S PARADISE · SEVEN-DAY ACCUMULATORS</div><h1>Your trains.<br><span>Researched in one go.</span></h1><p>We scan the full seven-day fixture window first, then build each complete ticket immediately. No adding legs tomorrow.</p><div class="pp-train-stats"><div><b>7</b><small>Days</small></div><div><b>3</b><small>Max legs/day</small></div><div><b>10.00+</b><small>Combined odds</small></div></div></section>',
+      '<div class="pp-train-actions"><button class="btn primary" id="pp-build-trains">Research &amp; build trains</button><span class="tiny muted">Up to 21 legs per ticket · all selections locked together</span></div>'
+    ];
+    if (latest) {
+      parts.push('<div class="pp-run-meta">Last full scan: ' + PR.esc(latest.created || '') + ' · ' + Number(latest.fixtures || 0) + ' priced fixtures checked · ' + Number(latest.candidates || 0) + ' qualifying match candidates</div>');
+      latest.trains.forEach((tr) => {
+        const t = tickets.find((x) => x.id === tr.ticketId);
+        const ok = !!t;
+        parts.push('<article class="pp-train-card"><div class="pp-train-card-head"><div><div class="pp-eyebrow">SEVEN-DAY TRAIN ' + tr.number + '</div><h2>' + PR.esc(tr.name) + '</h2></div><span class="pp-train-status ' + (ok ? 'ready' : 'hold') + '">' + (ok ? 'Ticket locked' : 'Not issued') + '</span></div><div class="pp-train-odds"><b>' + Number(tr.odds || 1).toFixed(2) + '</b><small>combined odds</small></div><div class="pp-train-progress"><i style="width:' + Math.min(100, Number(tr.odds || 1) / TARGET_ODDS * 100) + '%"></i></div><div class="pp-train-meta">' + Number(tr.legs || 0) + ' legs · ' + Number(tr.daysUsed || 0) + ' matchdays used · ' + (ok ? '7-day ticket created on ' + PR.esc(tr.created || '') : 'Combined odds below 10.00 or not enough qualifying legs') + '</div>' + (ok ? '<button class="btn pp-open-train" data-train-ticket="' + PR.esc(t.id) + '">Open complete ticket ' + PR.icon('next','sm') + '</button>' : '<div class="pp-train-warning">No weak selections were added to force the odds target.</div>') + '</article>');
+      });
+    } else {
+      parts.push('<div class="card empty">No trains have been researched yet. Tap <b>Research &amp; build trains</b> to scan all available fixtures across the next seven days and assemble the complete tickets now.</div>');
+    }
+    if (tickets.length) parts.push('<div class="pp-train-history"><h2>Previous trains</h2>' + tickets.slice(0, 12).map((t) => '<button class="pp-train-history-row" data-train-ticket="' + PR.esc(t.id) + '"><span><b>' + PR.esc(t.train_name || 'Seven-day train') + '</b><small>' + PR.esc(t.created || '') + ' · ' + t.legs.length + ' legs</small></span><strong>' + Number(t.final_odds || t.odds).toFixed(2) + '</strong><span>' + PR.esc(t.status) + '</span></button>').join('') + '</div>');
+    parts.push('<p class="note">Selections are based on the app’s published, priced analysis. Combined odds are the product of the selected prices, not a promise of profit. The ticket is a record only; it is not placed with a bookmaker.</p>');
+    $('#view').innerHTML = parts.join('');
+    $('#pp-build-trains').onclick = build;
+    $$('[data-train-ticket]').forEach((b) => { b.onclick = () => PR.push({ type: 'ticket', id: b.dataset.trainTicket }); });
+    if (PR.reconcileTickets) PR.reconcileTickets();
+  }
+  async function build() {
+    const button = $('#pp-build-trains');
+    if (button) { button.disabled = true; button.textContent = 'Refreshing fixtures and research…'; }
+    const before = PR.state.data && PR.state.data._loadedAt || 0;
+    try { await PR.loadData(true); } catch (_) { /* loadData retains the last published copy */ }
+    const after = PR.state.data && PR.state.data._loadedAt || 0;
+    if (!after || (before && after === before)) {
+      PR.toast('A fresh publication could not be confirmed. Refresh the analysis before building trains.');
+      render(); return;
+    }
+    const pool = researchPool();
+    if (!pool.days.length || !pool.rows.length) { PR.toast('No complete seven-day priced research pool is available yet. Refresh the analysis and try again.'); render(); return; }
+    const names = ['Paradise Express', 'Emerald Express', 'Lime Line'];
+    const outputs = names.map((name, i) => {
+      const a = assemble(pool, i);
+      const daysUsed = Object.keys(a.perDay).length;
+      let ticket = null;
+      if (a.reached && a.chosen.length >= 3 && PR.createTrainTicket) {
+        const legs = a.chosen.map(toLeg);
+        ticket = PR.createTrainTicket('Train ' + (i + 1) + ' · ' + name, legs, {
+          start: pool.start, end: pool.end, days: DAYS, maxPerDay: MAX_PER_DAY,
+          targetOdds: TARGET_ODDS, fixturesChecked: pool.fixtures, generatedFrom: pool.generated,
+          strategy: ['Confidence-led','Balanced value','Price-aware confidence'][i]
+        });
+      }
+      return { number: i + 1, name, odds: Number(a.odds.toFixed(2)), legs: a.chosen.length, daysUsed,
+        ticketId: ticket ? ticket.id : null, created: ticket ? ticket.created : '', reached: a.reached };
+    });
+    const run = { created: PR.tzNow().toISOString().slice(0,16).replace('T',' '), fixtures: pool.fixtures,
+      candidates: pool.rows.length, days: pool.days, trains: outputs };
+    const runs = read(); runs.unshift(run); write(runs.slice(0, 20));
+    PR.toast(outputs.filter((x) => x.ticketId).length + ' complete train ticket(s) created. No weak legs were added.');
+    render();
+  }
+  PR.pages.trains = render;
+  PR.openTrains = () => { PR.push({ type: 'trains' }); };
+})(window.PR);

@@ -7,7 +7,7 @@ plugins {
 }
 
 val appVersionCode = (System.getenv("APP_VERSION_CODE") ?: "92").toInt()
-val appVersionName = System.getenv("APP_VERSION_NAME") ?: "1.6.92"
+val appVersionName = System.getenv("APP_VERSION_NAME") ?: "1.7.0"
 val keystorePath = System.getenv("KEYSTORE_PATH")
 
 android {

@@ -114,7 +114,7 @@ class MainActivity : AppCompatActivity() {
         // system no longer resizes the window for the keyboard. Both are handled here, in one place: the page
         // gets the space between the status bar and the navigation bar, and the keyboard pushes it up rather
         // than covering the search box. On older releases the same listener simply receives no insets.
-        // Immersive edge-to-edge: use the entire display for PlayReport. System bars can be
+        // Immersive edge-to-edge: use the entire display for Punter’s Paradise. System bars can be
         // temporarily revealed with a swipe; display cutouts and the keyboard remain inset-safe.
         WindowInsetsControllerCompat(window, swipe).apply {
             hide(WindowInsetsCompat.Type.systemBars())
