@@ -1,0 +1,81 @@
+name: Team Intelligence refresh
+
+on:
+  schedule:
+    # GitHub cron is UTC: 02:00, 10:00 and 18:00 SAST (Africa/Johannesburg).
+    - cron: "0 0,8,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+# Share the scanner's lock so this publisher never races the main scan's data-branch push.
+concurrency:
+  group: goals-scan
+  cancel-in-progress: false
+
+jobs:
+  refresh-team-intelligence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Africa/Johannesburg
+      STATE_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+    steps:
+      - name: Check out application code
+        uses: actions/checkout@v4.4.0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install pinned runtime dependencies
+        run: |
+          for i in 1 2 3; do
+            pip install --require-hashes --only-binary=:all: --retries 10 --timeout 60 -r requirements.txt && break
+            echo "pip attempt $i failed, retrying"
+            sleep 20
+          done
+          python -c "import pandas, requests; print('runtime dependencies ready')"
+
+      - name: Restore the existing data branch
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch data --single-branch "$STATE_URL" state
+          test -d state/data/ls/stages
+          test -n "$(find state/data/ls/stages -maxdepth 1 -name '*.json' -print -quit)"
+          mkdir -p state/data/app/leagues
+
+      - name: Rebuild and validate Team Intelligence
+        run: |
+          python team_intelligence_worker.py \
+            --stages-dir state/data/ls/stages \
+            --publish-dir state/data/app/leagues \
+            --report "$RUNNER_TEMP/team-intelligence-audit.json" \
+            --timezone Africa/Johannesburg
+
+      - name: Preserve validation audit
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: team-intelligence-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/team-intelligence-audit.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Publish only the validated Team Intelligence payload
+        run: |
+          set -euo pipefail
+          cd state
+          git config user.name "playreport-bot"
+          git config user.email "playreport-bot@users.noreply.github.com"
+          git add data/app/leagues/insights.json
+          if git diff --cached --quiet; then
+            echo "Team Intelligence is already current; no data-branch commit needed."
+            exit 0
+          fi
+          git commit -m "Refresh verified Team Intelligence"
+          git push origin HEAD:data
