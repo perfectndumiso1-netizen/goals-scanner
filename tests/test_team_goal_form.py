@@ -1,4 +1,4 @@
-"""Recent-form eligibility for team-to-score recommendations; model probabilities stay unchanged."""
+"""Recent-form eligibility for team-goal recommendations; model probabilities stay unchanged."""
 from datetime import datetime, timedelta
 from pathlib import Path
 import sys
