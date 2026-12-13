@@ -18,6 +18,24 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 
+def load_allowed_leagues(index_path: Path) -> set[tuple[str, str]]:
+    """Reuse the main scanner's already-published league diet; never widen app coverage here."""
+    if not index_path.is_file():
+        raise RuntimeError(f"Required published league index is missing: {index_path}")
+    payload = json.loads(index_path.read_text(encoding="utf-8"))
+    rows = payload.get("leagues")
+    if not isinstance(rows, list) or not rows:
+        raise RuntimeError("Published league index is empty or malformed")
+    allowed = {
+        (str(row.get("country") or "").strip(), str(row.get("league") or "").strip())
+        for row in rows
+        if str(row.get("country") or "").strip() and str(row.get("league") or "").strip()
+    }
+    if not allowed:
+        raise RuntimeError("Published league index contains no valid competition identities")
+    return allowed
+
+
 def validate_insights(out_dir: Path, expected_files: int) -> dict:
     path = out_dir / "insights.json"
     if not path.is_file():
@@ -72,7 +90,7 @@ def validate_insights(out_dir: Path, expected_files: int) -> dict:
         "generated": payload.get("generated"),
         "league_count": len(leaders),
         "leader_rows_checked": checked,
-        "source_stage_files": expected_files,
+        "source_stage_files": expected_files,\n        "allowed_competitions": len(allowed_leagues),
     }
 
 
@@ -96,13 +114,15 @@ def main() -> None:
     if not status_source.is_file():
         raise SystemExit(f"Required competition eligibility registry is missing: {status_source}")
 
+    allowed_leagues = load_allowed_leagues(args.publish_dir / "index.json")
+
     with tempfile.TemporaryDirectory(prefix="team-intelligence-") as tmp:
         generated_dir = Path(tmp)
         # Exclude FINISHED, DATA_ERROR and ineligible competitions from the Team Intelligence feed.
         shutil.copy2(status_source, generated_dir / "status.json")
         import leagues
 
-        count = leagues.build(stages, now, generated_dir, tz_hours=2, events=[])
+        count = leagues.build(stages, now, generated_dir, tz_hours=2, events=[],\n                             allow=lambda country, league: (str(country or '').strip(), str(league or '').strip()) in allowed_leagues)
         if count <= 0:
             raise RuntimeError(f"leagues.build generated no league detail files (returned {count})")
         audit = validate_insights(generated_dir, len(stage_files))
