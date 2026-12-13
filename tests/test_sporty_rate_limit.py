@@ -1,0 +1,34 @@
+import json
+
+import sporty
+
+
+def test_sportybet_19411_triggers_cooldown_and_stops_followup_requests(monkeypatch):
+    calls = []
+    monkeypatch.setattr(sporty, "_modes", lambda: ["curl"])
+    monkeypatch.setattr(sporty, "_fetch", lambda url, mode: (calls.append(url) or (200, json.dumps({
+        "bizCode": 19411, "message": "Rate limit exceeded", "data": {}
+    }))))
+    monkeypatch.setattr(sporty.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(sporty, "_RATE_LIMIT_UNTIL", 0.0)
+    monkeypatch.setattr(sporty, "_LAST_REQUEST_AT", 0.0)
+    monkeypatch.setattr(sporty, "_LAST_EVENT_REQUEST_AT", 0.0)
+    monkeypatch.setattr(sporty, "_LAST_ERROR", "")
+
+    assert sporty._get("https://example.test/event?eventId=one") is None
+    assert sporty.is_rate_limited()
+    assert sporty.last_error() == "rate_limited"
+
+    # A second request is suppressed locally; it is not sent through another transport.
+    assert sporty._get("https://example.test/event?eventId=two") is None
+    assert len(calls) == 1
+    assert sporty.fetch_event_market_catalog("event-three")["status"] == "rate_limited"
+    assert len(calls) == 1
+
+
+def test_sportybet_event_catalog_reports_provider_cooldown(monkeypatch):
+    monkeypatch.setattr(sporty, "_RATE_LIMIT_UNTIL", 10**12)
+    monkeypatch.setattr(sporty, "_LAST_ERROR", "rate_limited")
+    result = sporty.fetch_event_market_catalog("event-cooldown")
+    assert result["status"] == "rate_limited"
+    assert result["retry_after_seconds"] > 0
