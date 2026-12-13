@@ -53,7 +53,7 @@ def test_public_app_brand_and_theme_references_are_consistent():
     v2css = (WWW/'redesign-v2.css').read_text()
     for component in ('.v2-cover', '.v2-analysis-lead', '.v2-live-grid', '.v2-fixture-tools', '.v2-library-grid'):
         assert component in v2css
-    assert 'Punter’s Paradise' in index and 'logo.svg' in index and 'trains.js' in index
+    assert 'Punter’s Paradise' in index and 'logo.png' in index and 'trains.js' in index
     trains = (WWW/'trains.js').read_text()
     assert 'TARGET_ODDS = 10' in trains and 'MAX_PER_DAY = 3' in trains and 'MAX_LEGS = DAYS * MAX_PER_DAY' in trains
     assert 'PR.createTrainTicket' in trains and 'No weak selections' in trains
