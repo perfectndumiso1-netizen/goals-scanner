@@ -49,9 +49,9 @@ def match_row(home=None, away=None):
               away=away or profile("Away FC", [1, 1, 0, 0, 0], [1, 1, 1, 0, 0], [1, 0, 0]))
 
 
-def test_the_team_goal_family_is_off_by_default():
-    """2026-10-27 model review: team goals (-6.4 %, home team to score -10.1 %) are no longer offered at all."""
-    assert not policy.allowed("HO05") and not policy.allowed("AO05") and not policy.allowed("HO15")
+def test_the_team_goal_family_is_restored_behind_strict_gates():
+    """Team-goal codes are enabled, but selections still need form, two-way price, probability and value checks."""
+    assert policy.allowed("HO05") and policy.allowed("AO05") and policy.allowed("HO15") and policy.allowed("AO15")
 
 
 def test_weak_attack_is_rejected_even_when_opponent_concedes_frequently(team_family_on):
