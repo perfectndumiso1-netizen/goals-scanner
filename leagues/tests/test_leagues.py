@@ -10,8 +10,12 @@ import pytest
 import leagues
 
 
+def _team_id(name):
+    return str(sum((i + 1) * ord(c) for i, c in enumerate(name)))
+
+
 def _rec(esd, home, away, hg, ag, hth=None, hta=None):
-    return [esd, "1", home, "2", away, hg, ag, hth, hta]
+    return [esd, _team_id(home), home, _team_id(away), away, hg, ag, hth, hta]
 
 
 def _ev(esd, home, away, hg, ag, hth=None, hta=None, eid="e"):
@@ -26,6 +30,24 @@ def test_evt_parses_9_and_7_field_records():
     assert leagues._evt("1", ["junk", "1", "A", "2", "B", 1, 0]) is None
     assert leagues._evt("1", ["202609261600", "1", "", "2", "B", 1, 0]) is None
     assert leagues._evt("1", None) is None
+
+
+def test_provider_team_ids_are_preserved_and_prevent_name_aliasing():
+    e = leagues._evt("x", ["202609011500", "2911", "Barcelona", "3408", "Athletic Club", 2, 0])
+    assert e["home_id"] == "2911" and e["away_id"] == "3408"
+    changed_name = {"ko": e["ko"], "home": "Barca", "away": "Athletic Club",
+                    "home_id": "2911", "away_id": "3408", "hg": 1, "ag": 0, "finished": True}
+    table = leagues.compute_table([e, changed_name])
+    assert len(table) == 2
+    assert next(r for r in table if r["team"] == "Barca")["p"] == 2
+
+
+def test_table_validation_rejects_inconsistent_rows():
+    table = leagues.compute_table([_ev("202609011500", "A", "B", 2, 0)])
+    assert leagues.validate_table(table)[0]
+    broken = [dict(r) for r in table]
+    broken[0] = dict(broken[0], p=99)
+    assert not leagues.validate_table(broken)[0]
 
 
 def test_table_sorting_tie_breaks_and_form():
