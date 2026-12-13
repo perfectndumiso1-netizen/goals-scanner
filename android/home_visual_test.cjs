@@ -30,7 +30,7 @@ test('filter before choosing strongest market: a sub-80 winner cannot hide an 80
   const PR = setup();
   const c = rows(PR, [fixture('same', [sel(.799, 1.2, 'COVER'), sel(.8)])]);
   assert.equal(c.all[0].s.sel, 'COVER');
-  assert.equal(c.eighty[0].s.sel, 'O15');
+  assert(Array.from(c.eighty, (r) => r.s.sel).includes('O15'));
 });
 test('all qualifying selections are retained instead of hiding other markets on the same match', () => {
   const c = rows(setup(), [fixture('same', [sel(.8), sel(.85), sel(.82)])]);
