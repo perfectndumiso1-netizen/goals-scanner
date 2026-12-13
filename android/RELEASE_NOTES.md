@@ -1,4 +1,4 @@
-## What’s new — Punter’s Paradise 1.7.0
+## What’s new — Punter’s Paradise 1.7.1
 
 - **New identity.** Midnight navy, emerald green, bright lime and white branding across the app and launcher. The existing Android package ID, signing identity and saved data remain unchanged.
 - **Seven-day Trains.** Research the published seven-day fixture pool in one pass and create complete accumulator tickets immediately. Each ticket has at most three selections per matchday and 21 legs overall; the combined odds must reach at least 10.00.
