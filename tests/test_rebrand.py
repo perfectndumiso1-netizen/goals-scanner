@@ -32,7 +32,7 @@ def test_public_app_brand_and_theme_references_are_consistent():
     names = ET.parse(MAIN/'res/values/strings.xml').getroot()
     assert names.find("string[@name='app_name']").text == 'Punter’s Paradise'
     index = (WWW/'index.html').read_text()
-    assert 'views.js?v=1.7.1' in index and 'redesign-v5.css?v=1.7.1' in index
+    assert 'views.js?v=1.7.2' in index and 'redesign-v5.css?v=1.7.2' in index
     assert '<title>Punter’s Paradise</title>' in index
     assert '<div class="title">Punter’s Paradise</div>' in index
     assert 'data-tab="home"' in index and '>Discover</button>' in index
@@ -116,8 +116,8 @@ def test_release_filename_version_and_upgrade_safeguards():
     gradle = (ROOT/'android/app/build.gradle.kts').read_text()
     local_version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
     release_version = re.search(r'APP_VERSION_NAME: "(\d+\.\d+\.\d+)"', wf).group(1)
-    assert local_version == "1.7.1"  # local/offline Gradle fallback; CI supplies the release version
-    assert release_version == "1.7.1"
+    assert local_version == "1.7.2"  # local/offline Gradle fallback; CI supplies the release version
+    assert release_version == "1.7.2"
     assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
     assert f'Punter’s Paradise {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
     assert '--title "Punter’s Paradise v${APP_VERSION_NAME}"' in wf

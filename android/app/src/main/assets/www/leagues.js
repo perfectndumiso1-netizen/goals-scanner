@@ -79,6 +79,113 @@
   }
   const fetchStamp = (s) => { const d = parseLocal(s); return d ? `${niceDate(s)} · ${koTime(s)}` : (s || 'unknown'); };
 
+  const INTEL = state.lgIntel = state.lgIntel || { data: null, loading: false, error: null, stale: false };
+  async function loadInsights(force) {
+    if (PR.resources) {
+      if (INTEL.loading) return INTEL.data;
+      INTEL.loading = true; INTEL.error = null;
+      try {
+        await PR.migrateResource(rawUrl('data/app/leagues/insights.json'), 'leag/insights');
+        INTEL.data = await getJson(rawUrl('data/app/leagues/insights.json'), null, { force: !!force });
+      } catch (e) { if (!INTEL.data) INTEL.error = e.message; }
+      finally { INTEL.loading = false; }
+      return INTEL.data;
+    }
+    if (INTEL.data && !force) return INTEL.data;
+    if (INTEL.loading) return INTEL.data;
+    INTEL.loading = true; INTEL.error = null;
+    try {
+      const j = await getJson(rawUrl('data/app/leagues/insights.json') + '?t=' + Math.floor(Date.now() / 600000));
+      INTEL.data = j; INTEL.stale = false; PR.cache.put('leag/insights', j, j.generated || '');
+    } catch (e) {
+      const cached = PR.cache.get('leag/insights');
+      if (cached && cached.d) { INTEL.data = cached.d; INTEL.stale = true; }
+      else INTEL.error = e.message;
+    } finally { INTEL.loading = false; }
+    return INTEL.data;
+  }
+  function teamWatchlist() {
+    try {
+      const raw = localStorage.getItem('pr_team_watchlist') || (PR.native && PR.native.getString ? PR.native.getString('team_watchlist') : null) || '[]';
+      const rows = JSON.parse(raw);
+      return Array.isArray(rows) ? rows : [];
+    } catch (_) { return []; }
+  }
+  function saveTeamWatchlist(rows) {
+    const raw = JSON.stringify(rows.slice(0, 100));
+    try { localStorage.setItem('pr_team_watchlist', raw); } catch (_) { /* native copy remains available */ }
+    if (PR.native && PR.native.setString) { try { PR.native.setString('team_watchlist', raw); } catch (_) { /* browser preview */ } }
+  }
+  function watchKey(x) { return String(x.slug || '') + '|' + String(x.team || ''); }
+  function intelTeamRow(x, kind) {
+    const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
+    const streak = kind ? (kind === 'W' ? 'W' : 'L') + x.streak : '';
+    const last = x.last ? `Last: ${x.last.ko} · ${x.last.gf}-${x.last.ga} vs ${x.last.opponent}` : '';
+    return `<div class="lg-row"><div class="lg-ic">${badge(x.team, null, 25)}</div>
+      <div class="grow tap" data-intel-team="${esc(x.team)}" data-intel-country="${esc(x.country || '')}" data-intel-div="${esc(x.teams_div || '')}">
+        <div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div>
+        <div class="tiny muted">${kind ? `<b class="${kind === 'W' ? 'good' : 'bad'}">${streak}</b> · ` : ''}${esc(last)} · Form ${esc(x.form || 'N/A')}</div>
+      </div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
+  }
+  function intelligenceTab(parts) {
+    const wireTop = () => Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    const data = INTEL.data;
+    if (!data) {
+      parts.push(INTEL.loading ? skeleton(7) : `<div class="card empty">${esc(INTEL.error || 'Loading team intelligence…')}<br><button class="btn" id="intel-retry">Try again</button></div>`);
+      view().innerHTML = parts.join('');
+      wireTop();
+      const retry = $('#intel-retry'); if (retry) retry.onclick = () => loadInsights(true).then(() => PR.render());
+      if (!INTEL.loading && !INTEL.error) loadInsights(false).then(() => PR.render());
+      return;
+    }
+    const tab = state.lgIntelTab || 'leaders';
+    const tabs = [['leaders','League leaders'],['winning','Winning streaks'],['losing','Losing streaks'],['following','Following']];
+    parts.push(`<div class="card compact"><div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([id,label]) => `<button class="btn sm ${tab === id ? 'primary' : ''}" data-intel-tab="${id}">${label}</button>`).join('')}</div>
+      <div class="tiny muted" style="margin-top:7px">Current-season tables · ${data.league_count || 0} eligible league tables · updated ${esc(data.generated || 'unknown')}${INTEL.stale ? ' · saved copy' : ''}</div></div>`);
+    const q = (state.q || '').trim().toLowerCase();
+    const matches = (x) => !q || [x.team,x.league,x.country].some((v) => String(v || '').toLowerCase().includes(q));
+    if (tab === 'leaders') {
+      const rows = (data.leaders || []).filter((l) => !q || [l.league,l.country].some((v) => String(v || '').toLowerCase().includes(q)) ||
+        (l.teams || []).some((t) => matches({...t, league:l.league, country:l.country})));
+      if (!rows.length) parts.push('<div class="card empty">No league leaders match this search.</div>');
+      rows.forEach((l) => {
+        parts.push(`<div class="card compact"><div class="comp-head">${flag(l.country)} ${esc(l.league)} <span class="tiny muted">${esc(l.country)} · ${esc(l.season || '')}</span></div>
+          ${(l.teams || []).filter((t) => matches({...t,league:l.league,country:l.country})).map((t) => {
+            const x = {...t, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div};
+            const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
+            return `<div class="lg-row"><div class="lg-ic"><b>#${t.pos}</b></div><div class="grow tap" data-intel-team="${esc(t.team)}" data-intel-country="${esc(l.country)}" data-intel-div="${esc(l.teams_div || '')}"><div class="b">${badge(t.team,null,22)} ${esc(t.team)}</div><div class="tiny muted">${t.p} played · ${t.pts} pts · GD ${t.gd > 0 ? '+' : ''}${t.gd} · Form ${esc(t.form || 'N/A')}</div></div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
+          }).join('')}</div>`);
+      });
+    } else if (tab === 'winning' || tab === 'losing') {
+      const kind = tab === 'winning' ? 'W' : 'L';
+      const rows = (tab === 'winning' ? data.winning_streaks : data.losing_streaks || []).filter(matches);
+      parts.push(`<div class="card tiny muted">${kind === 'W' ? 'Winning' : 'Losing'} runs are consecutive results in that competition’s current season. A draw or opposite result ends the run. Only runs of 3 or more matches are listed.</div>`);
+      if (!rows.length) parts.push(`<div class="card empty">No ${kind === 'W' ? 'winning' : 'losing'} streaks of 3+ matches in the published data.</div>`);
+      rows.slice(0, 150).forEach((x) => parts.push(`<div class="card compact">${intelTeamRow(x,kind)}</div>`));
+    } else {
+      const rows = teamWatchlist();
+      parts.push(`<div class="card tiny muted">Follow teams here to receive a kick-off reminder within 30 minutes of their next published fixture. Background checks run about every 15 minutes, so delivery time can vary. ${rows.length}/100 teams followed.</div>`);
+      if (!rows.length) parts.push('<div class="card empty">You are not following any teams yet. Use Follow beside a team in League Leaders or a streak list.</div>');
+      rows.forEach((x) => parts.push(`<div class="card compact"><div class="lg-row"><div class="lg-ic">${badge(x.team,null,24)}</div><div class="grow"><div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div></div><button class="btn sm" data-unwatch-team="${esc(watchKey(x))}">Unfollow</button></div></div>`));
+    }
+    view().innerHTML = parts.join('');
+    wireTop();
+    Array.from(document.querySelectorAll('[data-intel-tab]')).forEach((b) => { b.onclick = () => { state.lgIntelTab = b.dataset.intelTab; PR.render(); }; });
+    Array.from(document.querySelectorAll('[data-intel-team]')).forEach((el) => { el.onclick = () => PR.openTeam(el.dataset.intelTeam,el.dataset.intelCountry,el.dataset.intelDiv); });
+    Array.from(document.querySelectorAll('[data-watch-team]')).forEach((b) => { b.onclick = (e) => {
+      e.stopPropagation();
+      const key = b.dataset.watchTeam;
+      const all = [...(data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t,team:t.team,league:l.league,country:l.country,slug:l.slug,teams_div:l.teams_div}))),
+        ...(data.winning_streaks || []), ...(data.losing_streaks || [])];
+      const x = all.find((r) => watchKey(r) === key);
+      if (!x) return;
+      const rows = teamWatchlist();
+      if (!rows.some((r) => watchKey(r) === key)) { if (rows.length >= 100) { toast('Maximum 100 followed teams'); return; } rows.push({team:x.team,league:x.league,country:x.country,slug:x.slug,teams_div:x.teams_div || ''}); }
+      saveTeamWatchlist(rows); PR.render(); toast('Team added to your followed teams');
+    }; });
+    Array.from(document.querySelectorAll('[data-unwatch-team]')).forEach((b) => { b.onclick = () => { saveTeamWatchlist(teamWatchlist().filter((x) => watchKey(x) !== b.dataset.unwatchTeam)); PR.render(); }; });
+  }
+
   // ------------------------------------------------------------------ TAB: league browser
   PR.views.leagues = function () {
     if (PR.resources && LG.idx) loadIndex(false).catch(() => {});
@@ -87,9 +194,10 @@
     parts.push(`<div class="lg-head"><div class="grow"><div class="b">${icon('trophy', 'sm')} Leagues</div><div class="tiny muted">Tables, results &amp; fixtures — every competition on the public feed</div></div>
       ${LG.idx ? `<span class="tiny muted">${LG.idx.count} competitions · ${new Set((LG.idx.leagues || []).map((x) => x.country)).size} countries${LG.idxStale ? ' · saved copy' : ''}</span>` : ''}</div>`);
     if (sum) parts.push(`<div class="tiny muted" style="margin:2px 4px 0">Data collection: <b>${sum.active}</b> active · <b>${sum.eligible}</b> model-eligible${sum.collecting ? ` · <b>${sum.collecting}</b> still collecting stats` : ''}${sum.no_stats ? ` · <b>${sum.no_stats}</b> where the provider publishes no stats (corners/cards N/A)` : ''}${sum.data_error ? ` · ${sum.data_error} data error${sum.data_error === 1 ? '' : 's'}` : ''}. One bad league never stops the worldwide scan.</div>`);
-    parts.push(`<div class="card compact" style="margin-bottom:8px">${segmented([['comps', `${icon('trophy', 'sm')} Competitions`], ['fixtures', `${icon('calendar', 'sm')} Fixtures`]], state.lgTab, 'lgtab')}</div>`);
-    const wireSeg = () => $$('[data-lgtab]').forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    parts.push(`<div class="card compact" style="margin-bottom:8px">${segmented([['comps', `${icon('trophy', 'sm')} Competitions`], ['fixtures', `${icon('calendar', 'sm')} Fixtures`], ['intel', `${icon('trend', 'sm')} Team Intelligence`]], state.lgTab, 'lgtab')}</div>`);
+    const wireSeg = () => $Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
     if (state.lgTab === 'fixtures') { fixturesTab(parts); return; }
+    if (state.lgTab === 'intel') { if (PR.resources && INTEL.data) loadInsights(false).catch(() => {}); intelligenceTab(parts); return; }
     parts.push(`<div class="row" style="padding:0 4px 6px;gap:8px"><div class="grow tiny muted">${LG.idx ? `${LG.idx.count} competitions` : ''} · tap a league to open it · the search bar above filters everything</div>${select('lg-sort', [['country', 'Sort: Country'], ['name', 'Sort: Name'], ['next', 'Sort: Next fixture'], ['played', 'Sort: Most played'], ['teams', 'Sort: Most teams']], state.lgSort || 'country')}</div>`);
     if (!LG.idx) {
       if (!LG.loading) parts.push(LG.error ? `<div class="card empty">Could not load the league data (${esc(LG.error)}).<br><button class="btn" id="lg-retry">Try again</button></div>` : skeleton(8));
@@ -187,7 +295,7 @@
         if (w) PR.openMatch(w.id, w.d); else PR.openLeague(el.dataset.slug);
       };
     });
-    $$('[data-lgtab]').forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
+    $Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
   }
 
   // ------------------------------------------------------------------ PAGE: one league

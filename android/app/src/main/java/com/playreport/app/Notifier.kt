@@ -91,7 +91,7 @@ object Notifier {
             }
             val pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val n = NotificationCompat.Builder(ctx, channel)
-                .setSmallIcon(R.drawable.ic_stat_ball)
+                .setSmallIcon(R.drawable.ic_stat_brand)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))

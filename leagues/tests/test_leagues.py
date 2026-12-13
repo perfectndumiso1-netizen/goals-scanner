@@ -203,3 +203,42 @@ def test_build_publishes_app_wide_fixtures_list(tmp_path):
     # a rebuild keeps the file (it is not treated as a stale detail file)
     leagues.build(stages, now, tmp_path / "out", tz_hours=2, events=events)
     assert (tmp_path / "out" / "fixtures.json").exists()
+
+
+def test_team_streaks_are_chronological_and_draws_break_runs():
+    evts = [
+        _ev("202609011500", "A", "B", 2, 0),  # A W
+        _ev("202609081500", "C", "A", 0, 1),  # A W
+        _ev("202609151500", "A", "D", 1, 1),  # A D breaks win run
+        _ev("202609221500", "B", "A", 3, 0),  # A L
+        _ev("202609291500", "A", "C", 0, 2),  # A L
+        _ev("202610061500", "D", "A", 1, 0),  # A L
+        _ev("202610131500", "A", "B", 1, 0),  # A W breaks losing run
+    ]
+    runs = leagues.team_streaks(evts)
+    assert runs["A"]["type"] == "W" and runs["A"]["count"] == 1
+    assert runs["A"]["form"] == "DLLLW"
+    assert runs["A"]["last"]["opponent"] == "B"
+    # B's latest game is a loss; its current losing streak is based on consecutive latest results.
+    assert runs["B"]["type"] == "L" and runs["B"]["count"] == 1
+
+
+def test_team_intelligence_published_for_current_tables(tmp_path):
+    stages = tmp_path / "stages"
+    stages.mkdir()
+    ev = {}
+    fixtures = [("A", "B", 2, 0), ("C", "D", 1, 1), ("A", "C", 3, 0),
+                ("B", "D", 0, 2), ("A", "D", 1, 0), ("B", "C", 0, 1),
+                ("A", "B", 2, 0), ("C", "D", 0, 2), ("A", "C", 1, 0)]
+    for i, (h, a, hg, ag) in enumerate(fixtures):
+        ev[str(i)] = _rec(f"202609{1 + i:02d}1500", h, a, hg, ag)
+    (stages / "test__league.json").write_text(json.dumps(
+        {"key": "test/league", "country": "Test", "league": "League",
+         "fetched": "2026-09-29 08:45", "events": ev, "backfill": {"2025-2026": len(ev)}}))
+    leagues.build(stages, datetime(2026, 9, 29, 9, 0), tmp_path / "out")
+    data = json.loads((tmp_path / "out" / "insights.json").read_text())
+    assert data["league_count"] == 1
+    assert len(data["leaders"][0]["teams"]) == 3
+    assert data["leaders"][0]["teams"][0]["team"] == "A"
+    assert any(x["team"] == "A" and x["streak"] >= 3 for x in data["winning_streaks"])
+    assert (tmp_path / "out" / "fixtures.json").exists()
