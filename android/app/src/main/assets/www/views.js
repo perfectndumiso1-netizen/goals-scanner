@@ -524,11 +524,12 @@
     const collections = homeCollections(d);
     const inPlay = live.inPlay(); const cov = m.coverage || {};
     const safe = safeList('all').filter(sameDay);   // only matches played on this day — never future fixtures
-    const dayLabel = String(dayName(m.generated || '')).replace(/^Today · /, '');
+    const dayLabel = String(dayName(ymd(tzNow()))).replace(/^Today · /, '');
     const liveN = Array.isArray(state.liveAll) ? state.liveAll.length : inPlay.length;
     const genDt = parseLocal(m.generated || '');
     const ageMin = genDt ? Math.max(0, Math.round((tzNow() - genDt) / 60000)) : null;
     const hAlerts = Array.isArray(m.health_alerts) ? m.health_alerts : [];
+    const publicationOld = ageMin != null && ageMin > 90;
     const feedWarn = !!(m.odds_asof || hAlerts.length || (ageMin != null && ageMin > 65));
     const feedBadge = `<span class="tiny ${feedWarn ? 'warn' : 'good'}" style="margin-left:6px">● ${m.odds_asof ? 'Cached prices' : feedWarn ? 'Degraded feed' : 'Feed live'}</span>`;
     parts.push(`<div class="hero-row matchday-head"><div><div class="kicker">${esc(dayLabel)}</div><h1>Every match. More insight.</h1></div><span class="quality updated-pill">${icon('refresh', 'sm')} Updated ${esc(koTime(m.generated || ''))}${feedBadge}</span></div>`);
@@ -539,6 +540,7 @@
       ${matchdayStats(todayFixtures, safe, liveN)}
       <div class="matchday-foot"><span>Next update <b>${esc(koTime(m.next_run || ''))}</b></span><span class="coverage-line">${cov.priced || 0} priced${m.odds_asof ? ` · prices from ${esc(koTime(m.odds_asof))} (book refresh blocked)` : ' by Sportybet'}</span></div>
       ${inPlay.length ? `<div class="live-strip" data-tab-go="live"><span class="status-dot live"></span><div class="grow"><b>${inPlay.length} tracked in play</b> · ${inPlay.slice(0, 2).map((f) => { const s = live.for(f); return `${esc(f.home)} ${s.hg}–${s.ag} ${esc(f.away)}`; }).join(' · ')}${inPlay.length > 2 ? ' …' : ''}</div>${icon('next', 'sm')}</div>` : ''}</section>`);
+    if (publicationOld && todayFixtures.length === 0) parts.push(`<div class="card compact warn"><b>Today’s fixture update is delayed</b><div class="tiny muted">The latest publication is ${Math.round(ageMin)} minutes old. Today’s fixtures and selections may be incomplete until the next successful update.</div></div>`);
     if (state.homeTab !== 'eighty') { parts.push(matchInsightsCard(d)); parts.push(botdCard(true)); parts.push(strongMarketsCard(d)); }
     if (PR.APP_VERSION && settings.seenVersion !== PR.APP_VERSION) {
       parts.push(`<div class="card whatsnew"><div class="row"><div class="grow"><b>${icon('sparkle', 'sm')} New in PlayReport ${esc(PR.APP_VERSION)}</b></div><button class="link" id="wn-close">${icon('x')}</button></div>
