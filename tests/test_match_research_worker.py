@@ -23,6 +23,8 @@ def test_selection_price_maps_only_supported_codes():
     assert worker._selection_price("CAO35", markets) == 1.7
     assert worker._selection_price("KO35", markets) == 1.5
     assert worker._selection_price("CORRECT_SCORE_1_0", markets) is None
+    assert worker._selection_price("H", {"1X2": (2.1, None, 3.5)}) is None
+    assert worker._selection_price("O25", {"OU": {2.5: (1.8, None)}}) is None
 
 
 def test_modelled_options_requires_fresh_price_and_existing_probability():
@@ -82,3 +84,24 @@ def test_stale_scanner_publication_produces_no_research(tmp_path):
     result = worker.build_report(tmp_path, now)
     assert result["status"] == "stale_scan"
     assert result["matches"] == []
+
+def test_stale_context_fact_cannot_promote_strong_candidate(monkeypatch):
+    monkeypatch.setattr(worker.sporty, "fetch_event_market_catalog", lambda event_id: {
+        "status": "ok", "retrieved_at": "2026-12-13T12:00:00+00:00", "markets": [],
+        "normalized": {"OU": {1.5: (1.5, 2.4)}},
+    })
+    monkeypatch.setattr(worker, "_news_for", lambda team, country: [])
+    now = datetime.now(ZoneInfo("Africa/Johannesburg"))
+    fixture = {"id": "fixture-3", "home": "Home FC", "away": "Away FC", "country": "Test",
+               "kickoff": (now + timedelta(hours=3)).isoformat(), "q": "High",
+               "sportybet_event": {"id": "event-3"}}
+    detail = {"sels": [["O15", .8, .82, .78, 1.3, 0, 1, .02]],
+              "context": {"facts": [{"text": "Old injury report", "source": "Old source",
+                                     "url": "https://example.com/old", "retrieved_at": "2026-01-01T00:00:00Z",
+                                     "confidence": "press", "status": "stale"}]}}
+    result = worker._candidate_report({"fixture": "fixture-3", "sel": "O15", "label": "Over 1.5",
+                                       "odds": 1.3, "p": .8, "p_model": .82, "status": "primary",
+                                       "support": ["Strong recent goals sample"]},
+                                      fixture, detail, now, {})
+    assert result["decision"] == "Watchlist"
+    assert result["fresh_evidence_count"] == 0
