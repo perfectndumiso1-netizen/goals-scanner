@@ -33,7 +33,7 @@ def test_discover_visuals_are_responsive_and_respect_reduced_motion():
 def test_release_version_is_170():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
-    assert '?: "92").toInt()' in gradle
+    assert '?: "93").toInt()' in gradle
     assert '?: "1.7.6"' in gradle
     assert notes.startswith("## What’s new — Punter’s Paradise 1.7.6")
 
