@@ -439,7 +439,8 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         index.append(entry)
         for e in up[:FIXTURES_KEEP]:
             fx_rows.append({"ko": e["kickoff"].strftime("%Y-%m-%d %H:%M"), "home": e["home"], "away": e["away"],
-                            "league": entry["league"], "country": entry["country"], "slug": path.name})
+                            "league": entry["league"], "country": entry["country"], "slug": path.name,
+                            "eid": str(e.get("eid") or "") or None})
         detail = {"key": key, "country": entry["country"], "league": entry["league"], "season": entry["season"],
                   "fetched": entry["fetched"], "teams": entry["teams"], "played": entry["played"],
                   "teams_div": f"LS:{key}",  # the model pool's division for this stage = the team pages' key
