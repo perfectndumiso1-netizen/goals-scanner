@@ -23,6 +23,7 @@ def test_app_identity_and_saved_records_survive_rebrand():
     core = (WWW/'core.js').read_text()
     for key in ('pr_settings','pr_favs_full','pr_nav','pr_latest','pr_d:'):
         assert key in core
+    assert "fixture: f.fixture" in core  # native worker needs the selected fixture key for pick-alert filtering
     slip = (WWW/'slip.js').read_text()
     assert "'pr_tickets'" in slip and "'pr_slip'" in slip
     assert 'm.playreport' in (WWW/'export.js').read_text()
