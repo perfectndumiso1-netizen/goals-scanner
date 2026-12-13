@@ -134,8 +134,9 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
             if (slug.isBlank() || home.isBlank() || away.isBlank()) continue
             val ko = try { java.time.LocalDateTime.parse(koText, fmt) } catch (_: Exception) { continue }
             val minutes = java.time.Duration.between(now, ko).toMinutes()
-            // WorkManager's 15-minute cadence is inexact; a 30-minute window avoids missing a reminder.
-            if (minutes !in 0..30) continue
+            // Followed research teams are an explicit opt-in. Alert when their next fixture is today
+            // or tomorrow (up to 36h ahead); WorkManager runs inexactly about every 15 minutes.
+            if (minutes !in 0..(36 * 60)) continue
             var followedTeam: String? = null
             for (j in 0 until followed.length()) {
                 val w = followed.optJSONObject(j) ?: continue
@@ -150,8 +151,10 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
             val dedupe = "team_ko_" + ("$slug|$koText|$home|$away").hashCode()
             if (prefs.getBoolean(dedupe, false)) continue
             edit.putBoolean(dedupe, true)
+            val dayLabel = if (ko.toLocalDate() == now.toLocalDate()) "today" else "tomorrow"
+            val eta = if (minutes < 60) "in $minutes min" else "in ${minutes / 60}h ${minutes % 60}m"
             Notifier.notify(ctx, Notifier.CH_KICKOFF, 9000 + (dedupe.hashCode() and 0x0fff),
-                "⏰ $followedTeam plays in $minutes min", "$home v $away · $league · $country · $koText", "leagues")
+                "⚽ $followedTeam plays $dayLabel", "$home v $away · $league · $country · $koText ($eta)", "leagues")
         }
         edit.apply()
     }
@@ -173,7 +176,8 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         val favs = try { JSONArray(prefs.getString("str_favs", "[]") ?: "[]") } catch (e: Exception) { JSONArray() }
         val want = HashSet<String>()
         val tnWant = HashSet<String>()
-        meta.optJSONArray("tracked_eids")?.let { for (i in 0 until it.length()) want.add(it.getString(i)) }
+        // Match-event notifications are deliberately limited to the user's own favourites and ticket legs.
+        // Do not subscribe to the scanner's broad tracked_eids list: it is not an explicit user choice.
         val mine = ArrayList<JSONObject>()      // favourites + ticket legs: kick-off reminders
         for (i in 0 until tickets.length()) {
             val legs = tickets.getJSONObject(i).optJSONArray("legs") ?: continue
