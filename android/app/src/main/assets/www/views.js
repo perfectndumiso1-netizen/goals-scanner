@@ -836,7 +836,7 @@
     if (!lst.length) parts.push(`<div class="card empty">${filt === 'fav' ? 'No favourite matches yet — open a match and tap ☆ in its header.' : filt === 'analysed' && !q ? 'No analysed matches for today yet.' : filt === 'today' && !q ? 'No fixtures for today yet.' : `No matches found${q ? ` for “${esc(q)}”` : ''}.`}</div>`);
     else if (mode === 'time') {
       lst = lst.slice().sort((a, b) => key === 'ko' ? a.kickoff.localeCompare(b.kickoff) || a.competition.localeCompare(b.competition) : key === 'safe' ? best(b) - best(a) : key === 'H' ? (b.x12[0] || 0) - (a.x12[0] || 0) : (b.p[key] || 0) - (a.p[key] || 0));
-      const max = state.expanded.matches ? lst.length : 250; let lastDay = null, lastHour = null;
+      const max = lst.length; let lastDay = null, lastHour = null;
       lst.slice(0, max).forEach((f) => {
         const day = f.kickoff.slice(0, 10), hour = f.kickoff.slice(11, 13) + ':00';
         if (key === 'ko' && day !== lastDay) { if (lastDay) parts.push('</div>'); parts.push(`<h2 class="section">${esc(dayName(day))}</h2><div class="card compact">`); lastDay = day; lastHour = null; }
@@ -846,7 +846,7 @@
         parts.push(matchRow(f, { live: s, short: true, sub: matchSub(f, true), right: matchRight(f, s) }));
       });
       if (lastDay) parts.push('</div>');
-      if (lst.length > max) parts.push(`<button class="btn wide" data-more="matches">Show all ${lst.length}</button>`);
+      
     } else {
       // country -> competition accordions
       const byC = {}; lst.forEach((f) => { (byC[f.country] = byC[f.country] || {}); (byC[f.country][f.competition] = byC[f.country][f.competition] || []).push(f); });
