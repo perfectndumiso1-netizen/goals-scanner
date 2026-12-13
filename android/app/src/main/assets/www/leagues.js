@@ -117,15 +117,22 @@
     if (PR.native && PR.native.setString) { try { PR.native.setString('team_watchlist', raw); } catch (_) { /* browser preview */ } }
   }
   function watchKey(x) { return String(x.slug || '') + '|' + String(x.team || ''); }
-  function intelTeamRow(x, kind) {
+  function intelTeamRow(x, kind, followingView) {
     const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
     const streak = kind ? (kind === 'W' ? 'W' : 'L') + x.streak : '';
-    const last = x.last ? `Last: ${x.last.ko} · ${x.last.gf}-${x.last.ga} vs ${x.last.opponent}` : '';
+    const last = x.last ? `Last result: ${x.last.gf}-${x.last.ga} vs ${x.last.opponent} · ${x.last.ko}` : '';
+    const pct = x.p > 0 ? Math.max(0, Math.min(100, Math.round((x.pts || 0) / (x.p * 3) * 100))) : 0;
+    const next = x.next ? `<div class="tiny" style="margin-top:5px"><b>Next:</b> ${esc(x.next.ko)} · ${esc(x.next.home)} v ${esc(x.next.away)}</div>` : `<div class="tiny muted" style="margin-top:5px">Next fixture not published</div>`;
+    const action = followingView
+      ? `<button class="btn sm" data-unwatch-team="${esc(watchKey(x))}">Unfollow</button>`
+      : `<button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button>`;
     return `<div class="lg-row"><div class="lg-ic">${badge(x.team, null, 25)}</div>
       <div class="grow tap" data-intel-team="${esc(x.team)}" data-intel-country="${esc(x.country || '')}" data-intel-div="${esc(x.teams_div || '')}">
-        <div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div>
-        <div class="tiny muted">${kind ? `<b class="${kind === 'W' ? 'good' : 'bad'}">${streak}</b> · ` : ''}${esc(last)} · Form ${esc(x.form || 'N/A')}</div>
-      </div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
+        <div class="row" style="gap:6px;align-items:center"><div class="b">${esc(x.team)}</div>${kind ? `<b class="${kind === 'W' ? 'good' : 'bad'}">${streak}</b>` : ''}<span class="tiny muted">${x.pos ? '#' + x.pos : ''}</span></div>
+        <div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)} · ${x.p || 0} played · ${x.pts || 0} pts · W${x.w || 0} D${x.d || 0} L${x.l || 0} · GD ${(x.gd || 0) > 0 ? '+' : ''}${x.gd || 0}</div>
+        <div class="row" style="gap:6px;margin-top:5px;align-items:center"><div class="grow" style="height:6px;background:var(--line);border-radius:8px;overflow:hidden"><div style="height:6px;width:${pct}%;background:var(--green,#22c55e);border-radius:8px"></div></div><span class="tiny muted">${pct}% pts</span></div>
+        <div class="tiny muted">${esc(last)} · Form ${esc(x.form || 'N/A')}</div>${next}
+      </div>${action}</div>`;
   }
   function intelligenceTab(parts) {
     const wireTop = () => Array.from(document.querySelectorAll('[data-lgtab]')).forEach((b) => { b.onclick = () => { state.lgTab = b.dataset.lgtab; PR.render(); window.scrollTo(0, 0); }; });
@@ -153,7 +160,7 @@
           ${(l.teams || []).filter((t) => matches({...t,league:l.league,country:l.country})).map((t) => {
             const x = {...t, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div};
             const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
-            return `<div class="lg-row"><div class="lg-ic"><b>#${t.pos}</b></div><div class="grow tap" data-intel-team="${esc(t.team)}" data-intel-country="${esc(l.country)}" data-intel-div="${esc(l.teams_div || '')}"><div class="b">${badge(t.team,null,22)} ${esc(t.team)}</div><div class="tiny muted">${t.p} played · ${t.pts} pts · GD ${t.gd > 0 ? '+' : ''}${t.gd} · Form ${esc(t.form || 'N/A')}</div></div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
+            return intelTeamRow(x, null);
           }).join('')}</div>`);
       });
     } else if (tab === 'winning' || tab === 'losing') {
@@ -161,12 +168,22 @@
       const rows = (tab === 'winning' ? data.winning_streaks : data.losing_streaks || []).filter(matches);
       parts.push(`<div class="card tiny muted">${kind === 'W' ? 'Winning' : 'Losing'} runs are consecutive results in that competition’s current season. A draw or opposite result ends the run. Only runs of 3 or more matches are listed.</div>`);
       if (!rows.length) parts.push(`<div class="card empty">No ${kind === 'W' ? 'winning' : 'losing'} streaks of 3+ matches in the published data.</div>`);
-      rows.slice(0, 150).forEach((x) => parts.push(`<div class="card compact">${intelTeamRow(x,kind)}</div>`));
+      const grouped = new Map();
+      rows.forEach((x) => { const key = x.country + '|' + x.league; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(x); });
+      Array.from(grouped.entries()).sort((a,b) => a[0].localeCompare(b[0])).forEach(([key, teams]) => {
+        const first = teams[0];
+        parts.push(`<div class="card compact"><div class="comp-head">${flag(first.country)} ${esc(first.league)} <span class="tiny muted">${esc(first.country)}</span></div>${teams.map((x) => intelTeamRow(x,kind)).join('')}</div>`);
+      });
     } else {
       const rows = teamWatchlist();
-      parts.push(`<div class="card tiny muted">Follow teams here to receive a kick-off reminder within 30 minutes of their next published fixture. Background checks run about every 15 minutes, so delivery time can vary. ${rows.length}/100 teams followed.</div>`);
+      parts.push(`<div class="card tiny muted">Follow a team to receive one reminder when its next fixture is scheduled for today or tomorrow. Background checks run about every 15 minutes, so delivery time can vary. ${rows.length}/100 teams followed.</div>`);
       if (!rows.length) parts.push('<div class="card empty">You are not following any teams yet. Use Follow beside a team in League Leaders or a streak list.</div>');
-      rows.forEach((x) => parts.push(`<div class="card compact"><div class="lg-row"><div class="lg-ic">${badge(x.team,null,24)}</div><div class="grow"><div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div></div><button class="btn sm" data-unwatch-team="${esc(watchKey(x))}">Unfollow</button></div></div>`));
+      const allDetails = [...(data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t, team:t.team, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div}))), ...(data.winning_streaks || []), ...(data.losing_streaks || [])];
+      rows.forEach((x) => {
+        const detail = allDetails.find((d) => watchKey(d) === watchKey(x));
+        const full = detail ? {...x, ...detail} : x;
+        parts.push(`<div class="card compact">${intelTeamRow(full, null, true)}</div>`);
+      });
     }
     view().innerHTML = parts.join('');
     wireTop();
@@ -283,13 +300,23 @@
     const dayParts = [];
     for (const day of days) {
       const list = byDay[day];
-      dayParts.push(`<div class="comp-head">${esc(dayName(day))} · ${list.length}</div><table class="tbl" style="margin-top:2px">${list.map((f) => `<tr class="tap" data-lgfx2="1" data-day="${esc(String(f.ko).slice(0, 10))}" data-home="${esc(f.home)}" data-away="${esc(f.away)}" data-slug="${esc(f.slug)}"><td class="tiny muted nowrap">${esc(koTime(f.ko))}</td><td><div class="res-line">${badge(f.home, null, 20)}<span class="tm">${esc(f.home)}</span><span class="sc muted">v</span><span class="tm">${esc(f.away)}</span>${badge(f.away, null, 20)}</div><div class="tiny muted">${flag(f.country)} ${esc(f.league)}${inWin(f) ? ' · <b class="good">in today&#8217;s analysis</b>' : ''}</div></td></tr>`).join('')}</table>`);
+      dayParts.push(`<div class="comp-head">${esc(dayName(day))} · ${list.length}</div><table class="tbl" style="margin-top:2px">${list.map((f) => {
+        const fixtureId = `${String(f.ko).slice(0, 10)}|${f.country}|${f.home}|${f.away}`;
+        return `<tr class="tap" data-lgfx2="1" data-day="${esc(String(f.ko).slice(0, 10))}" data-home="${esc(f.home)}" data-away="${esc(f.away)}" data-slug="${esc(f.slug)}"><td class="tiny muted nowrap">${esc(koTime(f.ko))}</td><td><div class="res-line">${badge(f.home, null, 20)}<span class="tm">${esc(f.home)}</span><span class="sc muted">v</span><span class="tm">${esc(f.away)}</span>${badge(f.away, null, 20)}</div><div class="tiny muted">${flag(f.country)} ${esc(f.league)}${inWin(f) ? ' · <b class="good">in today&#8217;s analysis</b>' : ''}</div></td><td style="width:34px"><button type="button" class="icon-btn" data-lg-fav="1" data-fav-id="${esc(fixtureId)}" data-fav-eid="${esc(f.eid || '')}" data-fav-ko="${esc(f.ko)}" data-fav-home="${esc(f.home)}" data-fav-away="${esc(f.away)}" data-fav-league="${esc(f.league)}" data-fav-country="${esc(f.country)}" aria-label="Favourite fixture">${PR.isFav(fixtureId) ? '★' : '☆'}</button></td></tr>`;
+      }).join('')}</table>`);
     }
     if (days.length) parts.push(`<div class="card compact">${dayParts.join('')}</div>`);
     parts.push(`<div class="tiny muted" style="margin:10px 4px 18px">Same public live-score archive as the league pages · updated every 30 minutes with each scan.</div>`);
     view().innerHTML = parts.join('');
-    $$('[data-lgfx2]').forEach((el) => {
-      el.onclick = () => {
+    $('[data-lg-fav]').forEach((b) => {
+      b.onclick = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        PR.toggleFavRecord({id:b.dataset.favId, eid:b.dataset.favEid, ko:b.dataset.favKo, home:b.dataset.favHome,
+          away:b.dataset.favAway, league:b.dataset.favLeague, country:b.dataset.favCountry});
+      };
+    });
+    $('[data-lgfx2]').forEach((el) => {
+      el.onclick = (e) => { if (e.target.closest('[data-lg-fav]')) return;
         const day = el.dataset.day, home = el.dataset.home, away = el.dataset.away;
         const w = (state.data.fixtures || []).find((f) => f.kickoff.slice(0, 10) === day && ((f.home === home && f.away === away) || (f.home === away && f.away === home)));
         if (w) PR.openMatch(w.id, w.d); else PR.openLeague(el.dataset.slug);

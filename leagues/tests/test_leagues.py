@@ -195,7 +195,8 @@ def test_build_publishes_app_wide_fixtures_list(tmp_path):
     assert fx["days"] == leagues.FIXTURES_INDEX_DAYS
     assert fx["count"] == len(fx["fixtures"]) == 1
     assert fx["fixtures"][0] == {"ko": "2026-09-02 15:00", "home": "A", "away": "B",
-                                 "league": "League", "country": "Test", "slug": "test__league.json"}
+                                 "league": "League", "country": "Test", "slug": "test__league.json",
+                                 "eid": "9001"}
     det = json.loads((tmp_path / "out" / "test__league.json").read_text())
     assert len(det["fixtures"]) == 2          # the league page keeps the whole coverage window
     ks = [r["ko"] for r in fx["fixtures"]]

@@ -1,7 +1,11 @@
-## What’s new — Punter’s Paradise 1.7.2
+## What’s new — Punter’s Paradise 1.7.3
 
-- **Team Intelligence.** Browse the top three teams in every eligible active league, using current-season standings only.
-- **Winning and losing streaks.** See current league-specific runs of three or more consecutive wins or defeats, with the latest result and date. Draws break a run.
-- **Follow your teams.** Follow or unfollow clubs from League Leaders and streak lists. Receive a deduplicated kick-off reminder for followed teams when their next published fixture is approaching.
-- **Branded notifications.** Replace the generic football status icon with a monochrome crowned-shield Punter’s Paradise mark. Notification sound previews remain available, and Android channel settings let you choose sounds installed on your phone or change vibration/silent settings.
-- **Preservation.** Existing favourites, tickets, settings, prediction calculations, package ID (com.playreport.app), and release signing identity are retained. Install over the existing app; do not uninstall first.
+- **Team Research, organised.** League Leaders, Winning Streaks and Losing Streaks are clearly grouped by competition instead of appearing as an undifferentiated list.
+- **Team performance context.** Each researched club shows current league position, played and W-D-L record, points, goal difference, recent form, and a points-earned performance bar.
+- **Next fixtures.** League leaders and streak teams show their next published fixture. Followed teams retain the same performance and fixture context.
+- **Today/tomorrow team reminders.** Following a team sends one deduplicated reminder for its next fixture scheduled today or tomorrow. Background checks run approximately every 15 minutes.
+- **Favourite any fixture.** A star control is available on match rows and the all-competitions fixtures list, including upcoming fixtures outside the daily analysis window.
+- **Notification control.** Goal, half-time and full-time alerts are limited to explicitly favourited fixtures and ticket legs; new high-probability pick alerts are shown only for favourited fixtures. The scanner’s broad tracked-fixture list no longer subscribes the phone to match-event alerts.
+- **Navigation.** The header menu now uses the three-line hamburger icon.
+- **Refresh cadence.** Team Research is rebuilt with the worldwide scan every 30 minutes; this reuses the scanner’s existing archive and does not add a separate high-volume crawl.
+- **Preservation.** Existing package ID (com.playreport.app), signing identity, tickets, settings and prediction calculations are retained. Install over the existing app; do not uninstall first.
