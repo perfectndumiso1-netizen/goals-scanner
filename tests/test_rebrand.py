@@ -23,6 +23,7 @@ def test_app_identity_and_saved_records_survive_rebrand():
     core = (WWW/'core.js').read_text()
     for key in ('pr_settings','pr_favs_full','pr_nav','pr_latest','pr_d:'):
         assert key in core
+    assert "fixture: f.fixture" in core  # native worker needs the selected fixture key for pick-alert filtering
     slip = (WWW/'slip.js').read_text()
     assert "'pr_tickets'" in slip and "'pr_slip'" in slip
     assert 'm.playreport' in (WWW/'export.js').read_text()
@@ -116,8 +117,8 @@ def test_release_filename_version_and_upgrade_safeguards():
     gradle = (ROOT/'android/app/build.gradle.kts').read_text()
     local_version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
     release_version = re.search(r'APP_VERSION_NAME: "(\d+\.\d+\.\d+)"', wf).group(1)
-    assert local_version == "1.7.3"  # local/offline Gradle fallback; CI supplies the release version
-    assert release_version == "1.7.3"
+    assert local_version == "1.7.4"  # local/offline Gradle fallback; CI supplies the release version
+    assert release_version == "1.7.4"
     assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
     assert f'Punter’s Paradise {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
     assert '--title "Punter’s Paradise v${APP_VERSION_NAME}"' in wf
