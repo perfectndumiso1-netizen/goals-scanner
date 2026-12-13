@@ -26,14 +26,14 @@ def _write_payload(tmp_path, *, points=48, leaders=True):
     (tmp_path / "insights.json").write_text(
         json.dumps({
             "generated": "2026-12-13 10:00",
-            "league_count": 1,
+            "league_count": 1 if leaders else 0,
             "leader_count": len(leader_rows),
-            "leaders": [{
+            "leaders": ([{
                 "slug": "spain__laliga.json",
                 "country": "Spain",
                 "league": "LaLiga",
                 "teams": leader_rows,
-            }],
+            }] if leaders else []),
         }),
         encoding="utf-8",
     )
