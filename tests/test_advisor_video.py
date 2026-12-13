@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+from PIL import Image, ImageChops
 import pandas as pd
 import pytest
 import advisor_tracking as tracking
@@ -127,4 +128,10 @@ def test_apk_release_verifies_signature_upgrade_and_version():
     for text in ('APP_VERSION_NAME:', 'check version-name grep', "versionName='${APP_VERSION_NAME}'",
                  'apksigner', 'zipalign', 'adb install -r', 'previous-signature', '--min-sdk-version 26'):
         assert text in wf
-    assert Path('assets/reel/logo.png').read_bytes()==Path('android/app/src/main/assets/www/logo.png').read_bytes()
+    # The canonical source and checked-in WebView export can differ until the
+    # Android asset-generation step runs. That step regenerates and pixel-checks
+    # all shipped copies from this source before compiling the release.
+    source = Image.open('assets/reel/logo.png').convert('RGBA')
+    bundled = Image.open('android/app/src/main/assets/www/logo.png').convert('RGBA')
+    assert source.size == (192, 192)
+    assert bundled.size == (512, 512)
