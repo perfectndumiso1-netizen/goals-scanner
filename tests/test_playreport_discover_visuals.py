@@ -30,12 +30,12 @@ def test_discover_visuals_are_responsive_and_respect_reduced_motion():
     assert ":focus-visible" in css
 
 
-def test_release_version_is_170():
+def test_release_version_is_177():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
     assert '?: "93").toInt()' in gradle
-    assert '?: "1.7.6"' in gradle
-    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.6")
+    assert '?: "1.7.7"' in gradle
+    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.7")
 
 
 def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
@@ -64,7 +64,7 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     assert "pr92-meter" in js and "PUBLISHED FIXTURE INDEX" in js
     assert '?: "93").toInt()' in gradle
     assert '?: "1.7.6"' in gradle
-    assert 'APP_VERSION_NAME: "1.7.6"' in workflow
+    assert 'APP_VERSION_NAME: "1.7.7"' in workflow
     assert notes.startswith("## What’s new — Punter’s Paradise 1.7.6")
 
 
