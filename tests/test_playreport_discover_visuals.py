@@ -57,7 +57,7 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     workflow = (ROOT / ".github/workflows/build-app.yml").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
     assert "redesign-v3.css?v=1.6.94" in html
-    assert 'src="redesign-v3.js"' in html
+    assert 'src="redesign-v3.js?v=1.6.94"' in html
     assert "PR.views[tab]" in js
     assert ".v2-pagehead" in css and ".v2-analysis-lead" in css
     assert ".v2-live-event" in css and ".v2-library-grid" in css
@@ -66,3 +66,17 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     assert '?: "1.6.92"' in gradle
     assert 'APP_VERSION_NAME: "1.6.94"' in workflow
     assert notes.startswith("## What’s new — PlayReport 1.6.94")
+
+
+def test_league_standings_fit_mobile_width_and_show_complete_table():
+    leagues = (WWW / "leagues.js").read_text()
+    css = (WWW / "mobile-quality-v3.css").read_text()
+    assert 'class="tbl head table league-standings"' in leagues
+    assert "min-width:560px" not in leagues
+    assert ".league-standings" in css
+
+
+def test_all_upcoming_league_fixtures_render_without_a_hidden_page_cap():
+    leagues = (WWW / "leagues.js").read_text()
+    assert "const CAP = state.lgFxShow || 120" not in leagues
+    assert "lg-fx-more" not in leagues
