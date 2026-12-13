@@ -120,11 +120,15 @@
   function intelTeamRow(x, kind) {
     const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
     const streak = kind ? (kind === 'W' ? 'W' : 'L') + x.streak : '';
-    const last = x.last ? `Last: ${x.last.ko} · ${x.last.gf}-${x.last.ga} vs ${x.last.opponent}` : '';
+    const last = x.last ? `Last result: ${x.last.gf}-${x.last.ga} vs ${x.last.opponent} · ${x.last.ko}` : '';
+    const pct = x.p > 0 ? Math.max(0, Math.min(100, Math.round((x.pts || 0) / (x.p * 3) * 100))) : 0;
+    const next = x.next ? `<div class="tiny" style="margin-top:5px"><b>Next:</b> ${esc(x.next.ko)} · ${esc(x.next.home)} v ${esc(x.next.away)}</div>` : `<div class="tiny muted" style="margin-top:5px">Next fixture not published</div>`;
     return `<div class="lg-row"><div class="lg-ic">${badge(x.team, null, 25)}</div>
       <div class="grow tap" data-intel-team="${esc(x.team)}" data-intel-country="${esc(x.country || '')}" data-intel-div="${esc(x.teams_div || '')}">
-        <div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div>
-        <div class="tiny muted">${kind ? `<b class="${kind === 'W' ? 'good' : 'bad'}">${streak}</b> · ` : ''}${esc(last)} · Form ${esc(x.form || 'N/A')}</div>
+        <div class="row" style="gap:6px;align-items:center"><div class="b">${esc(x.team)}</div>${kind ? `<b class="${kind === 'W' ? 'good' : 'bad'}">${streak}</b>` : ''}<span class="tiny muted">${x.pos ? '#' + x.pos : ''}</span></div>
+        <div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)} · ${x.p || 0} played · ${x.pts || 0} pts · W${x.w || 0} D${x.d || 0} L${x.l || 0} · GD ${(x.gd || 0) > 0 ? '+' : ''}${x.gd || 0}</div>
+        <div class="row" style="gap:6px;margin-top:5px;align-items:center"><div class="grow" style="height:6px;background:var(--line);border-radius:8px;overflow:hidden"><div style="height:6px;width:${pct}%;background:var(--green,#22c55e);border-radius:8px"></div></div><span class="tiny muted">${pct}% pts</span></div>
+        <div class="tiny muted">${esc(last)} · Form ${esc(x.form || 'N/A')}</div>${next}
       </div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
   }
   function intelligenceTab(parts) {
@@ -153,7 +157,7 @@
           ${(l.teams || []).filter((t) => matches({...t,league:l.league,country:l.country})).map((t) => {
             const x = {...t, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div};
             const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
-            return `<div class="lg-row"><div class="lg-ic"><b>#${t.pos}</b></div><div class="grow tap" data-intel-team="${esc(t.team)}" data-intel-country="${esc(l.country)}" data-intel-div="${esc(l.teams_div || '')}"><div class="b">${badge(t.team,null,22)} ${esc(t.team)}</div><div class="tiny muted">${t.p} played · ${t.pts} pts · GD ${t.gd > 0 ? '+' : ''}${t.gd} · Form ${esc(t.form || 'N/A')}</div></div><button class="btn sm ${watched ? '' : 'primary'}" data-watch-team="${esc(watchKey(x))}">${watched ? 'Following ✓' : '＋ Follow'}</button></div>`;
+            return intelTeamRow(x, null);
           }).join('')}</div>`);
       });
     } else if (tab === 'winning' || tab === 'losing') {
@@ -161,7 +165,12 @@
       const rows = (tab === 'winning' ? data.winning_streaks : data.losing_streaks || []).filter(matches);
       parts.push(`<div class="card tiny muted">${kind === 'W' ? 'Winning' : 'Losing'} runs are consecutive results in that competition’s current season. A draw or opposite result ends the run. Only runs of 3 or more matches are listed.</div>`);
       if (!rows.length) parts.push(`<div class="card empty">No ${kind === 'W' ? 'winning' : 'losing'} streaks of 3+ matches in the published data.</div>`);
-      rows.slice(0, 150).forEach((x) => parts.push(`<div class="card compact">${intelTeamRow(x,kind)}</div>`));
+      const grouped = new Map();
+      rows.forEach((x) => { const key = x.country + '|' + x.league; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(x); });
+      Array.from(grouped.entries()).sort((a,b) => a[0].localeCompare(b[0])).forEach(([key, teams]) => {
+        const first = teams[0];
+        parts.push(`<div class="card compact"><div class="comp-head">${flag(first.country)} ${esc(first.league)} <span class="tiny muted">${esc(first.country)}</span></div>${teams.map((x) => intelTeamRow(x,kind)).join('')}</div>`);
+      });
     } else {
       const rows = teamWatchlist();
       parts.push(`<div class="card tiny muted">Follow teams here to receive a kick-off reminder within 30 minutes of their next published fixture. Background checks run about every 15 minutes, so delivery time can vary. ${rows.length}/100 teams followed.</div>`);
