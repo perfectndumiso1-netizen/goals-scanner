@@ -61,6 +61,29 @@ def _selection_price(code: str, markets: dict) -> float | None:
     return None
 
 
+def _selection_label(code: str, home: str, away: str) -> str:
+    code = str(code or "").upper()
+    if code == "H":
+        return f"{home} to win"
+    if code == "D":
+        return "Draw"
+    if code == "A":
+        return f"{away} to win"
+    if code == "BTTS":
+        return "Both teams to score"
+    if code.startswith("O") and code[1:].isdigit():
+        return f"Over {int(code[1:]) / 10:g} total goals"
+    if code.startswith("CHO") and code[3:].isdigit():
+        return f"{home} over {int(code[3:]) / 10:g} corners"
+    if code.startswith("CAO") and code[3:].isdigit():
+        return f"{away} over {int(code[3:]) / 10:g} corners"
+    if code.startswith("CO") and code[2:].isdigit():
+        return f"Over {int(code[2:]) / 10:g} total corners"
+    if code.startswith("KO") and code[2:].isdigit():
+        return f"Over {int(code[2:]) / 10:g} total bookings"
+    return code
+
+
 def _market_floor(code: str, rules: dict) -> float:
     bars = rules.get("bars_by_selection") or {}
     if code in bars:
@@ -201,6 +224,8 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
                 "modelled_options": [], "findings": [], "risks": ["Current SportyBet odds could not be verified."], "sources": []}
 
     options = _modelled_options(detail, catalog.get("normalized") or {}, rules)
+    for option in options:
+        option["label"] = _selection_label(option["selection"], home, away)
     facts = [_serial_fact(x) for x in ((detail.get("context") or {}).get("facts") or [])
              if isinstance(x, dict) and x.get("text")]
     headlines = _news_for(home, country) + _news_for(away, country)
@@ -238,7 +263,8 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
     selected = options[0] if options else None
     if selected:
         selected = dict(selected)
-        selected["label"] = candidate.get("label") if selected["selection"] == candidate.get("sel") else selected["selection"]
+        if selected["selection"] == candidate.get("sel"):
+            selected["label"] = candidate.get("label") or selected["label"]
         selected["why_selected"] = (
             f"Among the scanner's supported, currently priced selections, this option ranked highest by "
             f"the model's expected return at the refreshed SportyBet price ({selected['model_expected_value']:+.1%})."
