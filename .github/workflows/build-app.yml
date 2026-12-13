@@ -57,6 +57,9 @@ jobs:
         run: |
           node --check android/app/src/main/assets/www/redesign-v2.js
           node --check android/app/src/main/assets/www/trains.js
+          node --check android/app/src/main/assets/www/leagues.js
+          node --check android/app/src/main/assets/www/pages.js
+          node --check android/app/src/main/assets/www/core.js
           python - <<'PY'
           from pathlib import Path
           root = Path("android/app/src/main/assets/www")
