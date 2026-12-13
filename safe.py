@@ -81,7 +81,7 @@ SAFE_GROUPS = ("goals", "btts", "corners", "cards")
 # v5: overs only — no "under x goals / corners / cards", no "team under", no "no BTTS" (user decision)
 OVERS_ONLY = True
 
-# A team-to-score recommendation must have recent scoring support, including at its actual venue.
+# A team-goal recommendation must have recent scoring support, including at its actual venue.
 # This is an eligibility filter only; it never changes the probability produced by the model.
 TEAM_GOAL_MARKETS = frozenset(("HO05", "AO05", "HO15", "AO15"))
 TEAM_GOAL_LAST_N = 5
@@ -199,7 +199,7 @@ def team_goal_form_ok(r, sel: str) -> bool:
 # Blocks of the "Bets of the day" card, in display order. A block shows only the bets that meet its
 # threshold that day (1-2 is fine, never padded); a block that has no qualifying bet is hidden.
 # `thr` is the section's default floor; a selection the policy names (1X2, Over 2.5 and BTTS: 55%) starts from its own floor
-# (policy.min_p). 2026-10-17: team goals left the Over 1.5 section; unders no longer exist upstream (policy.py).
+# (policy.min_p). Team goals now have a separate, stricter group; unders no longer exist upstream (policy.py).
 BOTD_GROUPS = [
     ("result", "1X2", lambda sel: sel in ("H", "D", "A"), 0.70, 5),
     ("o25", "Total Goals · Over 2.5", lambda sel: sel == "O25", 0.70, 7),
@@ -415,7 +415,7 @@ def selections(r) -> list[Sel]:
 
     def add(code, p_model, p_sb=None, odds=None, p_published=None):
         if not policy.allowed(code):
-            return      # market policy (2026-10-17): no team goals, no double chance, no unders in any market
+            return      # market policy (2026-10-17): strict team-goal gates, no double chance, no unders in any market
         if not _valid(p_model):
             return
         price = float(odds) if odds and odds > 1 else None
@@ -695,7 +695,7 @@ def bet_id(match_date: str, home: str, away: str, sel: str) -> str:
 def botd_candidates(rows: list, now: datetime, signal=None) -> list[Bet]:
     """Selections eligible for the day card: priced, overs only, model probability at or above the section
     threshold — odds never filter (no minimum price, market disagreements included; user decision 2026-10-01).
-    Team-to-score picks need the shared recent-form gate; 1X2 / BTTS / Over 2.5 need `signal(r, sel)`."""
+    Team-goal picks need the shared recent-form and price gates; 1X2 / BTTS / Over 2.5 need `signal(r, sel)`."""
     start = now + timedelta(minutes=10)
     out: list[Bet] = []
     for r in rows:
