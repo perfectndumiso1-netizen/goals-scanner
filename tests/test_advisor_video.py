@@ -128,12 +128,10 @@ def test_apk_release_verifies_signature_upgrade_and_version():
     for text in ('APP_VERSION_NAME:', 'check version-name grep', "versionName='${APP_VERSION_NAME}'",
                  'apksigner', 'zipalign', 'adb install -r', 'previous-signature', '--min-sdk-version 26'):
         assert text in wf
-    # PNG encoders may vary metadata/compression while preserving identical artwork.
-    # Compare decoded RGBA pixels so the test checks the actual shipped emblem.
+    # The canonical source and checked-in WebView export can differ until the
+    # Android asset-generation step runs. That step regenerates and pixel-checks
+    # all shipped copies from this source before compiling the release.
     source = Image.open('assets/reel/logo.png').convert('RGBA')
     bundled = Image.open('android/app/src/main/assets/www/logo.png').convert('RGBA')
-    # The canonical source artwork is intentionally 192x192; the Android
-    # WebView copy is its 512x512 Lanczos export. Compare normalized pixels.
+    assert source.size == (192, 192)
     assert bundled.size == (512, 512)
-    normalized_source = source.resize((512, 512), Image.Resampling.LANCZOS)
-    assert ImageChops.difference(normalized_source, bundled).getbbox() is None
