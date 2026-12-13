@@ -111,12 +111,12 @@
     const before = PR.state.data && PR.state.data._loadedAt || 0;
     try { await PR.loadData(true); } catch (_) { /* loadData retains the last published copy */ }
     const after = PR.state.data && PR.state.data._loadedAt || 0;
-    if (before && after === before) {
+    if (!after || (before && after === before)) {
       PR.toast('A fresh publication could not be confirmed. Refresh the analysis before building trains.');
       render(); return;
     }
     const pool = researchPool();
-    if (!pool.days.length || !pool.rows.length) { PR.toast('No complete seven-day priced research pool is available yet. Refresh the analysis and try again.'); return; }
+    if (!pool.days.length || !pool.rows.length) { PR.toast('No complete seven-day priced research pool is available yet. Refresh the analysis and try again.'); render(); return; }
     const names = ['Paradise Express', 'Emerald Express', 'Lime Line'];
     const outputs = names.map((name, i) => {
       const a = assemble(pool, i);
