@@ -1,6 +1,4 @@
 """The app's actionable selection board must contain only real Sportybet prices."""
-import math
-
 import appdata
 
 
@@ -33,6 +31,7 @@ def test_app_publishes_only_actionable_selections_and_board_prices():
     assert '"sels": [[d["sel"]' in source
     assert 'for d in recommended_sels]' in source
     assert '"bo": _board(recommended_sels)' in source
+    assert '"audit_sels": [[d["sel"]' in source
 
 
 def test_train_cards_do_not_show_combined_odds_without_a_ticket():
