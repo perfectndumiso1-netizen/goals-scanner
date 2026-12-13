@@ -18,7 +18,7 @@ TEAM_GOALS = ["HO05", "AO05", "HO15", "AO15", "HU15", "AU15"]
 DOUBLE_CHANCE = ["1X", "12", "X2"]
 CARDS = ["KO35", "KU95", "KHO25", "KAU25", "KO55"]
 BTTS = ["BTTS", "NBTTS"]
-DROPPED_2026_10_27 = TEAM_GOALS + DOUBLE_CHANCE + ["KHO25", "KAU25", "NBTTS", "O05"]
+DROPPED_2026_10_27 = DOUBLE_CHANCE + ["KHO25", "KAU25", "NBTTS", "O05"]
 
 
 def test_every_under_in_every_market_is_recognised():
@@ -36,8 +36,9 @@ def test_team_goals_are_not_confused_with_team_corners_or_cards():
 
 
 def test_policy_allows_exactly_the_focus_markets():
-    # Team bookings and all unders remain refused; total bookings overs and priced BTTS are restored.
-    assert [c for c in UNDERS + DOUBLE_CHANCE + ["KHO25", "KAU25"] + ["NBTTS"] + TEAM_GOALS + ["O05"] if policy.allowed(c)] == []
+    # Team bookings and all unders remain refused; team goals, priced BTTS and total bookings are restored.
+    assert [c for c in UNDERS + DOUBLE_CHANCE + ["KHO25", "KAU25", "NBTTS", "O05"] if policy.allowed(c)] == []
+    assert all(policy.allowed(c) for c in ("HO05", "AO05", "HO15", "AO15"))
     assert policy.allowed("BTTS") and policy.allowed("KO35")
     for code in ("O15", "O25", "O35", "O45", "O55", "H", "D", "A", "CO85", "CO105", "CHO35", "CAO35"):
         assert policy.allowed(code), code
@@ -156,9 +157,9 @@ def test_botd_over15_keeps_its_70_percent_and_never_carries_team_goals():
     assert "O15" not in sels
     sels = {b.sel for b in _cands(_bet_row({"O15": 0.80}))}
     assert "O15" in sels and not (sels & set(TEAM_GOALS))
-    # the section list follows result-first priority; team goals and double chance never reach it
-    assert [g[0] for g in safe.BOTD_GROUPS] == ["result", "o25", "btts", "cards", "corners", "o15"]
-    assert safe.botd_group("HO05") is None
+    # Each market has its own section; team goals are a separate evidence-gated lane.
+    assert [g[0] for g in safe.BOTD_GROUPS] == ["result", "o25", "btts", "cards", "corners", "team", "o15"]
+    assert safe.botd_group("HO05") == "team"
 
 
 def test_botd_signal_gate_still_applies_to_over25_and_btts():
@@ -170,6 +171,7 @@ def test_botd_signal_gate_still_applies_to_over25_and_btts():
 def test_botd_section_floors_are_what_the_card_shows():
     assert safe.botd_floor("o25") == 0.55 and safe.botd_floor("btts") == 0.55
     assert safe.botd_floor("result") == 0.55 and safe.botd_floor("o15") == 0.70 and safe.botd_floor("cards") == 0.65
+    assert safe.botd_floor("team") == 0.65
 
 
 def test_safest_uses_the_per_selection_floor():
@@ -259,14 +261,14 @@ def test_the_apps_dropped_set_and_floors_match_the_python_policy():
     dropped = re.search(r"const isDropped = \(sel\) => ([^;]+);", js)
     assert dropped, "isDropped moved — update this test"
     expr = dropped.group(1)
-    # Team bookings, team goals, no-BTTS, Over 0.5, unders and double chance remain hidden.
+    # Team bookings, no-BTTS, Over 0.5, unders and double chance remain hidden; team goals are restored.
     assert "isUnder(sel)" in expr
     for dc in DOUBLE_CHANCE:
         assert f"sel === '{dc}'" in js
     for code in ("NBTTS", "O05"):
         assert f"sel === '{code}'" in expr
     assert "sel === 'BTTS'" not in expr
-    assert "^K[HA][OU]" in expr and "^[HA][OU]" in expr
+    assert "^K[HA][OU]" in expr and "^[HA][OU]" not in expr
     floors = re.search(r"const SEL_FLOOR = \{ O25: ([0-9.]+), BTTS: ([0-9.]+)", js)
     assert floors and float(floors.group(1)) == policy.SEL_MIN_P["O25"] and float(floors.group(2)) == policy.SEL_MIN_P["BTTS"]
 
