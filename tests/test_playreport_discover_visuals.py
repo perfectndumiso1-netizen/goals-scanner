@@ -65,4 +65,4 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     assert '?: "92").toInt()' in gradle
     assert '?: "1.6.92"' in gradle
     assert 'APP_VERSION_NAME: "1.6.94"' in workflow
-    assert notes.startswith("## What’s new — PlayReport 1.6.93")
+    assert notes.startswith("## What’s new — PlayReport 1.6.94")
