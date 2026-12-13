@@ -68,7 +68,7 @@ jobs:
           css = (root / "redesign-v2.css").read_text()
           mobile = (root / "mobile-quality-v3.css").read_text()
           assert "redesign-v2.css" in html and "redesign-v2.js" in html
-          assert "trains.js?v=1.7.5" in html and "brand-identity.css?v=1.7.5" in html
+          assert "trains.js?v=1.7.6" in html and "brand-identity.css?v=1.7.6" in html
           assert "Punter’s Paradise" in html and "logo.png" in html
           assert "mobile-quality-v3.css" in html
           assert "100dvh" in mobile and "overflow-x:clip" in mobile and "#tabs" in mobile
@@ -114,7 +114,7 @@ jobs:
     timeout-minutes: 30
     env:
       APP_VERSION_CODE: ${{ github.run_number }}
-      APP_VERSION_NAME: "1.7.5"
+      APP_VERSION_NAME: "1.7.6"
       APP_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4.4.0
