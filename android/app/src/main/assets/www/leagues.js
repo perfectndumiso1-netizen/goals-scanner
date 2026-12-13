@@ -82,9 +82,13 @@
   const INTEL = state.lgIntel = state.lgIntel || { data: null, loading: false, error: null, stale: false };
   async function loadInsights(force) {
     if (PR.resources) {
-      await PR.migrateResource(rawUrl('data/app/leagues/insights.json'), 'leag/insights');
-      try { INTEL.data = await getJson(rawUrl('data/app/leagues/insights.json'), null, { force: !!force }); INTEL.error = null; }
-      catch (e) { if (!INTEL.data) INTEL.error = e.message; }
+      if (INTEL.loading) return INTEL.data;
+      INTEL.loading = true; INTEL.error = null;
+      try {
+        await PR.migrateResource(rawUrl('data/app/leagues/insights.json'), 'leag/insights');
+        INTEL.data = await getJson(rawUrl('data/app/leagues/insights.json'), null, { force: !!force });
+      } catch (e) { if (!INTEL.data) INTEL.error = e.message; }
+      finally { INTEL.loading = false; }
       return INTEL.data;
     }
     if (INTEL.data && !force) return INTEL.data;
