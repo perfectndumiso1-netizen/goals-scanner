@@ -234,6 +234,7 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
     if len(available) == 0:
         risks.append("The event returned no active market outcomes.")
 
+    fresh_findings = [x for x in findings if x.get('status') in ('current', 'reported') and x.get('checked_at')]
     selected = options[0] if options else None
     if selected:
         selected = dict(selected)
@@ -242,7 +243,7 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
             f"Among the scanner's supported, currently priced selections, this option ranked highest by "
             f"the model's expected return at the refreshed SportyBet price ({selected['model_expected_value']:+.1%})."
         )
-        if selected["model_expected_value"] >= 0.05 and quality == "High" and not conflicts and findings:
+        if selected["model_expected_value"] >= 0.05 and quality == "High" and not conflicts and fresh_findings:
             decision = "Strong candidate"
             reason = "Current SportyBet price, model probability and available research passed the worker's conservative review gates."
         elif selected["model_expected_value"] >= 0:
@@ -282,7 +283,8 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
         "conflicts": conflicts,
         "sources": source_list,
         "data_quality": quality,
-        "research_completeness": "partial" if not findings or conflicts else "available",
+        "research_completeness": "partial" if not fresh_findings or conflicts else "available",
+        "fresh_evidence_count": len(fresh_findings),
         "market_feed_status": catalog.get("status"),
         "market_feed_retrieved_at": catalog.get("retrieved_at"),
     }
