@@ -53,7 +53,7 @@ def _evt(eid, rec) -> dict | None:
     """One archived event [esd, home_id, home, away_id, away, hg, ag, (hth, hta)] -> dict, or None."""
     if not isinstance(rec, (list, tuple)) or len(rec) < 7:
         return None
-    esd, _hid, home, _aid, away, hg, ag = rec[:7]
+    esd, hid, home, aid, away, hg, ag = rec[:7]
     hth = rec[7] if len(rec) > 7 else None
     hta = rec[8] if len(rec) > 8 else None
     try:
@@ -65,8 +65,13 @@ def _evt(eid, rec) -> dict | None:
             return None
     if not home or not away:
         return None
-    finished = hg is not None and ag is not None
-    return {"eid": str(eid), "ko": ko, "home": str(home), "away": str(away), "hg": hg, "ag": ag,
+    home_id = str(hid).strip() if hid is not None else ""
+    away_id = str(aid).strip() if aid is not None else ""
+    finished = (isinstance(hg, int) and not isinstance(hg, bool) and hg >= 0 and
+                isinstance(ag, int) and not isinstance(ag, bool) and ag >= 0)
+    return {"eid": str(eid), "ko": ko, "home_id": home_id or str(home).casefold(),
+            "away_id": away_id or str(away).casefold(), "home": str(home), "away": str(away),
+            "hg": hg if finished else None, "ag": ag if finished else None,
             "hth": hth, "hta": hta, "finished": finished}
 
 
@@ -75,40 +80,56 @@ def _ko(rec) -> str:
 
 
 def compute_table(evts: list[dict]) -> list[dict]:
-    """Standings from finished events: P W D L GF GA GD Pts + last-5 form (oldest first) + home/away splits."""
+    """Build standings using provider team IDs; names are display labels, not identities."""
     split = lambda: {"p": 0, "w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0}  # noqa: E731
     teams: dict[str, dict] = {}
-    for e in sorted(evts, key=lambda x: x["ko"]):
+    valid = (x for x in evts if x.get("finished") and
+             isinstance(x.get("hg"), int) and not isinstance(x.get("hg"), bool) and x["hg"] >= 0 and
+             isinstance(x.get("ag"), int) and not isinstance(x.get("ag"), bool) and x["ag"] >= 0)
+    for e in sorted(valid, key=lambda x: x["ko"]):
         for side, other in (("home", "away"), ("away", "home")):
-            t = teams.setdefault(e[side], {"p": 0, "w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0, "res": [],
-                                           "h": split(), "a": split()})
+            identity = str(e.get(side + "_id") or e[side].strip().casefold())
+            t = teams.setdefault(identity, {"team": e[side], "p": 0, "w": 0, "d": 0, "l": 0,
+                "gf": 0, "ga": 0, "res": [], "h": split(), "a": split()})
+            t["team"] = e[side]
             sc, op = (e["hg"], e["ag"]) if side == "home" else (e["ag"], e["hg"])
-            t["p"] += 1
-            t["gf"] += sc
-            t["ga"] += op
+            t["p"] += 1; t["gf"] += sc; t["ga"] += op
             r = "W" if sc > op else ("D" if sc == op else "L")
-            t[r.lower()] += 1
-            t["res"].append(r)
-            s = t["h"] if side == "home" else t["a"]
-            s["p"] += 1
-            s["gf"] += sc
-            s["ga"] += op
-            s[r.lower()] += 1
+            t[r.lower()] += 1; t["res"].append(r)
+            venue = t["h"] if side == "home" else t["a"]
+            venue["p"] += 1; venue["gf"] += sc; venue["ga"] += op; venue[r.lower()] += 1
     rows = []
-    for name, t in teams.items():
+    for t in teams.values():
         h, a = t["h"], t["a"]
-        rows.append({"team": name, "p": t["p"], "w": t["w"], "d": t["d"], "l": t["l"],
-                     "gf": t["gf"], "ga": t["ga"], "gd": t["gf"] - t["ga"],
-                     "pts": 3 * t["w"] + t["d"], "form": "".join(t["res"][-5:][::-1]),
-                     "h": {"p": h["p"], "w": h["w"], "d": h["d"], "l": h["l"], "gf": h["gf"], "ga": h["ga"],
-                           "pts": 3 * h["w"] + h["d"]},
-                     "a": {"p": a["p"], "w": a["w"], "d": a["d"], "l": a["l"], "gf": a["gf"], "ga": a["ga"],
-                           "pts": 3 * a["w"] + a["d"]}})
-    rows.sort(key=lambda r: (-r["pts"], -r["gd"], -r["gf"], r["team"].lower()))
-    for i, r in enumerate(rows, 1):
-        r["pos"] = i
+        rows.append({"team": t["team"], "p": t["p"], "w": t["w"], "d": t["d"], "l": t["l"],
+            "gf": t["gf"], "ga": t["ga"], "gd": t["gf"] - t["ga"],
+            "pts": 3*t["w"] + t["d"], "form": "".join(t["res"][-5:][::-1]),
+            "h": {"p": h["p"], "w": h["w"], "d": h["d"], "l": h["l"], "gf": h["gf"], "ga": h["ga"], "pts": 3*h["w"] + h["d"]},
+            "a": {"p": a["p"], "w": a["w"], "d": a["d"], "l": a["l"], "gf": a["gf"], "ga": a["ga"], "pts": 3*a["w"] + a["d"]}})
+    rows.sort(key=lambda r: (-r["pts"], -r["gd"], -r["gf"], r["team"].casefold()))
+    for i, row in enumerate(rows, 1): row["pos"] = i
     return rows
 
+
+def validate_table(table: list[dict], expected_team_count: int | None = None) -> tuple[bool, str]:
+    """Reject internally inconsistent tables before publishing."""
+    if not table: return False, "no completed current-season matches"
+    names = [str(r.get("team") or "").strip().casefold() for r in table]
+    if any(not n for n in names) or len(names) != len(set(names)): return False, "missing or duplicate team labels"
+    if expected_team_count is not None and len(table) != expected_team_count:
+        return False, f"team count mismatch ({len(table)} != {expected_team_count})"
+    for r in table:
+        p,w,d,l = (r.get(k) for k in ("p","w","d","l"))
+        gf,ga,gd,pts = (r.get(k) for k in ("gf","ga","gd","pts"))
+        if any(not isinstance(v,int) or isinstance(v,bool) or v < 0 for v in (p,w,d,l,gf,ga,pts)):
+            return False, "invalid standings value"
+        if p != w+d+l or gd != gf-ga or pts != 3*w+d:
+            return False, f"standings arithmetic mismatch for {r['team']}"
+        if r["h"]["p"] + r["a"]["p"] != p or r["h"]["gf"] + r["a"]["gf"] != gf or r["h"]["ga"] + r["a"]["ga"] != ga:
+            return False, f"home/away totals mismatch for {r['team']}"
+    if [r.get("pos") for r in table] != list(range(1,len(table)+1)):
+        return False, "positions are not sequential"
+    return True, "ok"
 
 
 def team_streaks(evts: list[dict]) -> dict[str, dict]:
@@ -394,7 +415,12 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         # standings are the CURRENT season's table (backfilled earlier seasons stay in the
         # results/trends, never mixed into the table)
         season_events = [e for e in finished if season_start is None or e["ko"] >= season_start]
-        table = compute_table(season_events) if (season_events and league_like(evts) and len(teams) >= _MIN_TEAMS) else []
+        table = compute_table(season_events) if (season_events and league_like(season_events) and len(teams) >= _MIN_TEAMS) else []
+        season_teams = {e["home_id"] for e in season_events} | {e["away_id"] for e in season_events}
+        valid_table, table_reason = validate_table(table, len(season_teams) if table else None)
+        if table and not valid_table:
+            log.error("leagues: withholding invalid table for %s: %s", key, table_reason)
+            table = []
         st = status_by_key.get(key)
         # Team Intelligence uses only real current-season tables and completed results.
         # Competitions explicitly marked ineligible/finished/data-error are not promoted.
