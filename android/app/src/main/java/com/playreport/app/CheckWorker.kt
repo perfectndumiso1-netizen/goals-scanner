@@ -60,6 +60,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
 
         // 3 + 4. tracked matches and tickets
         try { checkMatches(ctx, meta) } catch (_: Exception) { }
+        try { checkFollowedTeams(ctx) } catch (_: Exception) { /* malformed or stale fixtures must not stop other alerts */ }
 
         // 5. app update — checked every run now (no 6-hour wait); notifyUpdateOnce dedupes per version
         try {
@@ -107,6 +108,52 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
     private fun selectionLink(a: JSONObject): String {
         val fixture = a.optString("fixture")
         return if (fixture.isNotEmpty() && fixture != "null") "match|$fixture" else "safest"
+    }
+
+    /** Kick-off reminders for followed clubs, sourced from the all-competition fixtures publication. */
+    private fun checkFollowedTeams(ctx: Context) {
+        val prefs = ctx.getSharedPreferences(Notifier.PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("pref_team_ko", true)) return
+        val followed = try { JSONArray(prefs.getString("str_team_watchlist", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        if (followed.length() == 0) return
+        val r = Net.get("https://raw.githubusercontent.com/${Net.REPO}/${Net.BRANCH}/data/app/leagues/fixtures.json")
+        if (r.code != 200) return
+        val root = try { JSONObject(r.body) } catch (_: Exception) { return }
+        val fixtures = root.optJSONArray("fixtures") ?: return
+        val now = java.time.LocalDateTime.now(java.time.ZoneId.of("Africa/Johannesburg"))
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        val edit = prefs.edit()
+        for (i in 0 until fixtures.length()) {
+            val f = fixtures.optJSONObject(i) ?: continue
+            val slug = f.optString("slug")
+            val home = f.optString("home")
+            val away = f.optString("away")
+            val koText = f.optString("ko")
+            val country = f.optString("country")
+            val league = f.optString("league")
+            if (slug.isBlank() || home.isBlank() || away.isBlank()) continue
+            val ko = try { java.time.LocalDateTime.parse(koText, fmt) } catch (_: Exception) { continue }
+            val minutes = java.time.Duration.between(now, ko).toMinutes()
+            // WorkManager's 15-minute cadence is inexact; a 30-minute window avoids missing a reminder.
+            if (minutes !in 0..30) continue
+            var followedTeam: String? = null
+            for (j in 0 until followed.length()) {
+                val w = followed.optJSONObject(j) ?: continue
+                if (w.optString("slug") != slug) continue
+                val name = w.optString("team")
+                if (name.equals(home, ignoreCase = true) || name.equals(away, ignoreCase = true)) {
+                    followedTeam = name
+                    break
+                }
+            }
+            if (followedTeam == null) continue
+            val dedupe = "team_ko_" + ("$slug|$koText|$home|$away").hashCode()
+            if (prefs.getBoolean(dedupe, false)) continue
+            edit.putBoolean(dedupe, true)
+            Notifier.notify(ctx, Notifier.CH_KICKOFF, 9000 + (dedupe.hashCode() and 0x0fff),
+                "⏰ $followedTeam plays in $minutes min", "$home v $away · $league · $country · $koText", "leagues")
+        }
+        edit.apply()
     }
 
     private data class Ev(val eid: String, val status: String, val hg: Int?, val ag: Int?, val home: String, val away: String, val comp: String)
