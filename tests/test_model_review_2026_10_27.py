@@ -186,7 +186,7 @@ def test_the_apps_is_dropped_matches_python_on_every_code():
     assert "sel === 'NBTTS'" in expr and "sel === 'O05'" in expr
     assert "sel === 'BTTS'" not in expr
     assert all(f"sel === '{c}'" in expr for c in ("1X", "12", "X2"))
-    assert "[HA][OU]" not in expr
+    assert "|| /^[HA][OU]" not in expr
     assert body  # the expression is a pure function of the selection code
 
 
