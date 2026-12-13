@@ -33,7 +33,7 @@ def test_public_app_brand_and_theme_references_are_consistent():
     names = ET.parse(MAIN/'res/values/strings.xml').getroot()
     assert names.find("string[@name='app_name']").text == 'Punter’s Paradise'
     index = (WWW/'index.html').read_text()
-    assert 'views.js?v=1.7.5' in index and 'redesign-v5.css?v=1.7.5' in index
+    assert 'views.js?v=1.7.6' in index and 'redesign-v5.css?v=1.7.6' in index
     assert '<title>Punter’s Paradise</title>' in index
     assert '<div class="title">Punter’s Paradise</div>' in index
     assert 'data-tab="home"' in index and '>Discover</button>' in index
@@ -75,6 +75,10 @@ def test_team_intelligence_has_a_working_home_entry_point():
     assert "PR.setTab('leagues')" in leagues
     assert 'data-home-team-intel-open' not in home  # CTA uses a directly wired button, not a dead data attribute
     assert 'home-intel-stats' in leagues and 'winning_streaks' in leagues and 'losing_streaks' in leagues
+    assert '$Array' not in leagues
+    assert 'Array.from(document.querySelectorAll(\'[data-lgtab]\'))' in leagues
+    assert '!INTEL.data && !INTEL.loading && !INTEL.error' in leagues
+    assert 'if (INTEL.data && !force) return INTEL.data;' in leagues
 
 
 def test_selected_logo_exports_are_identical_and_square():
@@ -130,8 +134,8 @@ def test_release_filename_version_and_upgrade_safeguards():
     gradle = (ROOT/'android/app/build.gradle.kts').read_text()
     local_version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
     release_version = re.search(r'APP_VERSION_NAME: "(\d+\.\d+\.\d+)"', wf).group(1)
-    assert local_version == "1.7.5"  # local/offline Gradle fallback; CI supplies the release version
-    assert release_version == "1.7.5"
+    assert local_version == "1.7.6"  # local/offline Gradle fallback; CI supplies the release version
+    assert release_version == "1.7.6"
     assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
     assert f'Punter’s Paradise {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
     assert '--title "Punter’s Paradise v${APP_VERSION_NAME}"' in wf

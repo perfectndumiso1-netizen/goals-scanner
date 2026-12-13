@@ -6,8 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appVersionCode = (System.getenv("APP_VERSION_CODE") ?: "92").toInt()
-val appVersionName = System.getenv("APP_VERSION_NAME") ?: "1.7.5"
+val appVersionCode = (System.getenv("APP_VERSION_CODE") ?: "93").toInt()
+val appVersionName = System.getenv("APP_VERSION_NAME") ?: "1.7.6"
 val keystorePath = System.getenv("KEYSTORE_PATH")
 
 android {
