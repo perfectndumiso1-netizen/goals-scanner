@@ -400,7 +400,7 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         # Competitions explicitly marked ineligible/finished/data-error are not promoted.
         if table and (not st or st.get("eligible") is not False) and (not st or st.get("status") == "ACTIVE"):
             base = {"slug": path.name, "country": d.get("country") or "", "league": d.get("league") or "",
-                    "season": (st or {}).get("season") or _season(d.get("backfill"))}
+                    "season": (st or {}).get("season") or _season(d.get("backfill")), "teams_div": f"LS:{key}"}
             leader_rows.append({**base, "teams": [{"team": r["team"], "pos": r["pos"], "p": r["p"],
                 "w": r["w"], "d": r["d"], "l": r["l"], "gd": r["gd"], "pts": r["pts"], "form": r["form"]}
                 for r in table[:3]]})
