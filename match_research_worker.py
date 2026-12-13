@@ -102,7 +102,9 @@ def _serial_fact(fact: dict) -> dict:
         "published_at": str(fact.get("effective_at") or ""),
         "confidence": str(fact.get("confidence") or "unknown"),
         "verified": bool(fact.get("verified")),
-        "status": str(fact.get("status") or "unknown"),
+        "status": str(fact.get("status") or ("stale" if fact.get("stale") else "current")),
+        "category": str(fact.get("category") or ""),
+        "subject": str(fact.get("subject") or ""),
     }
 
 
@@ -267,8 +269,8 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
     }
 
     # Always gather research, even if SportyBet is temporarily unavailable.
-    facts = [_serial_fact(x) for x in ((detail.get("context") or {}).get("facts") or [])
-             if isinstance(x, dict) and x.get("text")]
+    raw_facts = detail.get("context_facts") or (detail.get("context") or {}).get("facts") or []
+    facts = [_serial_fact(x) for x in raw_facts if isinstance(x, dict) and x.get("text")]
     headlines = _news_for(home, country) + _news_for(away, country)
     findings = facts + headlines
     unique, seen = [], set()
@@ -378,7 +380,7 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
                 f"Among the scanner's supported, currently priced selections, this option ranked highest by "
                 f"the model's expected return at the refreshed SportyBet price ({selected['model_expected_value']:+.1%})."
             )
-            if selected["model_expected_value"] >= 0.05 and quality == "High" and not conflicts and fresh_findings:
+            if selected["model_expected_value"] >= 0.05 and quality == "High" and not conflicts and any(x.get('confidence') == 'press' or x.get('verified') for x in fresh_findings):
                 decision = "Strong candidate"
                 reason = "Current SportyBet price, model probability and available research passed the worker's conservative review gates."
             elif selected["model_expected_value"] >= 0:
@@ -441,8 +443,9 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
         "conflicts": conflicts,
         "sources": source_list,
         "data_quality": quality,
-        "research_completeness": "partial" if not fresh_findings or conflicts else "available",
+        "research_completeness": "partial" if not fresh_findings or not any(x.get("confidence") == "press" or x.get("verified") for x in fresh_findings) or conflicts else "available",
         "fresh_evidence_count": len(fresh_findings),
+        "independent_source_count": sum(1 for x in fresh_findings if x.get("confidence") == "press" or x.get("verified")),
         "market_feed_status": feed_status,
         "market_feed_retrieved_at": feed_retrieved_at,
         "price_source": price_source,
