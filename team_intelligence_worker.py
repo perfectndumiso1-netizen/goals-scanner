@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -91,8 +92,14 @@ def main() -> None:
     # Keep the application timestamp aligned to the scanner's SAST convention.
     now = datetime.now(ZoneInfo(args.timezone)).replace(tzinfo=None)
     args.publish_dir.mkdir(parents=True, exist_ok=True)
+    status_source = args.publish_dir / "status.json"
+    if not status_source.is_file():
+        raise SystemExit(f"Required competition eligibility registry is missing: {status_source}")
+
     with tempfile.TemporaryDirectory(prefix="team-intelligence-") as tmp:
         generated_dir = Path(tmp)
+        # Exclude FINISHED, DATA_ERROR and ineligible competitions from the Team Intelligence feed.
+        shutil.copy2(status_source, generated_dir / "status.json")
         import leagues
 
         count = leagues.build(stages, now, generated_dir, tz_hours=2, events=[])
