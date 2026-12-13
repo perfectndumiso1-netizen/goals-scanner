@@ -110,6 +110,34 @@ def compute_table(evts: list[dict]) -> list[dict]:
     return rows
 
 
+
+def team_streaks(evts: list[dict]) -> dict[str, dict]:
+    """Return each team's current-season consecutive W/L run from its latest finished match.
+
+    Draws break both runs. Results are ordered by kick-off, so a streak is never inferred from
+    the table's last-five display order or from an unordered archive dictionary.
+    """
+    results: dict[str, list[dict]] = defaultdict(list)
+    for e in sorted((x for x in evts if x.get("finished") and x.get("hg") is not None and x.get("ag") is not None), key=lambda x: x["ko"]):
+        for side, other in (("home", "away"), ("away", "home")):
+            score = e["hg"] if side == "home" else e["ag"]
+            conceded = e["ag"] if side == "home" else e["hg"]
+            outcome = "W" if score > conceded else ("D" if score == conceded else "L")
+            results[e[side]].append({"r": outcome, "ko": _ko(e), "opponent": e[other], "gf": score, "ga": conceded})
+    out = {}
+    for team, games in results.items():
+        latest = games[-1]
+        kind = latest["r"]
+        count = 0
+        if kind in ("W", "L"):
+            for game in reversed(games):
+                if game["r"] != kind:
+                    break
+                count += 1
+        out[team] = {"type": kind if kind in ("W", "L") else "D", "count": count,
+                     "form": "".join(g["r"] for g in games[-5:]), "last": latest}
+    return out
+
 def _rate(n: int, d: int):
     return round(n / d, 3) if d else None
 
@@ -314,6 +342,9 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
     fx_rows: list[dict] = []
     slugs: set[str] = set()
     n = 0
+    leader_rows: list[dict] = []
+    winning_rows: list[dict] = []
+    losing_rows: list[dict] = []
     for path in sorted(stages_dir.glob("*.json")):
         d = _stage_data(path)
         if not d:
@@ -365,6 +396,23 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
         season_events = [e for e in finished if season_start is None or e["ko"] >= season_start]
         table = compute_table(season_events) if (season_events and league_like(evts) and len(teams) >= _MIN_TEAMS) else []
         st = status_by_key.get(key)
+        # Team Intelligence uses only real current-season tables and completed results.
+        # Competitions explicitly marked ineligible/finished/data-error are not promoted.
+        if table and (not st or st.get("eligible") is not False) and (not st or st.get("status") == "ACTIVE"):
+            base = {"slug": path.name, "country": d.get("country") or "", "league": d.get("league") or "",
+                    "season": (st or {}).get("season") or _season(d.get("backfill"))}
+            leader_rows.append({**base, "teams": [{"team": r["team"], "pos": r["pos"], "p": r["p"],
+                "w": r["w"], "d": r["d"], "l": r["l"], "gd": r["gd"], "pts": r["pts"], "form": r["form"]}
+                for r in table[:3]]})
+            streaks = team_streaks(season_events)
+            pos_by_team = {r["team"]: r["pos"] for r in table}
+            for team, run in streaks.items():
+                if run["type"] not in ("W", "L") or run["count"] < 3:
+                    continue
+                row = {**base, "team": team, "pos": pos_by_team.get(team), "streak": run["count"],
+                       "form": run["form"], "last": run["last"]}
+                (winning_rows if run["type"] == "W" else losing_rows).append(row)
+
         entry = {"slug": path.name, "country": d.get("country") or "", "league": d.get("league") or "",
                  "teams": len(teams), "played": len(finished),
                  "season": (st or {}).get("season") or _season(d.get("backfill")),
@@ -450,6 +498,15 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
                 old.unlink()
             except OSError:
                 pass
+    winning_rows.sort(key=lambda x: (-x["streak"], x["country"].lower(), x["league"].lower(), x["team"].lower()))
+    losing_rows.sort(key=lambda x: (-x["streak"], x["country"].lower(), x["league"].lower(), x["team"].lower()))
+    (out_dir / "insights.json").write_text(json.dumps(
+        {"generated": now.strftime("%Y-%m-%d %H:%M"), "league_count": len(leader_rows),
+         "leader_count": sum(len(x["teams"]) for x in leader_rows), "leaders": leader_rows,
+         "winning_streaks": winning_rows, "losing_streaks": losing_rows},
+        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log.info("leagues: Team Intelligence — %d league tables, %d winning streaks, %d losing streaks",
+             len(leader_rows), len(winning_rows), len(losing_rows))
     log.info("leagues: %d stages published (index + detail)", n)
     return n
 
