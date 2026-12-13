@@ -199,11 +199,25 @@ def _best(sels: list[dict], groups: tuple | None, min_p: float) -> list | None:
     return best
 
 
+def _bookmaker_priced(sels: list[dict]) -> list[dict]:
+    """Only selections with a valid, explicit Sportybet decimal price are actionable in the app."""
+    out = []
+    for d in sels:
+        try:
+            odds = float(d.get("odds"))
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(odds) and odds > 1.0:
+            out.append(d)
+    return out
+
+
 def _recommended_selections(r, sels: list[dict], team_goal_form_ok=None) -> list[dict]:
-    """Hide only team-to-score recommendations that fail the evidence gate; raw model markets remain available."""
+    """Only show Sportybet-priced selections, and retain the evidence gate for team goals."""
+    priced = _bookmaker_priced(sels)
     if team_goal_form_ok is None:
-        return sels
-    return [d for d in sels if team_goal_form_ok(r, d.get("sel"))]
+        return priced
+    return [d for d in priced if team_goal_form_ok(r, d.get("sel"))]
 
 
 def carry_over(prev: dict | None, index: list, bets: list, tracked: set, now: datetime, hours: float = 3.0) -> int:
@@ -490,8 +504,8 @@ def export(path: Path, *, ctx: dict, rows: list, all_rows: list | None = None, p
             "x12_published": [_f(v) for v in x12_published],
             "x12_market": [_f(v) for v in x12_market],
             # sels: [sel, p (published), p_model (pre-publication model), p_market (de-vigged), odds, disagreement flag, model-market pp, published EV]
-            "sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d.get("diff") else 0, d.get("diff_pp"), d.get("ev")] for d in sels],
-            "priced": bool(r.sb), "top": top, "safe": safe_best, "hi": hi, "bo": _board(sels), "odds_asof": getattr(r, "sb_asof", None),
+            "sels": [[d["sel"], d["p"], d["p_model"], d["p_sb"], d["odds"], 1 if d.get("diff") else 0, d.get("diff_pp"), d.get("ev")] for d in recommended_sels],
+            "priced": bool(r.sb), "top": top, "safe": safe_best, "hi": hi, "bo": _board(recommended_sels), "odds_asof": getattr(r, "sb_asof", None),
             "badges": {"home": badges.get(fx["home"]), "away": badges.get(fx["away"])},
             "fixture_badges": fixture_badges(ls),
             "livescore_id": eid,
