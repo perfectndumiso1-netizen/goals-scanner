@@ -108,7 +108,7 @@ def _serial_fact(fact: dict) -> dict:
 
 def _news_for(team: str, country: str) -> list[dict]:
     try:
-        items = news.team_headlines(team, country, days=7, limit=MAX_NEWS_PER_TEAM,
+        items = news.team_headlines(team, country, days=3, limit=MAX_NEWS_PER_TEAM,
                                     query_hint="football injury suspension team news")
     except Exception as exc:  # fail soft; a news outage must not cancel publication
         log.warning("news research failed for %s: %s", team, exc)
@@ -142,8 +142,58 @@ def _catalog_summary(catalog: dict) -> list[dict]:
     return out
 
 
-def _modelled_options(detail: dict, normalized: dict, rules: dict) -> list[dict]:
-    """Compare all supported scanner selections against freshly fetched SportyBet prices."""
+def _snapshot_catalogue(normalized: dict) -> list[dict]:
+    """Build a clearly partial catalogue from the scanner's normalized, timestamped snapshot."""
+    out = []
+
+    def add(name: str, market_id: str, outcomes: list[dict], specifier: str = "") -> None:
+        active = [{"name": str(x.get("name") or "Outcome"), "odds": x.get("odds")}
+                  for x in outcomes if x.get("odds") is not None]
+        if active:
+            out.append({"id": f"snapshot:{market_id}", "name": name,
+                        "specifier": specifier, "outcomes": active})
+
+    x12 = normalized.get("1X2") or ()
+    if len(x12) == 3:
+        add("Match result (1X2)", "1X2",
+            [{"name": "Home", "odds": x12[0]}, {"name": "Draw", "odds": x12[1]},
+             {"name": "Away", "odds": x12[2]}])
+    dc = normalized.get("DC") or {}
+    if dc:
+        add("Double chance", "DC", [{"name": k, "odds": v} for k, v in dc.items()])
+    btts = normalized.get("BTTS") or ()
+    if len(btts) == 2:
+        add("Both teams to score", "BTTS",
+            [{"name": "Yes", "odds": btts[0]}, {"name": "No", "odds": btts[1]}])
+    groups = (
+        ("OU", "Total goals", "Over", "Under"),
+        ("TGH", "Home team goals", "Home over", "Home under"),
+        ("TGA", "Away team goals", "Away over", "Away under"),
+        ("CORN", "Total corners", "Over", "Under"),
+        ("CORNH", "Home team corners", "Home over", "Home under"),
+        ("CORNA", "Away team corners", "Away over", "Away under"),
+        ("CARDS", "Total bookings", "Over", "Under"),
+        ("CARDSH", "Home team bookings", "Home over", "Home under"),
+        ("CARDSA", "Away team bookings", "Away over", "Away under"),
+    )
+    for key, name, over_label, under_label in groups:
+        for line, pair in (normalized.get(key) or {}).items():
+            if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                continue
+            try:
+                line_value = float(line)
+            except (TypeError, ValueError):
+                continue
+            add(name, f"{key}:{line_value:g}",
+                [{"name": f"{over_label} {line_value:g}", "odds": pair[0]},
+                 {"name": f"{under_label} {line_value:g}", "odds": pair[1]}],
+                f"total={line_value:g}")
+    return out
+
+
+def _modelled_options(detail: dict, normalized: dict, rules: dict, *, price_verified_now: bool = True,
+                      price_source: str = "sportybet_event_refresh", price_age_minutes: float = 0.0) -> list[dict]:
+    """Compare supported scanner selections with live prices or a clearly aged scan snapshot."""
     low = float(rules.get("min_odds") or 1.16)
     high = float(rules.get("max_odds") or 1.90)
     out = []
@@ -179,7 +229,9 @@ def _modelled_options(detail: dict, normalized: dict, rules: dict) -> list[dict]
             "fair_odds_model": round(fair, 3),
             "model_expected_value": round(ev, 4),
             "probability_floor": floor,
-            "price_verified_now": True,
+            "price_verified_now": bool(price_verified_now),
+            "price_source": price_source,
+            "price_age_minutes": round(float(price_age_minutes), 1),
         })
     return sorted(out, key=lambda x: (x["model_expected_value"], x["model_probability"]), reverse=True)
 
