@@ -117,9 +117,10 @@ def _get(url: str) -> dict | None:
         if now < _RATE_LIMIT_UNTIL:
             _LAST_ERROR = "rate_limited"
             return None
-        interval = _EVENT_REQUEST_INTERVAL_SECONDS if is_event else _REQUEST_INTERVAL_SECONDS
-        last = _LAST_EVENT_REQUEST_AT if is_event else _LAST_REQUEST_AT
-        wait = interval - (now - last)
+        # Enforce a global minimum gap, plus a stricter gap between event-detail calls.
+        wait = max(0.0, _REQUEST_INTERVAL_SECONDS - (now - _LAST_REQUEST_AT))
+        if is_event:
+            wait = max(wait, _EVENT_REQUEST_INTERVAL_SECONDS - (now - _LAST_EVENT_REQUEST_AT))
         if wait > 0:
             time.sleep(wait)
         requested_at = time.time()
