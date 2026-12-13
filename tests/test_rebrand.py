@@ -33,7 +33,7 @@ def test_public_app_brand_and_theme_references_are_consistent():
     names = ET.parse(MAIN/'res/values/strings.xml').getroot()
     assert names.find("string[@name='app_name']").text == 'Punter’s Paradise'
     index = (WWW/'index.html').read_text()
-    assert 'views.js?v=1.7.2' in index and 'redesign-v5.css?v=1.7.2' in index
+    assert 'views.js?v=1.7.5' in index and 'redesign-v5.css?v=1.7.5' in index
     assert '<title>Punter’s Paradise</title>' in index
     assert '<div class="title">Punter’s Paradise</div>' in index
     assert 'data-tab="home"' in index and '>Discover</button>' in index
