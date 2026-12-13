@@ -122,6 +122,8 @@ def test_build_publishes_index_and_details(tmp_path):
     for i, (h, a, hg, ag) in enumerate([("A", "B", 2, 0), ("C", "D", 1, 1), ("A", "C", 3, 2),
                                         ("B", "D", 0, 0), ("A", "D", 1, 0), ("B", "C", 2, 2)]):
         ev[str(1000 + i)] = _rec(f"202609{1 + i:02d}1500", h, a, hg, ag)
+    # Historical archive clubs/matches must not inflate current-season league metadata.
+    ev["999"] = _rec("202509011500", "Old Club A", "Old Club B", 1, 0)
     (stages / "england__test-league.json").write_text(json.dumps(
         {"key": "england/test-league", "country": "England", "league": "Test League",
          "fetched": "2026-09-29 08:45", "events": ev, "backfill": {"2024-2025": 6, "2025-2026": 6}}))
@@ -141,11 +143,14 @@ def test_build_publishes_index_and_details(tmp_path):
     assert idx["count"] == 2
     by_slug = {x["slug"]: x for x in idx["leagues"]}
     assert by_slug["england__test-league.json"]["table"] is True
+    assert by_slug["england__test-league.json"]["teams"] == 4
+    assert by_slug["england__test-league.json"]["played"] == 6
     assert by_slug["england__test-cup.json"]["table"] is False
     assert by_slug["england__test-league.json"]["season"] == "2025-2026"
     det = json.loads((tmp_path / "out" / "england__test-league.json").read_text())
     assert [r["team"] for r in det["table"]][:1] == ["A"]
     assert len(det["results"]) == 6 and det["results"][0]["ko"].startswith("2026-09")
+    assert det["teams"] == 4 and det["played"] == 6
     assert det["fixtures"] == []          # no day feed in the test
     assert (tmp_path / "out" / "england__empty.json").exists() is False
 
