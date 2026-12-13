@@ -50,13 +50,13 @@ def test_validates_leaders_against_same_league_table(tmp_path):
 def test_rejects_leader_statistics_that_disagree_with_table(tmp_path):
     _write_payload(tmp_path, points=15)
     with pytest.raises(RuntimeError, match="mismatched pts"):
-        validate_insights(tmp_path, expected_files=1)
+        validate_insights(tmp_path, expected_files=1, allowed_competitions=1)
 
 
 def test_rejects_empty_team_intelligence_payload(tmp_path):
     _write_payload(tmp_path, leaders=False)
     with pytest.raises(RuntimeError, match="no verified league leaders"):
-        validate_insights(tmp_path, expected_files=1)
+        validate_insights(tmp_path, expected_files=1, allowed_competitions=1)
 
 
 def test_rejects_leader_positions_that_disagree_with_table(tmp_path):
@@ -65,7 +65,7 @@ def test_rejects_leader_positions_that_disagree_with_table(tmp_path):
     payload["leaders"][0]["teams"][1]["pos"] = 4
     (tmp_path / "insights.json").write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(RuntimeError, match="mismatched pos"):
-        validate_insights(tmp_path, expected_files=1)
+        validate_insights(tmp_path, expected_files=1, allowed_competitions=1)
 
 def test_loads_only_named_competitions_from_existing_app_index(tmp_path):
     index = tmp_path / "index.json"
