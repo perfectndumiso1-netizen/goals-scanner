@@ -120,7 +120,7 @@
   function intelTeamRow(x, kind) {
     const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
     const streak = kind ? (kind === 'W' ? 'W' : 'L') + x.streak : '';
-    const last = x.last ? `Last: ${x.last.gf}-${x.last.ga} vs ${x.last.opponent}` : '';
+    const last = x.last ? `Last: ${x.last.ko} · ${x.last.gf}-${x.last.ga} vs ${x.last.opponent}` : '';
     return `<div class="lg-row"><div class="lg-ic">${badge(x.team, null, 25)}</div>
       <div class="grow tap" data-intel-team="${esc(x.team)}" data-intel-country="${esc(x.country || '')}" data-intel-div="${esc(x.teams_div || '')}">
         <div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div>
@@ -162,7 +162,7 @@
       rows.slice(0, 150).forEach((x) => parts.push(`<div class="card compact">${intelTeamRow(x,kind)}</div>`));
     } else {
       const rows = teamWatchlist();
-      parts.push(`<div class="card tiny muted">Follow teams here to receive a kick-off reminder around 15–20 minutes before their next published fixture. Notifications are checked in the background about every 15 minutes. ${rows.length}/100 teams followed.</div>`);
+      parts.push(`<div class="card tiny muted">Follow teams here to receive a kick-off reminder within 30 minutes of their next published fixture. Background checks run about every 15 minutes, so delivery time can vary. ${rows.length}/100 teams followed.</div>`);
       if (!rows.length) parts.push('<div class="card empty">You are not following any teams yet. Use Follow beside a team in League Leaders or a streak list.</div>');
       rows.forEach((x) => parts.push(`<div class="card compact"><div class="lg-row"><div class="lg-ic">${badge(x.team,null,24)}</div><div class="grow"><div class="b">${esc(x.team)}</div><div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)}</div></div><button class="btn sm" data-unwatch-team="${esc(watchKey(x))}">Unfollow</button></div></div>`));
     }
