@@ -34,15 +34,15 @@ def test_release_version_is_170():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
     assert '?: "92").toInt()' in gradle
-    assert '?: "1.7.0"' in gradle
-    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.0")
+    assert '?: "1.7.1"' in gradle
+    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.1")
 
 
 def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
     html = (WWW / "index.html").read_text()
     css = (WWW / "mobile-quality-v3.css").read_text()
     native = (ROOT / "android/app/src/main/java/com/playreport/app/MainActivity.kt").read_text()
-    assert "mobile-quality-v3.css?v=1.7.0" in html
+    assert "mobile-quality-v3.css?v=1.7.1" in html
     assert "100dvh" in css
     assert "#tabs" in css and ".tbl" in css
     assert "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" in native
@@ -56,16 +56,16 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     workflow = (ROOT / ".github/workflows/build-app.yml").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
-    assert "redesign-v3.css?v=1.7.0" in html
-    assert 'src="redesign-v3.js?v=1.7.0"' in html
+    assert "redesign-v3.css?v=1.7.1" in html
+    assert 'src="redesign-v3.js?v=1.7.1"' in html
     assert "PR.views[tab]" in js
     assert ".v2-pagehead" in css and ".v2-analysis-lead" in css
     assert ".v2-live-event" in css and ".v2-library-grid" in css
     assert "pr92-meter" in js and "PUBLISHED FIXTURE INDEX" in js
     assert '?: "92").toInt()' in gradle
-    assert '?: "1.7.0"' in gradle
-    assert 'APP_VERSION_NAME: "1.7.0"' in workflow
-    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.0")
+    assert '?: "1.7.1"' in gradle
+    assert 'APP_VERSION_NAME: "1.7.1"' in workflow
+    assert notes.startswith("## What’s new — Punter’s Paradise 1.7.1")
 
 
 def test_league_standings_fit_mobile_width_and_show_complete_table():

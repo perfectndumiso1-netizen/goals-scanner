@@ -36,6 +36,23 @@ jobs:
         uses: gradle/actions/setup-gradle@v3.5.0
         with:
           gradle-version: "8.11.1"
+      - name: Generate and validate approved brand assets
+        run: |
+          python -m pip install --quiet Pillow
+          python scripts/build_brand_assets.py
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageChops
+          root = Path('android/app/src/main')
+          files = [Path('assets/reel/logo.png'), root/'assets/www/logo.png', root/'res/drawable-nodpi/splash_logo.png']
+          images = [Image.open(p).convert('RGBA') for p in files]
+          assert all(im.size == (512, 512) for im in images)
+          assert all(ImageChops.difference(images[0], im).getbbox() is None for im in images[1:])
+          for density in ('mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'):
+              icon = Image.open(root/'res'/f'mipmap-{density}'/'ic_launcher_foreground.png').convert('RGBA')
+              assert icon.getpixel((icon.width//2, icon.height//2))[3] == 255
+          print('Approved logo, splash and adaptive launcher assets validated')
+          PY
       - name: Validate redesigned WebView assets
         run: |
           node --check android/app/src/main/assets/www/redesign-v2.js
@@ -48,8 +65,8 @@ jobs:
           css = (root / "redesign-v2.css").read_text()
           mobile = (root / "mobile-quality-v3.css").read_text()
           assert "redesign-v2.css" in html and "redesign-v2.js" in html
-          assert "trains.js?v=1.7.0" in html and "brand-identity.css?v=1.7.0" in html
-          assert "Punter’s Paradise" in html and "logo.svg" in html
+          assert "trains.js?v=1.7.1" in html and "brand-identity.css?v=1.7.1" in html
+          assert "Punter’s Paradise" in html and "logo.png" in html
           assert "mobile-quality-v3.css" in html
           assert "100dvh" in mobile and "overflow-x:clip" in mobile and "#tabs" in mobile
           for screen in ("home", "bets", "live", "matches", "more"):
@@ -94,7 +111,7 @@ jobs:
     timeout-minutes: 30
     env:
       APP_VERSION_CODE: ${{ github.run_number }}
-      APP_VERSION_NAME: "1.7.0"
+      APP_VERSION_NAME: "1.7.1"
       APP_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4.4.0
