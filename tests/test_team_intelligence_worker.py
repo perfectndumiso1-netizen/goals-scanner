@@ -59,10 +59,10 @@ def test_rejects_empty_team_intelligence_payload(tmp_path):
         validate_insights(tmp_path, expected_files=1)
 
 
-def test_rejects_non_sequential_leader_positions(tmp_path):
+def test_rejects_leader_positions_that_disagree_with_table(tmp_path):
     _write_payload(tmp_path)
     payload = json.loads((tmp_path / "insights.json").read_text(encoding="utf-8"))
     payload["leaders"][0]["teams"][1]["pos"] = 4
     (tmp_path / "insights.json").write_text(json.dumps(payload), encoding="utf-8")
-    with pytest.raises(RuntimeError, match="positions are not sequential"):
+    with pytest.raises(RuntimeError, match="mismatched pos"):
         validate_insights(tmp_path, expected_files=1)
