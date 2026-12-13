@@ -8,7 +8,7 @@ const today = '2026-10-30';
 function setup(buttons = []) {
   const PR = { $: () => null, $$: (selector) => selector === '[data-matchday]' ? buttons : [], views: {}, live: {}, state: { data: {}, homeTab: 'all' }, settings: { leagues: 'all' },
     tzNow: () => new Date(today + 'T12:00:00'), ymd: () => today,
-    SEL_FLOOR: { O25: 0.55, H: 0.55 }, selGroup: (sel) => sel.startsWith('C') ? 'corners' : 'goals',
+    SEL_FLOOR: { O25: 0.55, BTTS: 0.55, HO05: 0.65, KO35: 0.65, H: 0.55, D: 0.55, A: 0.55 }, selGroup: (sel) => ['H','D','A'].includes(sel) ? 'result' : sel === 'BTTS' ? 'btts' : sel.startsWith('H') || sel.startsWith('A') ? 'team' : sel.startsWith('C') ? 'corners' : sel.startsWith('K') ? 'cards' : 'goals',
     isDropped: (sel) => sel.startsWith('U'), isOutlier: (s) => !!s.outlier,
     icon: () => '', esc: (s) => String(s).replace(/</g, '&lt;') };
   // Export lexical functions ONLY inside this test VM; the shipped app has no test-only API.
@@ -30,11 +30,20 @@ test('filter before choosing strongest market: a sub-80 winner cannot hide an 80
   const PR = setup();
   const c = rows(PR, [fixture('same', [sel(.799, 1.2, 'COVER'), sel(.8)])]);
   assert.equal(c.all[0].s.sel, 'COVER');
-  assert.equal(c.eighty[0].s.sel, 'O15');
+  assert(Array.from(c.eighty, (r) => r.s.sel).includes('O15'));
 });
-test('one qualifying market per match; highest existing strength wins', () => {
+test('all qualifying selections are retained instead of hiding other markets on the same match', () => {
   const c = rows(setup(), [fixture('same', [sel(.8), sel(.85), sel(.82)])]);
-  assert.equal(c.eighty.length, 1); assert.equal(c.eighty[0].s.p, .85);
+  assert.equal(c.all.length, 3);
+  assert.deepEqual(Array.from(c.eighty, (r) => r.s.p), [.8, .85, .82]);
+});
+test('Home collections preserve all agreed market families independently', () => {
+  const c = rows(setup(), [fixture('same', [
+    sel(.61, 1.8, 'H'), sel(.57, 1.9, 'BTTS'), sel(.56, 1.95, 'O25'),
+    sel(.67, 1.6, 'HO05'), sel(.66, 1.7, 'CO95'), sel(.66, 1.8, 'KO35')
+  ])]);
+  assert.deepEqual(Array.from(new Set(c.all.map((r) => r.g)), x => x), ['result', 'btts', 'goals', 'team', 'corners', 'cards']);
+  assert.equal(c.all.length, 6);
 });
 test('preserves today, league scope, odds floor, dropped market and outlier gates', () => {
   const PR = setup(); PR.settings.leagues = 'major';

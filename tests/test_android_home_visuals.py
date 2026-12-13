@@ -25,3 +25,22 @@ def test_home_visual_assets_are_local_and_narrow_screen_rules_are_present():
     source = (ROOT / 'android/app/src/main/assets/www/views.js').read_text()
     assert "if (state.homeTab !== 'eighty') { parts.push(matchInsightsCard(d)); parts.push(botdCard(true)); parts.push(strongMarketsCard(d)); }" in source
     assert "favs.length && state.homeTab !== 'eighty'" in source
+
+
+def test_fixtures_view_renders_all_rows_without_a_250_item_cap():
+    source = (ROOT / 'android/app/src/main/assets/www/views.js').read_text()
+    assert "const max = lst.length; let lastDay = null, lastHour = null;" in source
+    assert "state.expanded.matches ? lst.length : 250" not in source
+    assert 'data-more="matches"' not in source
+
+
+def test_home_board_groups_all_requested_market_families():
+    source = (ROOT / 'android/app/src/main/assets/www/views.js').read_text()
+    for market in ["'result'", "'btts'", "'goals'", "'team'", "'corners'", "'cards'"]:
+        assert market in source
+    for title in ["1X2 · Match Result", "Both Teams to Score", "Total Goals", "Team Goals",
+                  "Corners · Match & Team", "Bookings · Total Cards"]:
+        assert title in source
+    assert "const all = eligible.slice();" in source
+    assert "const all = bestPerMatch(eligible" not in source
+    assert "Team bookings and Double Chance remain excluded" in source

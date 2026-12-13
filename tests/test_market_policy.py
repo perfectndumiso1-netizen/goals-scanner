@@ -107,6 +107,18 @@ def test_btts_requires_a_verified_two_way_price():
     assert r.p_final["BTTS"] is not None   # still available to the analysis-only probability panel
 
 
+def test_1x2_keeps_a_complete_audit_trio_when_one_price_is_below_floor():
+    import markets
+    r = _full_row()
+    r.sb["1X2"] = (1.15, 3.60, 4.20)
+    sels = {s.sel: s for s in safe.selections(r) if s.sel in ("H", "D", "A")}
+    assert set(sels) == {"H", "D", "A"}
+    assert sels["H"].odds is None and not sels["H"].priced
+    assert sels["D"].priced and sels["A"].priced
+    assert sum(s.p for s in sels.values()) == pytest.approx(1.0, abs=1e-9)
+    assert all(s.p_sb is not None for s in sels.values())
+
+
 def _team_goal_form_row():
     r = _full_row()
     r.home = NS(last5=[{"gf": 1} for _ in range(5)], venue_last5=[{"gf": 1} for _ in range(3)])

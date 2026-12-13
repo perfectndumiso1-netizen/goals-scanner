@@ -413,17 +413,19 @@ def selections(r) -> list[Sel]:
     sb = r.sb or {}
     out: list[Sel] = []
 
-    def add(code, p_model, p_sb=None, odds=None, p_published=None):
+    def add(code, p_model, p_sb=None, odds=None, p_published=None, keep_unpriced=False):
         if not policy.allowed(code):
             return      # market policy (2026-10-17): strict team-goal gates, no double chance, no unders in any market
         if not _valid(p_model):
             return
         price = float(odds) if odds and odds > 1 else None
-        # 2026-10-27 price floor (policy.py): nothing priced below 1.16 is offered, whatever the model thinks.
-        # At these odds the bookmaker's hold is 4-5 points of probability, so a short price cannot be beaten even
-        # when the probability is right; the old "both sides under 1.15" rule let 1.15-1.15 through and was too kind.
+        # 1X2 is one exhaustive probability distribution. Retain a below-floor outcome as an
+        # unpriced audit row so the verifier can validate H/D/A jointly; it cannot be recommended.
         if price is not None and price < policy.PRICE_FLOOR:
-            return
+            if keep_unpriced:
+                price = None
+            else:
+                return
         # The unpriced BTTS forward test was materially overconfident. Keep its model probability in match analysis,
         # but do not publish a BTTS selection unless Sportybet supplies the matching two-way price.
         if code == "BTTS" and (price is None or not _valid(p_sb)):
@@ -456,7 +458,7 @@ def selections(r) -> list[Sel]:
     published_x12 = policy.publish_1x2(model_x12, m) if all(_valid(p) for p in model_x12) else None
     if published_x12 is not None:
         for code, o, idx in (("H", h, 0), ("D", d, 1), ("A", a, 2)):
-            add(code, x12.get(code), m[idx] if m else None, o, published_x12[idx])
+            add(code, x12.get(code), m[idx] if m else None, o, published_x12[idx], keep_unpriced=True)
     dc = sb.get("DC") or {}
     for code, pair in (("1X", (0, 1)), ("12", (0, 2)), ("X2", (1, 2))):
         add(code, x12.get(code), (m[pair[0]] + m[pair[1]]) if m else None, dc.get(code))
