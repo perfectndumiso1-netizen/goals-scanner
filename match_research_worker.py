@@ -196,7 +196,7 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
     catalog = sporty.fetch_event_market_catalog(str(eid))
     available = _catalog_summary(catalog)
     if catalog.get("status") != "ok":
-        return {**base, "decision": "No Bet", "decision_reason": "SportyBet's event market feed did not return a current market catalogue. Old or carried-forward prices are not accepted.",
+        return {**base, "decision": "No Bet", "decision_reason": "SportyBet's event market feed did not return a current market catalogue, so a current price could not be verified. Old or carried-forward prices are not accepted.",
                 "selected_market": None, "available_markets": available, "market_feed_status": catalog.get("status"),
                 "modelled_options": [], "findings": [], "risks": ["Current SportyBet odds could not be verified."], "sources": []}
 
@@ -255,7 +255,7 @@ def _candidate_report(candidate: dict, fixture: dict, detail: dict, now: datetim
             selected = None
     else:
         decision = "No Bet"
-        reason = "No selection passed both the scanner's probability floor and a fresh SportyBet price check. Other displayed markets are catalogue-only because the current model does not calculate a validated probability for them."
+        reason = "No selection passed both the scanner's probability floor and a fresh SportyBet price check. Other displayed markets are catalogue-only because no validated probability is available for them."
 
     source_list = []
     for item in findings:
