@@ -88,7 +88,15 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         val all = try { JSONArray(r.body) } catch (e: Exception) { return }
         val byId = HashMap<String, JSONObject>()
         for (i in 0 until all.length()) { val a = all.getJSONObject(i); byId[a.optString("id")] = a }
-        val items = fresh.mapNotNull { byId[it] }
+        // A newly published pick is not a reason to interrupt the user unless that exact
+        // fixture has been explicitly favourited in the app.
+        val favs = try { JSONArray(prefs.getString("str_favs", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val selectedFixtures = HashSet<String>()
+        for (i in 0 until favs.length()) {
+            val fixture = favs.optJSONObject(i)?.optString("fixture") ?: continue
+            if (fixture.isNotBlank() && fixture != "null") selectedFixtures.add(fixture)
+        }
+        val items = fresh.mapNotNull { byId[it] }.filter { selectedFixtures.contains(it.optString("fixture")) }
         if (items.isEmpty()) return
         if (items.size <= 4) {
             for (a in items) Notifier.notify(ctx, Notifier.CH_BETS, 2000 + (a.optString("id").hashCode() and 0xffff),
