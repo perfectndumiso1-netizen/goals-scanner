@@ -195,6 +195,41 @@ def fetch_event_markets(event_id: str) -> dict:
     return _parse_markets(data.get("markets"))
 
 
+def fetch_event_market_catalog(event_id: str) -> dict:
+    """Return every active Sportybet market/outcome exposed by the event endpoint.
+
+    Unlike _parse_markets(), this preserves unfamiliar market IDs and names for research display.
+    It does not imply that every returned market has a validated probability model.
+    """
+    from datetime import datetime, timezone
+
+    data = _get(f"{BASE}/event?eventId={event_id}&productId=3")
+    if data is None:
+        return {"status": "unavailable", "event_id": str(event_id), "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                "markets": [], "normalized": {}}
+    raw = data.get("markets") or []
+    catalog = []
+    for m in raw:
+        if not isinstance(m, dict) or m.get("status", 0) not in (0, None):
+            continue
+        outcomes = []
+        for o in m.get("outcomes") or []:
+            if not isinstance(o, dict) or o.get("isActive", 1) != 1:
+                continue
+            odds = _f(o.get("odds"))
+            outcomes.append({"name": str(o.get("desc") or o.get("name") or "Outcome"),
+                             "odds": odds})
+        if not outcomes:
+            continue
+        mid = str(m.get("id") or "")
+        name = str(m.get("desc") or m.get("name") or m.get("marketName") or m.get("marketDesc") or f"Market {mid}")
+        catalog.append({"id": mid, "name": name, "specifier": str(m.get("specifier") or ""),
+                        "outcomes": outcomes})
+    return {"status": "ok" if catalog else "empty", "event_id": str(event_id),
+            "retrieved_at": datetime.now(timezone.utc).isoformat(), "markets": catalog,
+            "normalized": _parse_markets(raw)}
+
+
 def _slug(s) -> str:
     """Path segment of a Sportybet name (their router uses lowercase with symbols as underscores)."""
     s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
