@@ -3494,7 +3494,8 @@ def main() -> None:
     n_full = 0
     if sb_ok and not sporty.is_rate_limited():
         near_term_rows = sorted(
-            (r for r in app_rows if r.sb_event and r.sb_event.get("id")
+            (r for r in app_rows if r.fx["kickoff"] > now
+             and r.sb_event and r.sb_event.get("id")
              and (r.extra.corners or r.extra.cards)),
             key=lambda r: r.fx["kickoff"],
         )
