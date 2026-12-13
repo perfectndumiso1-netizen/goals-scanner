@@ -300,13 +300,23 @@
     const dayParts = [];
     for (const day of days) {
       const list = byDay[day];
-      dayParts.push(`<div class="comp-head">${esc(dayName(day))} · ${list.length}</div><table class="tbl" style="margin-top:2px">${list.map((f) => `<tr class="tap" data-lgfx2="1" data-day="${esc(String(f.ko).slice(0, 10))}" data-home="${esc(f.home)}" data-away="${esc(f.away)}" data-slug="${esc(f.slug)}"><td class="tiny muted nowrap">${esc(koTime(f.ko))}</td><td><div class="res-line">${badge(f.home, null, 20)}<span class="tm">${esc(f.home)}</span><span class="sc muted">v</span><span class="tm">${esc(f.away)}</span>${badge(f.away, null, 20)}</div><div class="tiny muted">${flag(f.country)} ${esc(f.league)}${inWin(f) ? ' · <b class="good">in today&#8217;s analysis</b>' : ''}</div></td></tr>`).join('')}</table>`);
+      dayParts.push(`<div class="comp-head">${esc(dayName(day))} · ${list.length}</div><table class="tbl" style="margin-top:2px">${list.map((f) => {
+        const fixtureId = `${String(f.ko).slice(0, 10)}|${f.country}|${f.home}|${f.away}`;
+        return `<tr class="tap" data-lgfx2="1" data-day="${esc(String(f.ko).slice(0, 10))}" data-home="${esc(f.home)}" data-away="${esc(f.away)}" data-slug="${esc(f.slug)}"><td class="tiny muted nowrap">${esc(koTime(f.ko))}</td><td><div class="res-line">${badge(f.home, null, 20)}<span class="tm">${esc(f.home)}</span><span class="sc muted">v</span><span class="tm">${esc(f.away)}</span>${badge(f.away, null, 20)}</div><div class="tiny muted">${flag(f.country)} ${esc(f.league)}${inWin(f) ? ' · <b class="good">in today&#8217;s analysis</b>' : ''}</div></td><td style="width:34px"><button type="button" class="icon-btn" data-lg-fav="1" data-fav-id="${esc(fixtureId)}" data-fav-eid="${esc(f.eid || '')}" data-fav-ko="${esc(f.ko)}" data-fav-home="${esc(f.home)}" data-fav-away="${esc(f.away)}" data-fav-league="${esc(f.league)}" data-fav-country="${esc(f.country)}" aria-label="Favourite fixture">${PR.isFav(fixtureId) ? '★' : '☆'}</button></td></tr>`;
+      }).join('')}</table>`);
     }
     if (days.length) parts.push(`<div class="card compact">${dayParts.join('')}</div>`);
     parts.push(`<div class="tiny muted" style="margin:10px 4px 18px">Same public live-score archive as the league pages · updated every 30 minutes with each scan.</div>`);
     view().innerHTML = parts.join('');
-    $$('[data-lgfx2]').forEach((el) => {
-      el.onclick = () => {
+    $('[data-lg-fav]').forEach((b) => {
+      b.onclick = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        PR.toggleFavRecord({id:b.dataset.favId, eid:b.dataset.favEid, ko:b.dataset.favKo, home:b.dataset.favHome,
+          away:b.dataset.favAway, league:b.dataset.favLeague, country:b.dataset.favCountry});
+      };
+    });
+    $('[data-lgfx2]').forEach((el) => {
+      el.onclick = (e) => { if (e.target.closest('[data-lg-fav]')) return;
         const day = el.dataset.day, home = el.dataset.home, away = el.dataset.away;
         const w = (state.data.fixtures || []).find((f) => f.kickoff.slice(0, 10) === day && ((f.home === home && f.away === away) || (f.home === away && f.away === home)));
         if (w) PR.openMatch(w.id, w.d); else PR.openLeague(el.dataset.slug);
