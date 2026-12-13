@@ -1,7 +1,7 @@
 """Market policy: which selections may be offered, from what probability and at what price.
 
-Post-review policy: double chance, team goals, team bookings, no-BTTS and Over 0.5 remain excluded. Priced BTTS and total
-bookings with 10+ card-stat matches per team are restored; nothing priced below 1.16 is offered.
+Post-review policy: double chance, team bookings, no-BTTS and Over 0.5 remain excluded. Priced BTTS and total
+bookings with 10+ card-stat matches per team are restored; team goals use strict form and fair-value gates.
 Older assertions below are kept where they still describe the policy (labels, settlement, the 55 % Over-2.5 start)."""
 from datetime import datetime, timedelta
 from types import SimpleNamespace as NS
@@ -18,7 +18,7 @@ TEAM_GOALS = ["HO05", "AO05", "HO15", "AO15", "HU15", "AU15"]
 DOUBLE_CHANCE = ["1X", "12", "X2"]
 CARDS = ["KO35", "KU95", "KHO25", "KAU25", "KO55"]
 BTTS = ["BTTS", "NBTTS"]
-DROPPED_2026_10_27 = TEAM_GOALS + DOUBLE_CHANCE + ["KHO25", "KAU25", "NBTTS", "O05"]
+DROPPED_2026_10_27 = DOUBLE_CHANCE + ["KHO25", "KAU25", "NBTTS", "O05"]
 
 
 def test_every_under_in_every_market_is_recognised():
@@ -36,8 +36,9 @@ def test_team_goals_are_not_confused_with_team_corners_or_cards():
 
 
 def test_policy_allows_exactly_the_focus_markets():
-    # Team bookings and all unders remain refused; total bookings overs and priced BTTS are restored.
-    assert [c for c in UNDERS + DOUBLE_CHANCE + ["KHO25", "KAU25"] + ["NBTTS"] + TEAM_GOALS + ["O05"] if policy.allowed(c)] == []
+    # Team bookings and all unders remain refused; team goals, priced BTTS and total bookings are restored.
+    assert [c for c in UNDERS + DOUBLE_CHANCE + ["KHO25", "KAU25", "NBTTS", "O05"] if policy.allowed(c)] == []
+    assert all(policy.allowed(c) for c in ("HO05", "AO05", "HO15", "AO15"))
     assert policy.allowed("BTTS") and policy.allowed("KO35")
     for code in ("O15", "O25", "O35", "O45", "O55", "H", "D", "A", "CO85", "CO105", "CHO35", "CAO35"):
         assert policy.allowed(code), code
@@ -106,6 +107,46 @@ def test_btts_requires_a_verified_two_way_price():
     assert r.p_final["BTTS"] is not None   # still available to the analysis-only probability panel
 
 
+def _team_goal_form_row():
+    r = _full_row()
+    r.home = NS(last5=[{"gf": 1} for _ in range(5)], venue_last5=[{"gf": 1} for _ in range(3)])
+    r.away = NS(last5=[{"ga": 1} for _ in range(5)], venue_last5=[{"gf": 1} for _ in range(3)])
+    r.sb["TGH"][0.5] = (1.60, 2.70)
+    r.extra.tg["H_o05"] = 0.80
+    return r
+
+
+def test_team_goals_require_form_two_way_price_probability_and_fair_value():
+    r = _team_goal_form_row()
+    codes = {s.sel for s in safe.selections(r)}
+    assert "HO05" in codes
+
+    r = _team_goal_form_row()
+    r.home.last5 = [{"gf": 1} for _ in range(3)] + [{"gf": 0} for _ in range(2)]
+    assert "HO05" not in {s.sel for s in safe.selections(r)}  # must score in 4/5
+
+    r = _team_goal_form_row()
+    r.sb["TGH"][0.5] = (1.50, 2.70)
+    assert "HO05" not in {s.sel for s in safe.selections(r)}  # price is not 5% above fair
+
+    r = _team_goal_form_row()
+    r.sb["TGH"][0.5] = (1.60, None)
+    assert "HO05" not in {s.sel for s in safe.selections(r)}  # both bookmaker outcomes required
+
+
+def test_team_over15_needs_multiple_goals_in_recent_form():
+    r = _team_goal_form_row()
+    r.home.last5 = [{"gf": 2}, {"gf": 2}, {"gf": 2}, {"gf": 1}, {"gf": 0}]
+    r.home.venue_last5 = [{"gf": 2}, {"gf": 1}, {"gf": 0}]
+    r.away.last5 = [{"ga": 2}, {"ga": 2}, {"ga": 1}, {"ga": 0}, {"ga": 1}]
+    r.extra.tg["H_o15"] = 0.70
+    r.sb["TGH"][1.5] = (1.60, 3.20)
+    assert "HO15" in {s.sel for s in safe.selections(r)}
+
+    r.home.last5 = [{"gf": 2}, {"gf": 2}, {"gf": 1}, {"gf": 1}, {"gf": 0}]
+    assert "HO15" not in {s.sel for s in safe.selections(r)}
+
+
 def test_total_bookings_require_ten_card_stat_matches_per_team():
     r = _full_row()
     r.extra.cards = NS(h_n=9, a_n=12, eh=1.8, ea=1.7)
@@ -156,9 +197,9 @@ def test_botd_over15_keeps_its_70_percent_and_never_carries_team_goals():
     assert "O15" not in sels
     sels = {b.sel for b in _cands(_bet_row({"O15": 0.80}))}
     assert "O15" in sels and not (sels & set(TEAM_GOALS))
-    # the section list follows result-first priority; team goals and double chance never reach it
-    assert [g[0] for g in safe.BOTD_GROUPS] == ["result", "o25", "btts", "cards", "corners", "o15"]
-    assert safe.botd_group("HO05") is None
+    # Each market has its own section; team goals are a separate evidence-gated lane.
+    assert [g[0] for g in safe.BOTD_GROUPS] == ["result", "o25", "btts", "cards", "corners", "team", "o15"]
+    assert safe.botd_group("HO05") == "team"
 
 
 def test_botd_signal_gate_still_applies_to_over25_and_btts():
@@ -170,6 +211,7 @@ def test_botd_signal_gate_still_applies_to_over25_and_btts():
 def test_botd_section_floors_are_what_the_card_shows():
     assert safe.botd_floor("o25") == 0.55 and safe.botd_floor("btts") == 0.55
     assert safe.botd_floor("result") == 0.55 and safe.botd_floor("o15") == 0.70 and safe.botd_floor("cards") == 0.65
+    assert safe.botd_floor("team") == 0.65
 
 
 def test_safest_uses_the_per_selection_floor():
@@ -259,14 +301,14 @@ def test_the_apps_dropped_set_and_floors_match_the_python_policy():
     dropped = re.search(r"const isDropped = \(sel\) => ([^;]+);", js)
     assert dropped, "isDropped moved — update this test"
     expr = dropped.group(1)
-    # Team bookings, team goals, no-BTTS, Over 0.5, unders and double chance remain hidden.
+    # Team bookings, no-BTTS, Over 0.5, unders and double chance remain hidden; team goals are restored.
     assert "isUnder(sel)" in expr
     for dc in DOUBLE_CHANCE:
         assert f"sel === '{dc}'" in js
     for code in ("NBTTS", "O05"):
         assert f"sel === '{code}'" in expr
     assert "sel === 'BTTS'" not in expr
-    assert "^K[HA][OU]" in expr and "^[HA][OU]" in expr
+    assert "^K[HA][OU]" in expr and "^[HA][OU]" not in expr
     floors = re.search(r"const SEL_FLOOR = \{ O25: ([0-9.]+), BTTS: ([0-9.]+)", js)
     assert floors and float(floors.group(1)) == policy.SEL_MIN_P["O25"] and float(floors.group(2)) == policy.SEL_MIN_P["BTTS"]
 

@@ -115,3 +115,29 @@ body{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Complete league standings: keep every column visible on phone screens. */
+#view .tbl.league-standings,#view .tbl.league-splits{
+  display:table;width:100%;max-width:100%;min-width:0;table-layout:fixed;overflow:visible;
+}
+#view .tbl.league-standings th,#view .tbl.league-standings td{
+  padding:6px 2px;font-size:clamp(8px,2.35vw,10px);line-height:1.25;white-space:normal;overflow-wrap:anywhere;
+}
+#view .tbl.league-standings th:nth-child(1),#view .tbl.league-standings td:nth-child(1){width:5%}
+#view .tbl.league-standings th:nth-child(2),#view .tbl.league-standings td:nth-child(2){width:29%}
+#view .tbl.league-standings th:nth-child(3),#view .tbl.league-standings td:nth-child(3){width:6%}
+#view .tbl.league-standings th:nth-child(4),#view .tbl.league-standings td:nth-child(4){width:13%}
+#view .tbl.league-standings th:nth-child(5),#view .tbl.league-standings td:nth-child(5),
+#view .tbl.league-standings th:nth-child(6),#view .tbl.league-standings td:nth-child(6),
+#view .tbl.league-standings th:nth-child(7),#view .tbl.league-standings td:nth-child(7),
+#view .tbl.league-standings th:nth-child(8),#view .tbl.league-standings td:nth-child(8){width:6%}
+#view .tbl.league-standings th:nth-child(9),#view .tbl.league-standings td:nth-child(9){width:17%}
+#view .tbl.league-standings .tname{gap:0;min-width:0}
+#view .tbl.league-standings .tname .badge{display:none}
+#view .tbl.league-standings .tname .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#view .tbl.league-splits th,#view .tbl.league-splits td{padding:6px 3px;font-size:clamp(9px,2.6vw,11px)}
+@media(max-width:390px){
+  #view .tbl.league-standings th,#view .tbl.league-standings td{padding:5px 1px;font-size:8px}
+  #view .tbl.league-standings th:nth-child(4),#view .tbl.league-standings td:nth-child(4){width:15%}
+  #view .tbl.league-standings th:nth-child(9),#view .tbl.league-standings td:nth-child(9){width:15%}
+}

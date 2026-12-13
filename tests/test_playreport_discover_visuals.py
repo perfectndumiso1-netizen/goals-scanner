@@ -42,7 +42,7 @@ def test_fullscreen_mobile_layout_is_loaded_and_covers_all_five_destinations():
     html = (WWW / "index.html").read_text()
     css = (WWW / "mobile-quality-v3.css").read_text()
     native = (ROOT / "android/app/src/main/java/com/playreport/app/MainActivity.kt").read_text()
-    assert 'href="mobile-quality-v3.css"' in html
+    assert "mobile-quality-v3.css?v=1.6.94" in html
     assert "100dvh" in css
     assert "#tabs" in css and ".tbl" in css
     assert "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE" in native
@@ -56,8 +56,8 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     workflow = (ROOT / ".github/workflows/build-app.yml").read_text()
     notes = (ROOT / "android/RELEASE_NOTES.md").read_text()
-    assert 'href="redesign-v3.css"' in html
-    assert 'src="redesign-v3.js"' in html
+    assert "redesign-v3.css?v=1.6.94" in html
+    assert 'src="redesign-v3.js?v=1.6.94"' in html
     assert "PR.views[tab]" in js
     assert ".v2-pagehead" in css and ".v2-analysis-lead" in css
     assert ".v2-live-event" in css and ".v2-library-grid" in css
@@ -65,4 +65,18 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     assert '?: "92").toInt()' in gradle
     assert '?: "1.6.92"' in gradle
     assert 'APP_VERSION_NAME: "1.6.94"' in workflow
-    assert notes.startswith("## What’s new — PlayReport 1.6.93")
+    assert notes.startswith("## What’s new — PlayReport 1.6.94")
+
+
+def test_league_standings_fit_mobile_width_and_show_complete_table():
+    leagues = (WWW / "leagues.js").read_text()
+    css = (WWW / "mobile-quality-v3.css").read_text()
+    assert 'class="tbl head table league-standings"' in leagues
+    assert "min-width:560px" not in leagues
+    assert ".league-standings" in css
+
+
+def test_all_upcoming_league_fixtures_render_without_a_hidden_page_cap():
+    leagues = (WWW / "leagues.js").read_text()
+    assert "const CAP = state.lgFxShow || 120" not in leagues
+    assert "lg-fx-more" not in leagues

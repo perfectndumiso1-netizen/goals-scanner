@@ -69,7 +69,7 @@ MAX_ODDS = float(os.getenv("SHORTLIST_MAX_ODDS", "1.90"))     # band ceiling: od
 # Published-probability bar per market group. A selection the policy names starts from its own floor instead:
 # Over 2.5, enabled BTTS and 1X2 at 55% (policy.SEL_MIN_P); Over 1.5 and other goals lines stay at 70%.
 # ("dc" and "team" are gone — double chance and team goals are no longer offered.)
-BARS = {"result": policy.SEL_MIN_P["H"], "goals": 0.70, "btts": policy.SEL_MIN_P["BTTS"], "corners": 0.65, "cards": 0.65}
+BARS = {"result": policy.SEL_MIN_P["H"], "goals": 0.70, "btts": policy.SEL_MIN_P["BTTS"], "team": policy.TEAM_GOAL_MIN_P, "corners": 0.65, "cards": 0.65}
 MAX_EDGE = 0.12          # more than 12 pp over the de-vigged market = data fault, not edge
 MAX_RAW_EDGE = 0.25      # no de-vigged view: gap over the raw implied price above this = data fault
 MAX_PER_MARKET = int(os.getenv("SHORTLIST_MAX_PER_MARKET", "10"))  # best picks kept PER MARKET GROUP
@@ -91,8 +91,8 @@ LANES = os.getenv("SHORTLIST_LANES", "1") != "0"
 # 2026-10-21: match-total corner and card markets get their own lanes, ahead of team lines. Result picks now claim
 # first, followed by Over 2.5, priced BTTS, total bookings, corners and finally the other goals lines; team lanes
 # keep smaller caps so they cannot crowd out match totals.
-LANE_ORDER = ("result", "o25", "btts", "cards", "cards_team", "corners", "corners_team", "goals")
-LANE_CAP = {"cards_team": 5, "corners_team": 5}
+LANE_ORDER = ("result", "o25", "btts", "cards", "cards_team", "corners", "corners_team", "team", "goals")
+LANE_CAP = {"cards_team": 5, "corners_team": 5, "team": 5}
 
 
 def lane_of(x: dict) -> str:
@@ -282,9 +282,9 @@ def match_article(r, x: dict) -> dict:
         evidence = safe_mod.team_goal_form_evidence(r, x["sel"])
         if evidence and all(evidence.get(k) is not None for k in
                             ("attack_scored", "venue_scored", "opponent_conceded")):
-            scorer = H.name if x["sel"] == "HO05" else A.name
-            opponent = A.name if x["sel"] == "HO05" else H.name
-            p1 += (f" Team-to-score evidence: {scorer} scored in {evidence['attack_scored']}/5 recent matches "
+            scorer = H.name if x["sel"].startswith("H") else A.name
+            opponent = A.name if x["sel"].startswith("H") else H.name
+            p1 += (f" Team-goal evidence: {scorer} scored in {evidence['attack_scored']}/5 recent matches "
                    f"and {evidence['venue_scored']}/3 at {evidence['venue']}; {opponent} conceded in "
                    f"{evidence['opponent_conceded']}/5.")
     if not _nan(getattr(H, "venue_gf", float("nan"))) and (getattr(H, "venue_n", 0) or 0) >= 4 \

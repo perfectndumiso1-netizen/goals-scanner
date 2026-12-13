@@ -10,14 +10,14 @@ settled selections said:
 
 So from 2026-10-27:
 
-    * DROPPED families: double chance (1X / 12 / X2), team goals (HO05 / AO05 / HO15 / AU15 …), no-BTTS, Over 0.5 (O05).
+    * DROPPED families: double chance (1X / 12 / X2), team bookings, no-BTTS, Over 0.5 (O05). Team goals are restored behind strict evidence and price gates.
     * RESTORED: BTTS only when Sportybet supplies a two-way price; total bookings overs only when both teams have at least
       10 card-stat matches. Team-card selections remain disabled pending their own backtest.
     * KEPT: total goals Overs from Over 1.5 up, total and team corners, and the full 1X2 result board (H / D / A).
     * No unders in any market (user rule, unchanged).
     * PRICE FLOOR 1.16: a selection priced below it is not offered at all (the 1.12–1.15 band loses even when the
       probability is right, because 1.12 needs ~89 % to break even).
-    * PRICE CHECK: a pick whose price is below 95 % of its own fair price (1 / p) is not promoted to primary — it is
+    * GENERAL PRICE CHECK: a pick below 95 % of its own fair price (1 / p) is not promoted to primary — it is
       still recorded, but as a watchlist row. 65 % of the old book failed this check.
     * PUBLISHED PROBABILITY for independent selections is anchored to the market: p_pub = 0.25 x model + 0.75 x
       de-vigged market, capped at +3 pp above the market and at 90 % (80 % with no price). 1X2 is blended jointly
@@ -38,7 +38,7 @@ Switches (rollback without a code change):
     MODEL_DROP=corners,result                OPTIONAL: also drop corners and/or 1X2 (not asked for — both stay on)
     POLICY_MARKET_WEIGHT=0.75                weight of the de-vigged market in the published probability (1 = model only)
     POLICY_PRICE_FLOOR=1.16                  the price floor (below it, nothing is offered)
-    POLICY_PRICE_VS_FAIR=0.95                price / fair-price needed to be promoted to primary
+    POLICY_PRICE_VS_FAIR=1.05                team-goal price / fair-price required for promotion
     POLICY_MIN_P_O25 / POLICY_MIN_P_BTTS     override the 0.55 starting floors (NOT MIN_P_O25 / MIN_P_BTTS: scan.yml
                                              already uses those names, at 0.60, for the older star thresholds)
     POLICY_MIN_P_CARDS                        override the 0.65 total-bookings floor
@@ -127,6 +127,8 @@ PRICE_FLOOR = _env_float("POLICY_PRICE_FLOOR", 1.16)
 # A pick whose price is below this share of its own fair price (1 / p) is real but not good: 65 % of the old book was
 # in that state. It is recorded as a watchlist row instead of being promoted to primary.
 PRICE_VS_FAIR = _env_float("POLICY_PRICE_VS_FAIR", 0.95)
+TEAM_GOAL_PRICE_EDGE = _env_float("POLICY_TEAM_GOAL_PRICE_EDGE", 1.05)
+TEAM_GOAL_MIN_P = _env_float("POLICY_TEAM_GOAL_MIN_P", 0.65)
 
 
 def price_check(p, odds) -> dict | None:
@@ -249,7 +251,7 @@ def _families_allowed() -> frozenset:
     raw = os.getenv("MODEL_MARKETS", "").strip().lower()
     if not raw or raw in ("focus", "default"):
         # Restore BTTS and total bookings as evidence-led markets; safe.selections applies the price/sample gates.
-        return frozenset(("cards", "btts"))
+        return frozenset(("cards", "btts", "team"))
     if raw == "all":
         return frozenset(FAMILIES)
     return frozenset(x.strip() for x in raw.split(",") if x.strip() in FAMILIES)
@@ -318,9 +320,10 @@ def describe() -> dict:
     """Machine-readable summary published with the shortlist rules (shown in the app)."""
     return {
         "focus": ["1X2 (home / draw / away)", "Over 2.5", "BTTS (priced only)", "total bookings (evidence-gated)", "Corners (total first)"],
-        "dropped": ["double chance", "team goals", "team bookings", "no-BTTS", "Over 0.5", "accumulators",
+        "dropped": ["double chance", "team bookings", "no-BTTS", "Over 0.5", "accumulators",
                     "unders (every market)"],
-        "restored": {"BTTS": "priced selections only; unpriced model probability remains analysis-only",
+        "restored": {"Team goals": "Over 0.5 and Over 1.5 only; strict recent-form gate, two-way bookmaker price, 65% published-probability floor and at least 5% above fair odds",
+                     "BTTS": "priced selections only; unpriced model probability remains analysis-only",
                      "total bookings": "total-card overs only; both teams need at least %d card-stat matches" % CARD_MIN_MATCHES},
         "dropped_why": {"double chance": "-16.7 % ROI over 300 priced bets; the model sits below the market on it",
                         "team goals": "-6.4 % (home team to score -10.1 %) over 948 priced bets",
@@ -329,6 +332,8 @@ def describe() -> dict:
                         "Over 0.5": "-5.9 % over 42 priced bets"},
         "price_floor": PRICE_FLOOR,
         "price_vs_fair_to_promote": PRICE_VS_FAIR,
+        "team_goal_min_p": TEAM_GOAL_MIN_P,
+        "team_goal_price_edge": TEAM_GOAL_PRICE_EDGE,
         "market_weight": MARKET_WEIGHT,
         "published_p_cap": {"priced": P_MAX_PRICED, "unpriced": P_MAX_UNPRICED},
         "strong_markets": {"min_p": STRONG_P_MIN, "min_odds": STRONG_ODDS_MIN,

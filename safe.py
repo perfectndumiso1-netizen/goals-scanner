@@ -81,9 +81,9 @@ SAFE_GROUPS = ("goals", "btts", "corners", "cards")
 # v5: overs only — no "under x goals / corners / cards", no "team under", no "no BTTS" (user decision)
 OVERS_ONLY = True
 
-# A team-to-score recommendation must have recent scoring support, including at its actual venue.
+# A team-goal recommendation must have recent scoring support, including at its actual venue.
 # This is an eligibility filter only; it never changes the probability produced by the model.
-TEAM_GOAL_MARKETS = frozenset(("HO05", "AO05"))
+TEAM_GOAL_MARKETS = frozenset(("HO05", "AO05", "HO15", "AO15"))
 TEAM_GOAL_LAST_N = 5
 TEAM_GOAL_MIN_SCORED = 4
 TEAM_GOAL_VENUE_N = 3
@@ -116,11 +116,25 @@ def _positive_goal_count(matches: list, field: str, required: int) -> int | None
     return count
 
 
+def _multi_goal_count(matches: list, field: str, required: int) -> int | None:
+    """Count matches with at least two goals for / against, failing closed on a short sample."""
+    sample = matches[:required]
+    if len(sample) < required:
+        return None
+    count = 0
+    for match in sample:
+        try:
+            count += float(match.get(field) or 0) >= 2
+        except (AttributeError, TypeError, ValueError):
+            continue
+    return count
+
+
 def team_goal_form_evidence(r, sel: str) -> dict | None:
     """Return pre-match form counts for a team-to-score market, or None for other markets."""
     if sel not in TEAM_GOAL_MARKETS:
         return None
-    home_pick = sel == "HO05"
+    home_pick = sel.startswith("H")
     scorer = getattr(r, "home" if home_pick else "away", None)
     opponent = getattr(r, "away" if home_pick else "home", None)
     attack = _recent(scorer, "last5")
@@ -133,6 +147,9 @@ def team_goal_form_evidence(r, sel: str) -> dict | None:
         "venue_n": min(len(venue), TEAM_GOAL_VENUE_N),
         "opponent_conceded": _positive_goal_count(defense, "ga", TEAM_GOAL_LAST_N),
         "opponent_n": min(len(defense), TEAM_GOAL_LAST_N),
+        "attack_multi_scored": _multi_goal_count(attack, "gf", TEAM_GOAL_LAST_N),
+        "venue_multi_scored": _multi_goal_count(venue, "gf", TEAM_GOAL_VENUE_N),
+        "opponent_multi_conceded": _multi_goal_count(defense, "ga", TEAM_GOAL_LAST_N),
         "venue": "home" if home_pick else "away",
     }
 
@@ -158,6 +175,15 @@ def team_goal_form_status(r, sel: str) -> tuple[bool, str]:
     if evidence["opponent_conceded"] < TEAM_GOAL_MIN_OPP_CONCEDED:
         return False, (f"recent-form gate: opponent conceded in {evidence['opponent_conceded']}/5 recent matches; "
                        f"need at least {TEAM_GOAL_MIN_OPP_CONCEDED}/5")
+    if sel.endswith("15"):
+        if evidence["attack_multi_scored"] is None or evidence["venue_multi_scored"] is None or evidence["opponent_multi_conceded"] is None:
+            return False, "recent-form gate: insufficient 5-match / 3-match multi-goal evidence for Over 1.5"
+        if evidence["attack_multi_scored"] < 3:
+            return False, f"Over 1.5 form gate: team scored 2+ in only {evidence['attack_multi_scored']}/5; need 3/5"
+        if evidence["venue_multi_scored"] < 1:
+            return False, f"Over 1.5 form gate: team scored 2+ in {evidence['venue_multi_scored']}/3 recent {evidence['venue']} matches; need 1/3"
+        if evidence["opponent_multi_conceded"] < 2:
+            return False, f"Over 1.5 form gate: opponent conceded 2+ in only {evidence['opponent_multi_conceded']}/5; need 2/5"
     return True, ""
 
 
@@ -173,14 +199,15 @@ def team_goal_form_ok(r, sel: str) -> bool:
 # Blocks of the "Bets of the day" card, in display order. A block shows only the bets that meet its
 # threshold that day (1-2 is fine, never padded); a block that has no qualifying bet is hidden.
 # `thr` is the section's default floor; a selection the policy names (1X2, Over 2.5 and BTTS: 55%) starts from its own floor
-# (policy.min_p). 2026-10-17: team goals left the Over 1.5 section; unders no longer exist upstream (policy.py).
+# (policy.min_p). Team goals now have a separate, stricter group; unders no longer exist upstream (policy.py).
 BOTD_GROUPS = [
-    ("result", "1X2", lambda sel: sel in ("H", "A"), 0.70, 5),   # straight home / away wins claim their match slots first
-    ("o25", "Over 2.5 goals", lambda sel: sel == "O25", 0.70, 7),
-    ("btts", "Both teams to score", lambda sel: sel == "BTTS", 0.70, 7),
+    ("result", "1X2", lambda sel: sel in ("H", "D", "A"), 0.70, 5),
+    ("o25", "Total Goals · Over 2.5", lambda sel: sel == "O25", 0.70, 7),
+    ("btts", "Both Teams to Score", lambda sel: sel == "BTTS", 0.70, 7),
     ("cards", "Bookings", lambda sel: sel.startswith("KO"), 0.65, 7),
     ("corners", "Corners", lambda sel: sel.startswith(("CO", "CH", "CA")), 0.65, 7),
-    ("o15", "Goals · Over 1.5", lambda sel: sel == "O15", 0.70, 7),
+    ("team", "Team Goals", lambda sel: sel in TEAM_GOAL_MARKETS, 0.65, 5),
+    ("o15", "Total Goals · Over 1.5", lambda sel: sel == "O15", 0.70, 7),
 ]
 
 
@@ -388,7 +415,7 @@ def selections(r) -> list[Sel]:
 
     def add(code, p_model, p_sb=None, odds=None, p_published=None):
         if not policy.allowed(code):
-            return      # market policy (2026-10-17): no team goals, no double chance, no unders in any market
+            return      # market policy (2026-10-17): strict team-goal gates, no double chance, no unders in any market
         if not _valid(p_model):
             return
         price = float(odds) if odds and odds > 1 else None
@@ -409,7 +436,17 @@ def selections(r) -> list[Sel]:
             a_n = int(getattr(card_exp, "a_n", 0) or 0)
             if min(h_n, a_n) < policy.CARD_MIN_MATCHES:
                 return
-        out.append(Sel(code, float(p_model), float(p_sb) if _valid(p_sb) else None, price, p_published))
+        candidate = Sel(code, float(p_model), float(p_sb) if _valid(p_sb) else None, price, p_published)
+        if policy.is_team_goal(code):
+            # Team goals require a recent-form pass, both bookmaker prices, 65% published probability and +5% over fair odds.
+            if code not in TEAM_GOAL_MARKETS or price is None or not _valid(p_sb):
+                return
+            if candidate.p < policy.TEAM_GOAL_MIN_P or not team_goal_form_ok(r, code):
+                return
+            check = policy.price_check(candidate.p, price)
+            if check is None or check["ratio"] < policy.TEAM_GOAL_PRICE_EDGE:
+                return
+        out.append(candidate)
 
     # match result / double chance
     x12 = r.extra.x12 or {}
@@ -658,7 +695,7 @@ def bet_id(match_date: str, home: str, away: str, sel: str) -> str:
 def botd_candidates(rows: list, now: datetime, signal=None) -> list[Bet]:
     """Selections eligible for the day card: priced, overs only, model probability at or above the section
     threshold — odds never filter (no minimum price, market disagreements included; user decision 2026-10-01).
-    Team-to-score picks need the shared recent-form gate; 1X2 / BTTS / Over 2.5 need `signal(r, sel)`."""
+    Team-goal picks need the shared recent-form and price gates; 1X2 / BTTS / Over 2.5 need `signal(r, sel)`."""
     start = now + timedelta(minutes=10)
     out: list[Bet] = []
     for r in rows:
@@ -728,7 +765,7 @@ def pick_bets_of_the_day(df: pd.DataFrame, now: datetime, n: int = BOTD_PER_GROU
     # fill priority: 1X2 and Over 2.5 claim their matches first (Goals has the deepest candidate pool and would
     # otherwise consume every match before the signal-gated sections get a chance); display order is unchanged
     groups_by_key = {g[0]: g for g in BOTD_GROUPS}
-    for gkey in ("result", "o25", "o15", "btts", "corners", "cards"):
+    for gkey in ("result", "o25", "btts", "cards", "corners", "team", "o15"):
         g = groups_by_key[gkey]
         match, thr, cap = g[2], g[3], g[4]
         have = int((df_today["botd"] == gkey).sum())

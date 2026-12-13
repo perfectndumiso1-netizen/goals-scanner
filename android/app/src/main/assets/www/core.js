@@ -274,8 +274,8 @@ window.PR = (function () {
   // validated. Keep the server's restrictions mirrored here so stale cached payloads cannot resurrect banned markets.
   const isDropped = (sel) => isUnder(sel) || sel === '1X' || sel === '12' || sel === 'X2'
     || sel === 'NBTTS' || sel === 'O05'
-    || /^K[HA][OU]\d+$/.test(sel || '') || /^[HA][OU]\d+$/.test(sel || '');
-  const SEL_FLOOR = { O25: 0.55, BTTS: 0.55, KO35: 0.65, KO45: 0.65, KO55: 0.65, H: 0.55, D: 0.55, A: 0.55 };
+    || /^K[HA][OU]\d+$/.test(sel || '');
+  const SEL_FLOOR = { O25: 0.55, BTTS: 0.55, HO05: 0.65, AO05: 0.65, HO15: 0.65, AO15: 0.65, KO35: 0.65, KO45: 0.65, KO55: 0.65, H: 0.55, D: 0.55, A: 0.55 };
   function selGroup(sel) {
     if (sel === 'H' || sel === 'D' || sel === 'A') return 'result';
     if (sel === '1X' || sel === '12' || sel === 'X2') return 'dc';

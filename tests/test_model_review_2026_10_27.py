@@ -4,7 +4,7 @@ The review measured 3,910 priced, settled selections and found the market out-fo
 0.1916), a 4-5 point margin paid on a ~2 point edge, and the damage concentrated in the markets with no price to check
 them against. These tests lock in what the code now does about it, so a future tweak cannot quietly undo it:
 
-    * double chance, team goals, team bookings, no-BTTS and Over 0.5 stay dropped; priced BTTS and evidence-gated total bookings are restored;
+    * double chance, team bookings, no-BTTS and Over 0.5 stay dropped; priced BTTS, evidence-gated total bookings and strictly gated team goals are restored;
     * nothing priced below 1.16 is offered, and a price under 95 % of fair never becomes a primary pick;
     * the published probability is the 25/75 model/market blend, capped at market + 3 pp and 90 % (80 % unpriced);
     * the home page's strong-markets section is 78 %+ at 1.16+ in Over 1.5 and corners only;
@@ -110,12 +110,11 @@ def test_the_price_floor_is_116_and_nothing_under_it_is_offered():
 # ---------------------------------------------------------------- the dropped families
 DROPPED = {
     "dc": ["1X", "12", "X2"],
-    "team": ["HO05", "AO05", "HO15", "AU15"],
     "cards": ["KHO25", "KAU15"],
     "btts": ["NBTTS"],
     "o05": ["O05"],
 }
-KEPT = ["O15", "O25", "O35", "O45", "O55", "CO85", "CO105", "CHO35", "CAO45", "KO35", "BTTS", "H", "D", "A"]
+KEPT = ["O15", "O25", "O35", "O45", "O55", "CO85", "CO105", "CHO35", "CAO45", "KO35", "BTTS", "H", "D", "A", "HO05", "AO05", "HO15", "AO15"]
 
 
 @pytest.mark.parametrize("family,codes", sorted(DROPPED.items()))
@@ -128,7 +127,7 @@ def test_each_dropped_family_is_refused(family, codes):
 def test_the_kept_markets_are_still_offered():
     for code in KEPT:
         assert policy.allowed(code), code
-        expected_family = "cards" if code == "KO35" else "btts" if code == "BTTS" else ""
+        expected_family = "cards" if code == "KO35" else "btts" if code == "BTTS" else "team" if code in ("HO05", "AO05", "HO15", "AO15") else ""
         assert policy.family_of(code) == expected_family, code
 
 
@@ -168,7 +167,7 @@ def test_describe_publishes_the_new_rules_for_the_app():
     assert d["price_floor"] == 1.16 and d["market_weight"] == 0.75
     assert d["strong_markets"] == {"min_p": 0.78, "min_odds": 1.16,
                                    "families": ["Over 1.5 total goals", "corners"]}
-    assert "BTTS" in d["restored"] and "total bookings" in d["restored"] and "team goals" in d["dropped"]
+    assert "BTTS" in d["restored"] and "total bookings" in d["restored"] and "Team goals" in d["restored"]
     assert all(reason for reason in d["dropped_why"].values())
 
 
@@ -182,11 +181,12 @@ def test_the_apps_is_dropped_matches_python_on_every_code():
     js = _core()
     expr = re.search(r"const isDropped = \(sel\) => ([^;]+);", js).group(1)
     body = expr.replace("isUnder(sel)", "policy.is_under(sel)")
-    for pat in ("K[HA][OU]", "[HA][OU]"):        # team bookings and team goals
+    for pat in ("K[HA][OU]",):        # team bookings and team goals
         assert pat in expr, pat
     assert "sel === 'NBTTS'" in expr and "sel === 'O05'" in expr
     assert "sel === 'BTTS'" not in expr
     assert all(f"sel === '{c}'" in expr for c in ("1X", "12", "X2"))
+    assert "|| /^[HA][OU]" not in expr
     assert body  # the expression is a pure function of the selection code
 
 
