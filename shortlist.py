@@ -282,8 +282,8 @@ def match_article(r, x: dict) -> dict:
         evidence = safe_mod.team_goal_form_evidence(r, x["sel"])
         if evidence and all(evidence.get(k) is not None for k in
                             ("attack_scored", "venue_scored", "opponent_conceded")):
-            scorer = H.name if x["sel"] == "HO05" else A.name
-            opponent = A.name if x["sel"] == "HO05" else H.name
+            scorer = H.name if x["sel"].startswith("H") else A.name
+            opponent = A.name if x["sel"].startswith("H") else H.name
             p1 += (f" Team-to-score evidence: {scorer} scored in {evidence['attack_scored']}/5 recent matches "
                    f"and {evidence['venue_scored']}/3 at {evidence['venue']}; {opponent} conceded in "
                    f"{evidence['opponent_conceded']}/5.")
