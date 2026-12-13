@@ -30,7 +30,7 @@
       const stamp = x.published_at || x.checked_at || '';
       return '<div style="margin:6px 0;padding-bottom:6px;border-bottom:1px solid #1e293b"><b>' + esc(x.source || 'Source') + '</b>'
         + (stamp ? '<span class="tiny muted"> · ' + esc(String(stamp).replace('T', ' ').replace('Z', ' UTC')) + '</span>' : '')
-        + '<div class="small">' + esc(x.text || '') + '</div>'
+        + '<div class="small">' + (x.category ? '<b>' + esc(x.category) + '</b> · ' : '') + (x.subject ? esc(x.subject) + ' — ' : '') + esc(x.text || '') + '</div>'
         + (url ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="tiny">Open source ↗</a>' : '')
         + (x.verified ? '<span class="tiny good"> · first-party verified</span>' : x.confidence === 'press' ? '<span class="tiny muted"> · reported, not official confirmation</span>' : '')
         + '</div>';
