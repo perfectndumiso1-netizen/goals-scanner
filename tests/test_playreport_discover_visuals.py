@@ -62,7 +62,7 @@ def test_playreport_1694_five_destination_product_redesign_is_loaded():
     assert ".v2-pagehead" in css and ".v2-analysis-lead" in css
     assert ".v2-live-event" in css and ".v2-library-grid" in css
     assert "pr92-meter" in js and "PUBLISHED FIXTURE INDEX" in js
-    assert '?: "92").toInt()' in gradle
+    assert '?: "93").toInt()' in gradle
     assert '?: "1.7.6"' in gradle
     assert 'APP_VERSION_NAME: "1.7.6"' in workflow
     assert notes.startswith("## What’s new — Punter’s Paradise 1.7.6")
