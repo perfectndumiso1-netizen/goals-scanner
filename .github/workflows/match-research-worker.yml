@@ -20,21 +20,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      STATE_DIR: \${{ github.workspace }}/state
+      STATE_DIR: ${{ github.workspace }}/state
       SPORTY_CC: za
       TZ: Africa/Johannesburg
     steps:
       - name: Check out the exact scanner revision
         uses: actions/checkout@v4.4.0
         with:
-          ref: \${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Check out published app data
         uses: actions/checkout@v4.4.0
         with:
           ref: data
           path: state
-          token: \${{ github.token }}
+          token: ${{ github.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v5.6.0
