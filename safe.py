@@ -418,7 +418,7 @@ def selections(r) -> list[Sel]:
             if candidate.p < policy.TEAM_GOAL_MIN_P or not team_goal_form_ok(r, code):
                 return
             check = policy.price_check(candidate.p, price)
-            if check is None or check["ratio"] < policy.PRICE_VS_FAIR:
+            if check is None or check["ratio"] < policy.TEAM_GOAL_PRICE_EDGE:
                 return
         out.append(candidate)
 
