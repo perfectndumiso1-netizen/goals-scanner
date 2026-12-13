@@ -252,7 +252,7 @@ window.PR = (function () {
   applyTheme();
   function md(text) {
     let html;
-    const clean = String(text || '').replace(/PlayReport(?: ZA)?|Goals Scanner/g, 'Mr 2 Odds').replace(/https?:\/\/(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)\/\S*/g, '');
+    const clean = String(text || '').replace(/Punter’s Paradise(?: ZA)?|Goals Scanner/g, 'Mr 2 Odds').replace(/https?:\/\/(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)\/\S*/g, '');
     try { html = marked.parse(clean, { gfm: true, breaks: false }); } catch (e) { return `<pre>${esc(clean)}</pre>`; }
     const box = document.createElement('div'); box.innerHTML = html;
     box.querySelectorAll('a[href]').forEach((a) => { if (/github\.com|githubusercontent\.com/i.test(a.href)) { const s = document.createElement('span'); s.textContent = a.textContent; a.replaceWith(s); } });
@@ -655,7 +655,7 @@ window.PR = (function () {
   // ------------------------------------------------------------------ navigation (primary shell: Home / Scan / Live / Matches / More —
   // Low odds, Shortlist, Sequences, Days and Leagues remain valid secondary destinations under More)
   const TABS = ['home', 'bets', 'live', 'matches', 'lowodds', 'shortlist', 'x12', 'sequences', 'days', 'leagues', 'more'];
-  const TAB_TITLE = { home: 'PlayReport', bets: 'Analysis', live: 'Live', matches: 'Fixtures', lowodds: 'Low odds 1.19 – 1.45', more: 'My Play', days: 'Days', leagues: 'Leagues', shortlist: 'Shortlist', x12: '1X2', sequences: 'Sequences' };
+  const TAB_TITLE = { home: 'Punter’s Paradise', bets: 'Analysis', live: 'Live', matches: 'Fixtures', lowodds: 'Low odds 1.19 – 1.45', more: 'My Play', days: 'Days', leagues: 'Leagues', shortlist: 'Shortlist', x12: '1X2', sequences: 'Sequences' };
   const MORE_TABS = ['lowodds', 'shortlist', 'x12', 'sequences', 'days', 'leagues'];
   const NAV_PREF_KEYS = ['sort', 'matchFilter', 'matchesView', 'homeTab', 'homeSort', 'homeMk', 'homeShow', 'slMk', 'betsView', 'liveView', 'lgSort', 'lgTableSort', 'betGroup', 'board'];
   function navKey() {
@@ -692,7 +692,7 @@ window.PR = (function () {
   loadNav();
   function paintChrome(tab) {
     const navTab = MORE_TABS.includes(tab) ? 'more' : tab;
-    const ttl = $('#top .title'); if (ttl) ttl.textContent = TAB_TITLE[tab] || 'PlayReport';
+    const ttl = $('#top .title'); if (ttl) ttl.textContent = TAB_TITLE[tab] || 'Punter’s Paradise';
     $$('#tabs button').forEach((b) => {
       const active = b.dataset.tab === navTab;
       b.classList.toggle('active', active);
@@ -704,7 +704,7 @@ window.PR = (function () {
     closeMenu();
     const top = state.stack[state.stack.length - 1];
     if (state.data && (state.data.version || 1) < 3 && !(top && top.type === 'settings')) {
-      $('#view').innerHTML = `<div class="card empty">This version of Mr 2 Odds needs the new analysis format.<br>It arrives with the next scheduled analysis — pull down to refresh later.</div>`;
+      $('#view').innerHTML = `<div class="card empty">This version of Punter’s Paradise needs the new analysis format.<br>It arrives with the next scheduled analysis — pull down to refresh later.</div>`;
       return;
     }
     const v = $('#view'); if (quiet !== true) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }

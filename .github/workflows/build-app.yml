@@ -54,6 +54,10 @@ jobs:
           assert "--v2-paper" in css and ".v2-cover" in css and ".v2-analysis-lead" in css
           print("PlayReport v3 full-screen responsive assets validated")
           PY
+      - name: Generate Punter’s Paradise launcher artwork
+        run: |
+          python -m pip install --quiet Pillow
+          python scripts/build_brand_assets.py
       - name: Compile Android resources and run native security tests (no release secrets)
         run: |
           cd android

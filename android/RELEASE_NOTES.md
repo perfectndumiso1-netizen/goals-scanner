@@ -1,3 +1,11 @@
+## What’s new — Punter’s Paradise 1.7.0
+
+- **New identity.** Midnight navy, emerald green, bright lime and white branding across the app and launcher. The existing Android package ID, signing identity and saved data remain unchanged.
+- **Seven-day Trains.** Research the published seven-day fixture pool in one pass and create complete accumulator tickets immediately. Each ticket has at most three selections per matchday and 21 legs overall; the combined odds must reach at least 10.00.
+- **No filler selections.** Trains use existing published, priced and qualifying market selections. If evidence or available odds are insufficient, the train is marked not issued rather than padded with weak legs.
+- **Automatic settlement.** Train tickets use the existing score and match-statistics settlement engine and remain visible in ticket history.
+- **Preservation.** Existing tickets, favourites, settings, app data, prediction calculations, package ID (com.playreport.app) and release signing are retained. Install over the existing app; do not uninstall first.
+
 ## What’s new — PlayReport 1.6.94
 
 - **Home and Live Centre rendering fix.** The current Home and Live screens now remain active at runtime; legacy presentation scripts can no longer replace them.

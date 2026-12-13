@@ -1,4 +1,4 @@
-"""Mr 2 Odds is a presentation change, not a new app, model or publishing policy."""
+"""Punter’s Paradise rebrand and seven-day accumulator feature."""
 from datetime import datetime
 from pathlib import Path
 import ast
@@ -30,11 +30,11 @@ def test_app_identity_and_saved_records_survive_rebrand():
 
 def test_public_app_brand_and_theme_references_are_consistent():
     names = ET.parse(MAIN/'res/values/strings.xml').getroot()
-    assert names.find("string[@name='app_name']").text == 'PlayReport'
+    assert names.find("string[@name='app_name']").text == 'Punter’s Paradise'
     index = (WWW/'index.html').read_text()
-    assert 'views.js?v=1.6.94' in index and 'redesign-v5.css?v=1.6.94' in index
-    assert '<title>PlayReport</title>' in index
-    assert '<div class="title">PlayReport</div>' in index
+    assert 'views.js?v=1.7.0' in index and 'redesign-v5.css?v=1.7.0' in index
+    assert '<title>Punter’s Paradise</title>' in index
+    assert '<div class="title">Punter’s Paradise</div>' in index
     assert 'data-tab="home"' in index and '>Discover</button>' in index
     assert 'data-tab="bets"' in index and '>Analysis</button>' in index
     assert 'data-tab="matches"' in index and '>Fixtures</button>' in index
@@ -53,15 +53,19 @@ def test_public_app_brand_and_theme_references_are_consistent():
     v2css = (WWW/'redesign-v2.css').read_text()
     for component in ('.v2-cover', '.v2-analysis-lead', '.v2-live-grid', '.v2-fixture-tools', '.v2-library-grid'):
         assert component in v2css
-    assert 'PlayReport' in (WWW/'redesign.css').read_text()
+    assert 'Punter’s Paradise' in index and 'logo.svg' in index and 'trains.js' in index
+    trains = (WWW/'trains.js').read_text()
+    assert 'TARGET_ODDS = 10' in trains and 'MAX_PER_DAY = 3' in trains and 'MAX_LEGS = DAYS * MAX_PER_DAY' in trains
+    assert 'PR.createTrainTicket' in trains and 'No weak selections' in trains
     assert 'Theme.Mr2Odds' in (MAIN/'AndroidManifest.xml').read_text()
     assert 'name="Theme.Mr2Odds"' in (MAIN/'res/values/themes.xml').read_text()
     for name in ('CheckWorker.kt','Notifier.kt'):
-        assert 'PlayReport' in (MAIN/'java/com/playreport/app'/name).read_text()
+        assert 'Punter’s Paradise' in (MAIN/'java/com/playreport/app'/name).read_text()
 
 
 def test_selected_logo_exports_are_identical_and_square():
-    from scripts.build_brand_assets import artwork
+    from scripts.build_brand_assets import artwork, build
+    build()
     selected = artwork().resize((512,512),Image.Resampling.LANCZOS)
     paths = [ROOT/'assets/reel/logo.png',WWW/'logo.png',MAIN/'res/drawable-nodpi/splash_logo.png']
     assert len({p.read_bytes() for p in paths})==1
@@ -112,15 +116,15 @@ def test_release_filename_version_and_upgrade_safeguards():
     gradle = (ROOT/'android/app/build.gradle.kts').read_text()
     local_version = re.search(r'val appVersionName = .*?\?: "(\d+\.\d+\.\d+)"', gradle).group(1)
     release_version = re.search(r'APP_VERSION_NAME: "(\d+\.\d+\.\d+)"', wf).group(1)
-    assert local_version == "1.6.92"  # local/offline Gradle fallback; CI supplies the release version
-    assert release_version == "1.6.94"
+    assert local_version == "1.7.0"  # local/offline Gradle fallback; CI supplies the release version
+    assert release_version == "1.7.0"
     assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
-    assert f'PlayReport {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
-    assert '--title "PlayReport v${APP_VERSION_NAME}"' in wf
-    assert 'Mr2Odds-${APP_VERSION_NAME}.apk' in wf
+    assert f'Punter’s Paradise {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
+    assert '--title "Punter’s Paradise v${APP_VERSION_NAME}"' in wf
+    assert 'PuntersParadise-${APP_VERSION_NAME}.apk' in wf
     for check in ('signing-key-continuity','increasing-version-code','adb install -r','apksigner','zipalign','com.playreport.app'):
         assert check in wf
-    assert 'PlayReport.apk' not in wf
+    assert 'PlayReport.apk' not in wf and 'PuntersParadise.apk' in wf
 
 
 def test_music_schedule_and_model_files_remain_identical_to_before_rebrand():

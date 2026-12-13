@@ -1,0 +1,27 @@
+/* Punter's Paradise identity and Train builder. */
+:root{--bg:#f0f5f8;--card:#fff;--card-2:#edf4f7;--text:#102033;--muted:#607487;--line:#dce7ed;--line-2:#e8f0f4;--brand:#07985e;--brand-2:#39f36b;--brand-soft:rgba(57,243,107,.13);--brand-text:#087b4e;--accent:#0d9b61;--accent-soft:rgba(13,155,97,.12);--good:#07985e;--nav:#fff;--top:#050e1d;--pp-navy:#071326;--pp-panel:#0d1d35;--pp-panel2:#132744;--pp-green:#0d9b61;--pp-lime:#39f36b;--pp-white:#f4f8ff;--pp-muted:#91a6c0}
+[data-theme="dark"]{--bg:#071326;--card:#0d1d35;--card-2:#132744;--text:#f4f8ff;--muted:#91a6c0;--line:#1c3552;--line-2:#142944;--brand:#0d9b61;--brand-2:#39f36b;--brand-soft:rgba(57,243,107,.13);--brand-text:#39f36b;--accent:#22d96b;--accent-soft:rgba(34,217,107,.14);--good:#39f36b;--nav:#050e1d;--top:#050e1d}
+#top{background:#050e1d!important;border-bottom-color:rgba(70,140,210,.16)!important}
+#top .title{color:#f5f8ff!important;font-weight:850!important;letter-spacing:-.03em}
+#top .sub{color:#9bb2cb!important}
+#top .logo img{object-fit:contain;filter:drop-shadow(0 2px 6px rgba(30,245,105,.24))}
+#tabs{background:#050e1d!important;border-top-color:rgba(70,140,210,.18)!important}
+#tabs button.active{color:#39f36b!important}#tabs button::before{background:#39f36b!important}#tabs button.active .ic-wrap{background:rgba(57,243,107,.12)!important}
+.btn.primary{background:linear-gradient(135deg,#07985e,#36ef69)!important;color:#041326!important;border-color:transparent!important;font-weight:850!important}
+.good,.pos{color:#31e879!important}.chip.good,.chip.ok,.pill.hi{background:rgba(40,224,112,.13)!important;color:#39ef79!important}
+.pp-train-hero{position:relative;overflow:hidden;margin:4px 0 15px;padding:22px 18px;border:1px solid rgba(57,243,107,.25);border-radius:24px;background:radial-gradient(ellipse at 100% 0,rgba(57,243,107,.19),transparent 48%),linear-gradient(145deg,#102b4c,#071326 75%);color:#f4f8ff}
+.pp-eyebrow{font-size:9px;font-weight:950;letter-spacing:.18em;color:#43f47a}
+.pp-train-hero h1{margin:9px 0;font-size:clamp(29px,8vw,40px);line-height:1.02;letter-spacing:-.055em;font-weight:950}.pp-train-hero h1 span{color:#39f36b}
+.pp-train-hero p{max-width:38ch;color:#b8c9dc;font-size:12px;line-height:1.55}
+.pp-train-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:17px}
+.pp-train-stats div{padding:10px 8px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(0,0,0,.17)}
+.pp-train-stats b,.pp-train-stats small{display:block}.pp-train-stats b{font-size:20px;color:#43f47a}.pp-train-stats small{font-size:9px;color:#afc3d9}
+.pp-train-actions{display:flex;flex-direction:column;gap:7px;margin:12px 0 15px}.pp-run-meta{margin:8px 3px 12px;color:var(--muted);font-size:10px}
+.pp-train-card{margin:11px 0;padding:16px;border:1px solid rgba(57,243,107,.2);border-radius:19px;background:linear-gradient(145deg,#10213b,#0a172a);color:#f4f8ff;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.pp-train-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pp-train-card h2{margin:5px 0;font-size:17px;letter-spacing:-.03em}
+.pp-train-status{padding:5px 8px;border-radius:20px;font-size:9px;font-weight:850;white-space:nowrap}.pp-train-status.ready{background:rgba(57,243,107,.14);color:#45f47d}.pp-train-status.hold{background:rgba(255,255,255,.08);color:#b4c3d5}
+.pp-train-odds{display:flex;align-items:baseline;gap:8px;margin:12px 0 8px}.pp-train-odds b{font-size:35px;letter-spacing:-.06em;color:#43f47a}.pp-train-odds small{font-size:10px;color:#a8bdd4}
+.pp-train-progress{height:8px;overflow:hidden;border-radius:10px;background:#1a2c46}.pp-train-progress i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#07985e,#42f477)}
+.pp-train-meta{margin:9px 0;color:#aabed5;font-size:10px;line-height:1.5}.pp-open-train{width:100%;margin-top:5px;background:#132b48!important;color:#eaf3ff!important;border:1px solid rgba(57,243,107,.28)!important}
+.pp-train-warning{padding:9px;border-radius:10px;background:rgba(255,255,255,.05);color:#aebfd2;font-size:10px}
+.pp-train-history{margin-top:20px}.pp-train-history h2{font-size:17px}.pp-train-history-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 9px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:left}.pp-train-history-row span:first-child{flex:1;min-width:0}.pp-train-history-row b,.pp-train-history-row small{display:block}.pp-train-history-row small{font-size:9px;color:var(--muted)}.pp-train-history-row strong{color:#36e975}
