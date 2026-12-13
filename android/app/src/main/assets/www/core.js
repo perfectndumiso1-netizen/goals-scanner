@@ -184,12 +184,21 @@ window.PR = (function () {
     persist('pr_favs_full', JSON.stringify(favs));
     if (native && native.setString) { try { native.setString('favs', JSON.stringify(favs.map((f) => ({ eid: f.eid, kickoff: f.kickoff, home: f.home, away: f.away, competition: f.competition })))); } catch (e) { /* ignore */ } }
   }
-  function toggleFav(id) {
-    const f = fx(id); if (!f) return;
+  function toggleFavRecord(record) {
+    if (!record) return;
+    const id = String(record.id || record.fixture || '');
+    if (!id) return;
     if (isFav(id)) { favs = favs.filter((x) => x.fixture !== id); toast('Removed from favourites'); }
-    else { favs.push({ fixture: id, eid: f.livescore_id || null, kickoff: f.kickoff, home: f.home, away: f.away, competition: f.competition, country: f.country }); toast('Added to favourites — you will get goal and kick-off alerts'); }
+    else {
+      const kickoff = record.kickoff || record.ko;
+      if (!kickoff || !record.home || !record.away) { toast('Fixture details are incomplete'); return; }
+      favs.push({ fixture: id, eid: record.livescore_id || record.eid || null, kickoff, home: record.home, away: record.away,
+        competition: record.competition || record.league || '', country: record.country || '' });
+      toast('Fixture added — you will receive its match alerts');
+    }
     saveFavs(); render();
   }
+  function toggleFav(id) { toggleFavRecord(fx(id)); }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
   function pill(p, hi, mid) { const cls = p >= (hi || 0.7) ? 'hi' : p >= (mid || 0.6) ? 'mid' : ''; return `<span class="pill ${cls}">${pct(p)}</span>`; }
   function bar(p, cls) { return `<span class="bar"><span class="fill ${cls || ''}" style="width:${Math.round((p || 0) * 100)}%"></span></span>`; }
@@ -1053,7 +1062,7 @@ window.PR = (function () {
     liveVerdict, isLive, isFT, indexData, fx, loadDetail, detailCached, detailKey, loadData, saveLatest, saveAux, statusLine, isOutlier, loadDay, dayRecord, finalFor, storedIncidents, loadTeams, teamsCached, loadTeamIndex, realTable, slug, TABS, render, setTab, push, replace,
     sbEventUrl, sbShareUrl, openSportybet, openBookingCode, openExternal, copyText, namesAgree, displayName, fittedSbEvent,
     back, openMatch, openTeam, toggleMenu, closeMenu, contactCard, editorCard, teamLink, teamSpan, matchLine, matchRow, segmented, select, scoreBox, statusIcon, CONTACT, APP_VERSION,
-    confirmBox, isFav, toggleFav, favList: () => favs, saveFavs,
+    confirmBox, isFav, toggleFav, toggleFavRecord, favList: () => favs, saveFavs,
     icon, flag, badge, fxBadge, skeleton, ring, applyTheme, loadBadges, BADGE_BASE, searchResults, injectSearch,
     views: {}, pages: {}, live: {} };
 })();
