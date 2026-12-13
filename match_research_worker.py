@@ -495,7 +495,7 @@ def build_report(state_dir: Path, now: datetime | None = None) -> dict:
     for candidate, fixture in candidates[:MAX_CANDIDATES]:
         key = fixture.get("d")
         if not key:
-            reports.append(_candidate_report(candidate, fixture, {}, now, rules))
+            reports.append(_candidate_report(candidate, fixture, {}, now, rules, allow_refresh=allow_market_refresh))
             continue
         try:
             detail = json.loads((app / "fx" / f"{key}.json").read_text(encoding="utf-8"))
