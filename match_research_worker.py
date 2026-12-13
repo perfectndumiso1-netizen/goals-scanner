@@ -170,6 +170,7 @@ def _snapshot_catalogue(normalized: dict) -> list[dict]:
         ("TGH", "Home team goals", "Home over", "Home under"),
         ("TGA", "Away team goals", "Away over", "Away under"),
         ("CORN", "Total corners", "Over", "Under"),
+        ("CORN1H", "First-half total corners", "Over", "Under"),
         ("CORNH", "Home team corners", "Home over", "Home under"),
         ("CORNA", "Away team corners", "Away over", "Away under"),
         ("CARDS", "Total bookings", "Over", "Under"),
