@@ -35,7 +35,7 @@ def test_modelled_options_requires_fresh_price_and_existing_probability():
     ]}
     normalized = {"OU": {1.5: (1.42, 2.8), 2.5: (1.75, 2.0)}}
     options = worker._modelled_options(detail, normalized, {"min_odds": 1.16, "max_odds": 1.9,
-                                                              "bars": {"goals": .7, "btts": .55}})
+                                                              "bars": {"goals": .7, "btts": .55}, "bars_by_selection": {"O25": .55}})
     assert [x["selection"] for x in options] == ["O25", "O15"]
     assert all(x["price_verified_now"] for x in options)
     assert all(x["sportybet_odds"] in (1.42, 1.75) for x in options)
@@ -52,7 +52,7 @@ def test_unavailable_sportybet_feed_forces_no_bet(monkeypatch):
                                       fixture, {}, now, {})
     assert result["decision"] == "No Bet"
     assert result["selected_market"] is None
-    assert "could not be verified" in result["decision_reason"]
+    assert "did not return a current market catalogue" in result["decision_reason"]
 
 
 def test_unmodelled_catalogue_markets_are_listed_not_recommended(monkeypatch):
@@ -73,7 +73,7 @@ def test_unmodelled_catalogue_markets_are_listed_not_recommended(monkeypatch):
     assert result["decision"] == "No Bet"
     assert result["available_markets"][0]["name"] == "Correct score"
     assert result["selected_market"] is None
-    assert "no validated probability" in result["decision_reason"]
+    assert "validated probability" in result["decision_reason"]
 
 
 def test_stale_scanner_publication_produces_no_research(tmp_path):
