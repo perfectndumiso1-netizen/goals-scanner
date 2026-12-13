@@ -135,8 +135,9 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
             val ko = try { java.time.LocalDateTime.parse(koText, fmt) } catch (_: Exception) { continue }
             val minutes = java.time.Duration.between(now, ko).toMinutes()
             // Followed research teams are an explicit opt-in. Alert when their next fixture is today
-            // or tomorrow (up to 36h ahead); WorkManager runs inexactly about every 15 minutes.
-            if (minutes !in 0..(36 * 60)) continue
+            // or tomorrow (through the end of tomorrow); WorkManager runs inexactly about every 15 minutes.
+            if (minutes !in 0..(48 * 60)) continue
+            if (ko.toLocalDate().isAfter(now.toLocalDate().plusDays(1))) continue
             var followedTeam: String? = null
             for (j in 0 until followed.length()) {
                 val w = followed.optJSONObject(j) ?: continue
