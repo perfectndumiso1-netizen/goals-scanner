@@ -60,7 +60,7 @@ def test_unavailable_sportybet_feed_forces_no_bet(monkeypatch):
                                       fixture, {}, now, {})
     assert result["decision"] == "No Bet"
     assert result["selected_market"] is None
-    assert "could not be checked against a current SportyBet price" in result["decision_reason"]
+    assert "neither a live SportyBet catalogue nor a recent non-carried scanner price snapshot" in result["decision_reason"]
 
 
 def test_unmodelled_catalogue_markets_are_listed_not_recommended(monkeypatch):
