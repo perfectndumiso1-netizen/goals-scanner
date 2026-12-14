@@ -80,3 +80,14 @@ def test_all_upcoming_league_fixtures_render_without_a_hidden_page_cap():
     leagues = (WWW / "leagues.js").read_text()
     assert "const CAP = state.lgFxShow || 120" not in leagues
     assert "lg-fx-more" not in leagues
+
+
+def test_league_standings_use_readable_fixed_columns_and_phone_scrolling():
+    css = (WWW / "mobile-quality-v3.css").read_text()
+    leagues = (WWW / "leagues.js").read_text()
+    assert 'class="league-standings-wrap"' in leagues
+    assert 'aria-label="League standings table"' in leagues
+    assert "min-width:630px" in css
+    assert "table-layout:fixed" in css
+    assert "standings-scroll-hint" in css
+    assert "white-space:nowrap" in css
