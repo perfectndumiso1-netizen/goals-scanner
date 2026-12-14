@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: independent-match-research
+  group: goals-scan # serialize all publishers writing to the shared data branch
   cancel-in-progress: false
 
 jobs:
