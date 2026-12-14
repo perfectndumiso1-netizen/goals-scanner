@@ -225,6 +225,15 @@ def test_build_publishes_app_wide_fixtures_list(tmp_path):
     assert fx["fixtures"][0] == {"ko": "2026-09-02 15:00", "home": "A", "away": "B",
                                  "league": "League", "country": "Test", "slug": "test__league.json",
                                  "eid": "9001"}
+    intel = json.loads((tmp_path / "out" / "insights.json").read_text())
+    assert len(intel["leaders"][0]["teams"]) == 4
+    assert intel["leaders"][0]["teams"][0]["home"]["p"] > 0
+    assert len(intel["fixtures"]) == 1
+    assert intel["fixtures"][0]["home"] == "A"
+    assert intel["fixtures"][0]["away"] == "B"
+    assert intel["fixtures"][0]["home_profile"]["h"]["p"] > 0
+    assert intel["fixtures"][0]["away_profile"]["a"]["p"] > 0
+    assert intel["fixtures"][0]["h2h"]
     det = json.loads((tmp_path / "out" / "test__league.json").read_text())
     assert len(det["fixtures"]) == 2          # the league page keeps the whole coverage window
     ks = [r["ko"] for r in fx["fixtures"]]
@@ -267,7 +276,7 @@ def test_team_intelligence_published_for_current_tables(tmp_path):
     leagues.build(stages, datetime(2026, 9, 29, 9, 0), tmp_path / "out")
     data = json.loads((tmp_path / "out" / "insights.json").read_text())
     assert data["league_count"] == 1
-    assert len(data["leaders"][0]["teams"]) == 3
+    assert len(data["leaders"][0]["teams"]) == 4
     assert data["leaders"][0]["teams"][0]["team"] == "A"
     assert any(x["team"] == "A" and x["streak"] >= 3 for x in data["winning_streaks"])
     assert (tmp_path / "out" / "fixtures.json").exists()
