@@ -3475,8 +3475,8 @@ def main() -> None:
                  thin, CONFIG["MIN_TEAM_MATCHES"])
     app_rows = [r for r in rows if r.fx["kickoff"] <= app_end]   # what the app publication carries
 
-    # ---- Sportybet prices (their feed lists every event they have priced — currently ~33 days out,
-    # so the 60-day coverage window gets priced for as far as the book has opened its lines)
+    # ---- Sportybet prices: fetch only as far as the app publishes fixtures; the 60-day model
+    # coverage remains independent and does not require bookmaker pagination beyond the app window.
     sbmap, sb_ok = {}, False
     if CONFIG["SPORTYBET"] and rows:
         price_window_hours = sporty_price_window_hours()
