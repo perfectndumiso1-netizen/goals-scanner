@@ -24,7 +24,8 @@ def _fx(home="Arsenal", away="Chelsea", h=10):
 
 def test_cache_roundtrip_restores_tuples_and_float_lines(tmp_path):
     r = NS(fx=_fx(), sb={"1X2": (1.8, 3.6, 4.2), "OU": {2.5: (1.9, 1.95)}, "BTTS": (1.7, 2.1)},
-           sb_full={"CORN": {9.5: (1.85, 1.95)}}, sb_event={"id": "e1"})
+           sb_full={"CORN": {9.5: (1.85, 1.95)}},
+           sb_event={"id": "e1", "home": "Arsenal", "away": "Chelsea", "ko": NOW})
     path = tmp_path / "sb.json"
     assert sporty.cache_save(path, [r], NOW) == 1
     raw = json.loads(path.read_text())
@@ -33,7 +34,8 @@ def test_cache_roundtrip_restores_tuples_and_float_lines(tmp_path):
     n, asof = sporty.cache_apply([r2], path, NOW)
     assert (n, asof) == (1, "2026-10-10 10:00")
     assert r2.sb["1X2"] == (1.8, 3.6, 4.2) and r2.sb["OU"][2.5] == (1.9, 1.95)
-    assert r2.sb_full["CORN"][9.5] == (1.85, 1.95) and r2.sb_event == {"id": "e1"}
+    assert r2.sb_full["CORN"][9.5] == (1.85, 1.95)
+    assert r2.sb_event == {"id": "e1", "home": "Arsenal", "away": "Chelsea"}
 
 
 def test_cache_never_carries_stale_or_started_matches(tmp_path):
