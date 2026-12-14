@@ -107,3 +107,24 @@ def test_cache_apply_accepts_timezone_aware_scanner_clock(tmp_path):
     assert n == 1
     assert asof == "2026-10-10 10:00"
     assert restored.sb["1X2"] == (1.8, 3.6, 4.2)
+
+
+def test_cache_save_merges_partial_live_prices_and_keeps_original_asof(tmp_path):
+    first = NS(fx=_fx(), sb={"1X2": (1.8, 3.6, 4.2)}, sb_full=None,
+               sb_event={"id": "e1", "home": "Arsenal", "away": "Chelsea"})
+    path = tmp_path / "sb-merge.json"
+    assert sporty.cache_save(path, [first], NOW) == 1
+
+    second_fx = _fx(home="Liverpool", away="Everton")
+    second_fx["date"] = pd.Timestamp("2026-10-11")
+    second = NS(fx=second_fx, sb={"1X2": (1.7, 3.8, 4.5)}, sb_full=None,
+                sb_event={"id": "e2", "home": "Liverpool", "away": "Everton"})
+    later = NOW + pd.Timedelta(hours=2)
+    assert sporty.cache_save(path, [second], later) == 1
+
+    saved = json.loads(path.read_text())
+    old_key = "2026-10-10|England|Arsenal|Chelsea"
+    new_key = "2026-10-11|England|Liverpool|Everton"
+    assert saved[old_key]["asof"] == "2026-10-10 10:00"
+    assert saved[new_key]["asof"] == "2026-10-10 12:00"
+    assert len(saved) == 2
