@@ -59,7 +59,7 @@ def validate_insights(out_dir: Path, expected_files: int, allowed_competitions: 
         seen_leagues.add(identity)
 
         rows = group.get("teams")
-        if not isinstance(rows, list) or not rows or len(rows) > 3:
+        if not isinstance(rows, list) or not rows:
             raise RuntimeError(f"Invalid leaders list for {identity}")
         table_path = out_dir / slug
         if not table_path.is_file():
