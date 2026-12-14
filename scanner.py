@@ -1575,7 +1575,7 @@ def attach_prices(rows: list[MatchRow], sbmap: dict, todays: pd.DataFrame) -> No
 
 
 def avg_prices(fx: pd.Series) -> dict | None:
-    """Fallback price set from the feed averages (used when Sportybet is unavailable)."""
+    """Reference-market diagnostic only; never use these prices to generate bet selections."""
     h, d, a = fx.get("odds_h"), fx.get("odds_d"), fx.get("odds_a")
     if not all(_ok(v) for v in (h, d, a)):
         return None
