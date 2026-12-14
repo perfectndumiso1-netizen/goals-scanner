@@ -474,8 +474,12 @@ def cache_save(path, rows, now) -> int:
         if not getattr(r, "sb", None):
             continue
         fid = fixture_id(r.fx["date"].strftime("%Y-%m-%d"), r.fx["country"], r.fx["home"], r.fx["away"])
+        event = getattr(r, "sb_event", None) or {}
+        # The live event object includes `ko` as a datetime. Cache only the
+        # identity fields needed for safe fixture matching and event deep links.
+        event_meta = {k: event[k] for k in ("id", "home", "away", "country", "tournament") if k in event}
         out[fid] = {"sb": r.sb, "sb_full": getattr(r, "sb_full", None) or None,
-                    "event": getattr(r, "sb_event", None), "asof": now.strftime("%Y-%m-%d %H:%M")}
+                    "event": event_meta or None, "asof": now.strftime("%Y-%m-%d %H:%M")}
     path.write_text(_json.dumps(out, separators=(",", ":")) if out else "{}")
     return len(out)
 
