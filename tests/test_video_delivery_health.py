@@ -180,7 +180,7 @@ def test_scanner_checkpoint_change_preserves_schedule_model_and_force_gates():
     text=Path('.github/workflows/scan.yml').read_text()
     assert '- cron: "*/30 * * * *"' in text
     assert 'RUN_HOURS: "7,12,17"' in text
-    assert 'COVER_DAYS: "60"' in text and 'APP_WINDOW_HOURS: "24"' in text
+    assert 'COVER_DAYS: "60"' in text and 'APP_WINDOW_HOURS: "168"' in text
     assert "FORCE_DAILY_REEL: ${{ github.event.inputs.send_reel || 'false' }}" in text
     assert 'group: goals-scan' in text and 'cancel-in-progress: false' in text
     assert 'FACEBOOK_AUTOMATION: "1"' in text and 'YT_UPLOAD: "0"' in text
