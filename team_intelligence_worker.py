@@ -36,6 +36,47 @@ def load_allowed_leagues(index_path: Path) -> set[tuple[str, str]]:
     return allowed
 
 
+def load_upcoming_fixtures(fixtures_path: Path, stages_dir: Path) -> list[dict]:
+    """Reuse the scanner-published 10-day fixture window; never invent fixture identities."""
+    if not fixtures_path.is_file():
+        return []
+    try:
+        payload = json.loads(fixtures_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = payload.get("fixtures")
+    if not isinstance(rows, list):
+        return []
+    stage_keys = {}
+    for path in stages_dir.glob("*.json"):
+        try:
+            stage = json.loads(path.read_text(encoding="utf-8"))
+            if stage.get("key"):
+                stage_keys[path.name] = str(stage["key"])
+        except (OSError, ValueError):
+            continue
+    out = []
+    for row in rows:
+        key = stage_keys.get(str(row.get("slug") or ""))
+        if not key or "/" not in key:
+            continue
+        try:
+            kickoff = datetime.strptime(str(row.get("ko") or ""), "%Y-%m-%d %H:%M")
+        except ValueError:
+            continue
+        country = str(row.get("country") or "").strip()
+        league = str(row.get("league") or "").strip()
+        home = str(row.get("home") or "").strip()
+        away = str(row.get("away") or "").strip()
+        if not all((country, league, home, away)):
+            continue
+        ccd, scd = key.split("/", 1)
+        out.append({"status": "NS", "kickoff": kickoff, "ccd": ccd, "scd": scd,
+                    "country": country, "league": league, "home": home, "away": away,
+                    "eid": str(row.get("eid") or "")})
+    return out
+
+
 def validate_insights(out_dir: Path, expected_files: int, allowed_competitions: int) -> dict:
     path = out_dir / "insights.json"
     if not path.is_file():
@@ -59,7 +100,7 @@ def validate_insights(out_dir: Path, expected_files: int, allowed_competitions: 
         seen_leagues.add(identity)
 
         rows = group.get("teams")
-        if not isinstance(rows, list) or not rows or len(rows) > 3:
+        if not isinstance(rows, list) or not rows:
             raise RuntimeError(f"Invalid leaders list for {identity}")
         table_path = out_dir / slug
         if not table_path.is_file():
@@ -123,8 +164,9 @@ def main() -> None:
         shutil.copy2(status_source, generated_dir / "status.json")
         import leagues
 
+        upcoming = load_upcoming_fixtures(args.publish_dir / "fixtures.json", stages)
         count = leagues.build(
-            stages, now, generated_dir, tz_hours=2, events=[],
+            stages, now, generated_dir, tz_hours=2, events=upcoming,
             allow=lambda country, league: (
                 str(country or "").strip(), str(league or "").strip()
             ) in allowed_leagues,

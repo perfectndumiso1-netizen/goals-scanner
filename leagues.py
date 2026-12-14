@@ -366,6 +366,7 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
     slugs: set[str] = set()
     n = 0
     leader_rows: list[dict] = []
+    insight_fixtures: list[dict] = []
     winning_rows: list[dict] = []
     losing_rows: list[dict] = []
     for path in sorted(stages_dir.glob("*.json")):
@@ -436,8 +437,29 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
                                 "home": fixture["home"], "away": fixture["away"]}
                 return None
             leader_rows.append({**base, "teams": [{"team": r["team"], "pos": r["pos"], "p": r["p"],
-                "w": r["w"], "d": r["d"], "l": r["l"], "gd": r["gd"], "pts": r["pts"], "form": r["form"],
-                "next": next_fixture(r["team"])} for r in table[:3]]})
+                "w": r["w"], "d": r["d"], "l": r["l"], "gf": r["gf"], "ga": r["ga"],
+                "gd": r["gd"], "pts": r["pts"], "form": r["form"], "home": r["h"], "away": r["a"],
+                "next": next_fixture(r["team"])} for r in table]})
+            profiles = {r["team"].casefold(): r for r in table}
+            for fixture in up:
+                if fixture["kickoff"] > now + timedelta(days=14):
+                    continue
+                hp = profiles.get(fixture["home"].casefold())
+                ap = profiles.get(fixture["away"].casefold())
+                if not hp or not ap:
+                    continue
+                h2h = [{"ko": _ko(e), "home": e["home"], "away": e["away"], "hg": e["hg"], "ag": e["ag"]}
+                       for e in sorted(season_events, key=lambda e: e["ko"], reverse=True)
+                       if {e["home"].casefold(), e["away"].casefold()} ==
+                          {fixture["home"].casefold(), fixture["away"].casefold()}][:5]
+                insight_fixtures.append({
+                    "ko": fixture["kickoff"].strftime("%Y-%m-%d %H:%M"),
+                    "home": fixture["home"], "away": fixture["away"],
+                    "league": d.get("league") or "", "country": d.get("country") or "", "slug": path.name,
+                    "home_profile": {k: hp[k] for k in ("pos","p","w","d","l","gf","ga","gd","pts","form","h","a")},
+                    "away_profile": {k: ap[k] for k in ("pos","p","w","d","l","gf","ga","gd","pts","form","h","a")},
+                    "h2h": h2h
+                })
             streaks = team_streaks(season_events)
             for team, run in streaks.items():
                 if run["type"] not in ("W", "L") or run["count"] < 3:
@@ -541,6 +563,7 @@ def build(stages_dir: Path, now: datetime, out_dir: Path, tz_hours: int = 2, eve
     (out_dir / "insights.json").write_text(json.dumps(
         {"generated": now.strftime("%Y-%m-%d %H:%M"), "league_count": len(leader_rows),
          "leader_count": sum(len(x["teams"]) for x in leader_rows), "leaders": leader_rows,
+         "fixtures": sorted(insight_fixtures, key=lambda x: (x["ko"], x["league"], x["home"]))[:1500],
          "winning_streaks": winning_rows, "losing_streaks": losing_rows},
         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log.info("leagues: Team Intelligence — %d league tables, %d winning streaks, %d losing streaks",
