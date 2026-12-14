@@ -57,6 +57,6 @@ def test_worldfeed_window_days_60():
 def test_config_defaults():
     import scanner
     assert scanner.CONFIG["COVER_DAYS"] == 60
-    assert scanner.CONFIG["APP_WINDOW_HOURS"] == 24.0
+    assert scanner.CONFIG["APP_WINDOW_HOURS"] == 168.0
     assert scanner.CONFIG["NEWS_HOURS"] == 72.0
     assert 0 < scanner.CONFIG["APP_WINDOW_HOURS"] < scanner.CONFIG["COVER_DAYS"] * 24
