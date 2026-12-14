@@ -150,3 +150,9 @@ body{
 #view .tbl.league-standings .tname .nm{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view .tbl.league-standings tbody tr{border-top:1px solid var(--line)}
 #view .tbl.league-standings td.right,#view .tbl.league-standings th.right{text-align:center}
+
+/* Home/away split tables keep their original compact grid while remaining scrollable. */
+#view .league-splits-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+#view table.tbl.league-splits{display:table;width:100%;min-width:540px;max-width:none;table-layout:fixed;overflow:visible}
+#view .tbl.league-splits th,#view .tbl.league-splits td{padding:7px 5px;font-size:11px;white-space:nowrap;text-align:center}
+#view .tbl.league-splits th:first-child,#view .tbl.league-splits td:first-child{text-align:left;width:170px}
