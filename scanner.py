@@ -1575,7 +1575,7 @@ def attach_prices(rows: list[MatchRow], sbmap: dict, todays: pd.DataFrame) -> No
 
 
 def avg_prices(fx: pd.Series) -> dict | None:
-    """Fallback price set from the feed averages (used when Sportybet is unavailable)."""
+    """Reference-market diagnostic only; never use these prices to generate bet selections."""
     h, d, a = fx.get("odds_h"), fx.get("odds_d"), fx.get("odds_a")
     if not all(_ok(v) for v in (h, d, a)):
         return None
@@ -1652,17 +1652,17 @@ def mark_report_run(now: datetime, label: str) -> None:
 def build_run_parlays(rows: list[MatchRow], now: datetime, window_end: datetime, sb_ok: bool) -> dict:
     """Legs from priced matches kicking off before the next run; whole window if too thin."""
     start = now + timedelta(minutes=10)
-    source = "Sportybet" if sb_ok else "avg market"
+    # Never turn reference/average bookmaker prices into bet selections.
+    # A partial live feed or recent verified cache may still price individual rows;
+    # rows without an actual Sportybet price set are excluded.
+    source = "Sportybet" if sb_ok else "Sportybet verified prices"
 
     def legs_for(rs):
         legs = []
         for r in rs:
-            if not r.data_ok:
+            if not r.data_ok or not isinstance(r.sb, dict) or not r.sb:
                 continue
-            prices = r.sb if sb_ok else avg_prices(r.fx)
-            if not prices and sb_ok:
-                continue
-            legs += parlay_mod.candidate_legs(r.fx, r.extra.x12, r.p_model["O25"], prices, source)
+            legs += parlay_mod.candidate_legs(r.fx, r.extra.x12, r.p_model["O25"], r.sb, source)
         return legs
 
     short = [r for r in rows if start <= r.fx["kickoff"] <= window_end]
@@ -2068,7 +2068,7 @@ def render_parlays(ctx: dict, pr: dict, ids: list[str], psum: dict) -> list[str]
     win = f"kick-offs before the next run ({ctx['window_end']:%a %H:%M} {TZL})"
     if pr["extended"]:
         win = f"whole 24 h window (fewer than {CONFIG['PARLAY_MIN_MATCHES']} priced matches before the next run)"
-    L.append(f"_Prices: **{src}**{' — Sportybet was unreachable, average market prices used' if src != 'Sportybet' else ''}. "
+    L.append(f"_Prices: **{src}**. "
              f"Window: {win}. {pr['n_matches']} priced matches, {len(pr['legs'])} candidate legs. "
              f"Legs are limited to 1X2, double chance and Over/Under 2.5 — markets with real prices. "
              f"Each parlay maximises expected return (calibrated probability × price) inside the odds band._")
@@ -3248,6 +3248,16 @@ def top_sels(r: MatchRow) -> list[dict]:
     return [{"sel": d["sel"], "label": d["label"], "p": d["p"], "odds": d["odds"]} for d in out[:3]]
 
 
+def sporty_price_window_hours() -> float:
+    """Fetch live bookmaker prices only as far ahead as the app publishes fixtures.
+
+    Historical/model coverage remains COVER_DAYS; this independent window avoids
+    paging Sportybet's public event feed for fixtures users cannot yet see in-app.
+    A small buffer protects fixtures near the app-window boundary.
+    """
+    return min(CONFIG["COVER_DAYS"] * 24 + 6, CONFIG["APP_WINDOW_HOURS"] + 6)
+
+
 def main() -> None:
     tz = ZoneInfo(CONFIG["TIMEZONE"])
     override = os.getenv("SCAN_NOW")  # e.g. "2026-09-26 07:00" for testing
@@ -3465,11 +3475,14 @@ def main() -> None:
                  thin, CONFIG["MIN_TEAM_MATCHES"])
     app_rows = [r for r in rows if r.fx["kickoff"] <= app_end]   # what the app publication carries
 
-    # ---- Sportybet prices (their feed lists every event they have priced — currently ~33 days out,
-    # so the 60-day coverage window gets priced for as far as the book has opened its lines)
+    # ---- Sportybet prices: fetch only as far as the app publishes fixtures; the 60-day model
+    # coverage remains independent and does not require bookmaker pagination beyond the app window.
     sbmap, sb_ok = {}, False
     if CONFIG["SPORTYBET"] and rows:
-        events = sporty.fetch_upcoming(CONFIG["COVER_DAYS"] * 24 + 6)
+        price_window_hours = sporty_price_window_hours()
+        log.info("Sportybet price window: %.0fh (app window %.0fh; model coverage %d days)",
+                 price_window_hours, CONFIG["APP_WINDOW_HOURS"], CONFIG["COVER_DAYS"])
+        events = sporty.fetch_upcoming(price_window_hours)
         # A partially paginated response after 19411 is not a healthy complete feed.
         sb_ok = bool(events) and not sporty.is_rate_limited()
         sbmap = sporty.match_fixtures(todays, events) if events else {}
@@ -3732,7 +3745,7 @@ def main() -> None:
         elif ctx.get("sb_asof"):
             notes.append(f"Sportybet blocked the fetch this run — verified prices carried forward from {ctx['sb_asof']} and stamped as such.")
         else:
-            notes.append("Sportybet prices unavailable this run — average market prices shown instead.")
+            notes.append("Sportybet feed incomplete; only directly matched Sportybet prices are eligible, and no average-market fallback selections are generated.")
     coverage = {"fixtures": len(rows), "app_window": len(app_rows), "cover_days": CONFIG["COVER_DAYS"],
                 "competitions": len({comp(r) for r in rows}), "priced": len(sbmap),
                 "main": sum(1 for r in rows if r.fx["source"] == "main"), "extra": sum(1 for r in rows if r.fx["source"] == "extra"),

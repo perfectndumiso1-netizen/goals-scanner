@@ -138,7 +138,7 @@ def test_release_filename_version_and_upgrade_safeguards():
     assert release_version == "1.7.7"
     assert "grep \"versionName='${APP_VERSION_NAME}'\"" in wf
     assert f'Punter’s Paradise {release_version}' in (ROOT/'android/RELEASE_NOTES.md').read_text()
-    assert '--title "Punter’s Paradise v${APP_VERSION_NAME}"' in wf
+    assert '--title "Punter’s Paradise v${APP_VERSION_NAME} (build ${APP_VERSION_CODE})"' in wf
     assert 'PuntersParadise-${APP_VERSION_NAME}.apk' in wf
     for check in ('signing-key-continuity','increasing-version-code','adb install -r','apksigner','zipalign','com.playreport.app'):
         assert check in wf

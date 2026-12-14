@@ -14,7 +14,8 @@ permissions:
   contents: write
   actions: read
 
-# Share the scanner's lock so this publisher never races the main scan's data-branch push.
+# The scanner triggers Team Intelligence, which triggers Match Research.
+# Keep both publishers in the shared data-branch lock and run them in order.
 concurrency:
   group: goals-scan
   cancel-in-progress: false

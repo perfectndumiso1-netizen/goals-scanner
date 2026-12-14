@@ -2,7 +2,7 @@ name: Independent match research worker
 
 on:
   workflow_run:
-    workflows: ["PlayReport scan (every 30 min)"]
+    workflows: ["Team Intelligence refresh"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
