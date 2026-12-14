@@ -150,6 +150,7 @@
     parts.push(`<div class="card compact"><div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([id,label]) => `<button class="btn sm ${tab === id ? 'primary' : ''}" data-intel-tab="${id}">${label}</button>`).join('')}</div>
       <div class="tiny muted" style="margin-top:7px">Verified current-season tables · ${data.league_count || 0} eligible leagues · ${(data.fixtures || []).length} upcoming matchups · updated ${esc(data.generated || 'unknown')}${INTEL.stale ? ' · saved copy' : ''}</div></div>`);
     const q = (state.q || '').trim().toLowerCase();
+    const matches = x => !q || [x.team,x.league,x.country].some(v => String(v || '').toLowerCase().includes(q));
     const allTeams = (data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div, season:l.season})));
     const pct = (n,d) => d > 0 && n != null ? Math.round(n/d*100) + '%' : 'N/A';
     const profile = (name,p,venue) => {
@@ -185,7 +186,7 @@
       const stamp = x => { const d = new Date(String(x.ko || '').replace(' ','T') + ':00+02:00'); return Number.isNaN(d.getTime()) ? 0 : d.getTime(); };
       let fixtures = (data.fixtures || []).filter(x => !q || [x.home,x.away,x.league,x.country].some(v => String(v || '').toLowerCase().includes(q)));
       fixtures = fixtures.filter(x => stamp(x) > now - 2*3600000);
-      if (sort === 'today') fixtures = fixtures.filter(x => new Date(stamp(x)).toDateString() === new Date().toDateString());
+      if (sort === 'today') fixtures = fixtures.filter(x => new Date(stamp(x)).toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}) === new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}));
       if (sort === '24h') fixtures = fixtures.filter(x => stamp(x) <= now + 86400000);
       if (sort === '48h') fixtures = fixtures.filter(x => stamp(x) <= now + 172800000);
       if (sort === 'week') fixtures = fixtures.filter(x => stamp(x) <= now + 7*86400000);
