@@ -140,68 +140,87 @@
     const data = INTEL.data;
     if (!data) {
       parts.push(INTEL.loading ? skeleton(7) : `<div class="card empty">${esc(INTEL.error || 'Loading team intelligence…')}<br><button class="btn" id="intel-retry">Try again</button></div>`);
-      view().innerHTML = parts.join('');
-      wireTop();
+      view().innerHTML = parts.join(''); wireTop();
       const retry = $('#intel-retry'); if (retry) retry.onclick = () => loadInsights(true).then(() => PR.render());
       if (!INTEL.loading && !INTEL.error) loadInsights(false).then(() => PR.render());
       return;
     }
     const tab = state.lgIntelTab || 'leaders';
-    const tabs = [['leaders','League leaders'],['winning','Winning streaks'],['losing','Losing streaks'],['following','Following']];
+    const tabs = [['leaders','All teams'],['fixtures','Upcoming matchups'],['winning','Winning streaks'],['losing','Losing streaks'],['following','Following']];
     parts.push(`<div class="card compact"><div class="row" style="gap:6px;flex-wrap:wrap">${tabs.map(([id,label]) => `<button class="btn sm ${tab === id ? 'primary' : ''}" data-intel-tab="${id}">${label}</button>`).join('')}</div>
-      <div class="tiny muted" style="margin-top:7px">Current-season tables · ${data.league_count || 0} eligible league tables · updated ${esc(data.generated || 'unknown')}${INTEL.stale ? ' · saved copy' : ''}</div></div>`);
+      <div class="tiny muted" style="margin-top:7px">Verified current-season tables · ${data.league_count || 0} eligible leagues · ${(data.fixtures || []).length} upcoming matchups · updated ${esc(data.generated || 'unknown')}${INTEL.stale ? ' · saved copy' : ''}</div></div>`);
     const q = (state.q || '').trim().toLowerCase();
-    const matches = (x) => !q || [x.team,x.league,x.country].some((v) => String(v || '').toLowerCase().includes(q));
+    const allTeams = (data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div, season:l.season})));
+    const pct = (n,d) => d > 0 && n != null ? Math.round(n/d*100) + '%' : 'N/A';
+    const profile = (name,p,venue) => {
+      if (!p) return '<div class="tiny muted">Verified profile unavailable for this club.</div>';
+      const split = venue === 'home' ? p.h : p.a;
+      return `<div class="card compact"><div class="b">${esc(name)} · ${venue === 'home' ? 'Home' : 'Away'} profile</div>
+        <div class="tiny muted">League position #${p.pos || 'N/A'} · ${p.p || 0} played · ${p.pts || 0} pts · GD ${p.gd > 0 ? '+' : ''}${p.gd ?? 'N/A'} · form ${esc(p.form || 'N/A')}</div>
+        <div class="tiny">Overall: ${p.gf ?? 'N/A'} scored / ${p.ga ?? 'N/A'} conceded · W${p.w ?? 'N/A'} D${p.d ?? 'N/A'} L${p.l ?? 'N/A'}</div>
+        <div class="tiny muted">${venue === 'home' ? 'Home' : 'Away'} split: ${split && split.p ? split.gf + ' scored / ' + split.ga + ' conceded · ' + split.w + 'W ' + split.d + 'D ' + split.l + 'L in ' + split.p + ' matches' : 'No venue-specific matches published'}</div></div>`;
+    };
     if (tab === 'leaders') {
-      const rows = (data.leaders || []).filter((l) => !q || [l.league,l.country].some((v) => String(v || '').toLowerCase().includes(q)) ||
-        (l.teams || []).some((t) => matches({...t, league:l.league, country:l.country})));
-      if (!rows.length) parts.push('<div class="card empty">No league leaders match this search.</div>');
-      rows.forEach((l) => {
-        parts.push(`<div class="card compact"><div class="comp-head">${flag(l.country)} ${esc(l.league)} <span class="tiny muted">${esc(l.country)} · ${esc(l.season || '')}</span></div>
-          ${(l.teams || []).filter((t) => matches({...t,league:l.league,country:l.country})).map((t) => {
-            const x = {...t, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div};
-            const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
-            return intelTeamRow(x, null);
-          }).join('')}</div>`);
+      const sort = state.intelSort || 'points';
+      const venue = state.intelVenue || 'all';
+      const minimum = Number(state.intelMin || 0);
+      let rows = allTeams.filter(x => (!q || [x.team,x.league,x.country].some(v => String(v || '').toLowerCase().includes(q))) &&
+        (venue === 'all' || (x[venue] && x[venue].p > 0)) && (x.p || 0) >= minimum);
+      const formScore = x => String(x.form || '').split('').reduce((n,c,i)=>n+(c==='W'?(5-i):c==='D'?0:-(5-i)),0);
+      const metric = {points:(a,b)=>(b.pts||0)-(a.pts||0), position:(a,b)=>(a.pos||999)-(b.pos||999), form:(a,b)=>formScore(b)-formScore(a),
+        goals:(a,b)=>(b.gf||0)-(a.gf||0), defence:(a,b)=>(a.ga||999)-(b.ga||999),
+        home:(a,b)=>((b.home||{}).pts||0)-((a.home||{}).pts||0), away:(a,b)=>((b.away||{}).pts||0)-((a.away||{}).pts||0),
+        fixtures:(a,b)=>String(a.next && a.next.ko || '9999').localeCompare(String(b.next && b.next.ko || '9999'))};
+      rows.sort(metric[sort] || metric.points);
+      parts.push(`<div class="card compact"><div class="row" style="gap:7px;flex-wrap:wrap">
+        <label class="tiny muted">Sort <select id="intel-sort" class="select"><option value="points">Most points</option><option value="position">League position</option><option value="form">Recent form</option><option value="goals">Goals scored</option><option value="defence">Best defence</option><option value="home">Home points</option><option value="away">Away points</option><option value="fixtures">Next fixture</option></select></label>
+        <label class="tiny muted">Venue <select id="intel-venue" class="select"><option value="all">All teams</option><option value="home">Home sample</option><option value="away">Away sample</option></select></label>
+        <label class="tiny muted">Minimum played <select id="intel-min" class="select"><option value="0">Any</option><option value="5">5+</option><option value="10">10+</option><option value="15">15+</option></select></label>
+      </div><div class="tiny muted" style="margin-top:6px">${rows.length} teams · sorting uses verified current-season table values. Missing venue samples remain N/A.</div></div>`);
+      if (!rows.length) parts.push('<div class="card empty">No teams match these filters.</div>');
+      rows.forEach(x => parts.push(`<div class="card compact">${intelTeamRow(x,null)}</div>`));
+    } else if (tab === 'fixtures') {
+      const sort = state.intelFixtureSort || 'soonest';
+      const now = Date.now();
+      const stamp = x => { const d = new Date(String(x.ko || '').replace(' ','T') + ':00+02:00'); return Number.isNaN(d.getTime()) ? 0 : d.getTime(); };
+      let fixtures = (data.fixtures || []).filter(x => !q || [x.home,x.away,x.league,x.country].some(v => String(v || '').toLowerCase().includes(q)));
+      fixtures = fixtures.filter(x => stamp(x) > now - 2*3600000);
+      if (sort === 'today') fixtures = fixtures.filter(x => new Date(stamp(x)).toDateString() === new Date().toDateString());
+      if (sort === '24h') fixtures = fixtures.filter(x => stamp(x) <= now + 86400000);
+      if (sort === '48h') fixtures = fixtures.filter(x => stamp(x) <= now + 172800000);
+      if (sort === 'week') fixtures = fixtures.filter(x => stamp(x) <= now + 7*86400000);
+      fixtures.sort((a,b)=>stamp(a)-stamp(b));
+      parts.push(`<div class="card compact"><div class="row" style="gap:7px;flex-wrap:wrap"><label class="tiny muted">Fixture window <select id="intel-fixture-sort" class="select"><option value="soonest">All upcoming</option><option value="today">Playing today</option><option value="24h">Next 24 hours</option><option value="48h">Next 48 hours</option><option value="week">This week</option></select></label></div><div class="tiny muted" style="margin-top:6px">${fixtures.length} scheduled fixtures with both clubs present in a verified current-season table. Kick-off times are published in South African time (SAST).</div></div>`);
+      if (!fixtures.length) parts.push('<div class="card empty">No verified upcoming matchups in this time window.</div>');
+      fixtures.forEach((x,i) => {
+        const hp=x.home_profile, ap=x.away_profile;
+        const h2h=(x.h2h||[]).length ? (x.h2h||[]).map(h=>`<div class="tiny muted">${esc(h.ko)} · ${esc(h.home)} ${h.hg}–${h.ag} ${esc(h.away)}</div>`).join('') : '<div class="tiny muted">No current-season head-to-head results published.</div>';
+        parts.push(`<details class="card compact"><summary class="tap"><div class="b">${esc(x.home)} v ${esc(x.away)}</div><div class="tiny muted">${esc(x.ko)} SAST · ${esc(x.league)} · ${esc(x.country)}</div><div class="tiny muted">Home #${hp.pos} · ${hp.pts} pts vs Away #${ap.pos} · ${ap.pts} pts · expand matchup research</div></summary>
+          <div class="divider" style="margin:8px 0"></div><div class="lineup">${profile(x.home,hp,'home')}${profile(x.away,ap,'away')}</div>
+          <div class="card compact"><div class="b">Recent head-to-head (current season)</div>${h2h}</div>
+          <div class="tiny muted">Comparison is descriptive, not a bet recommendation. It uses current-season standings and home/away splits only; it does not imply a probability edge or substitute for confirmed line-ups, opponent-strength review, or live SportyBet prices.</div>
+        </details>`);
       });
     } else if (tab === 'winning' || tab === 'losing') {
       const kind = tab === 'winning' ? 'W' : 'L';
-      const rows = (tab === 'winning' ? data.winning_streaks : data.losing_streaks || []).filter(matches);
-      parts.push(`<div class="card tiny muted">${kind === 'W' ? 'Winning' : 'Losing'} runs are consecutive results in that competition’s current season. A draw or opposite result ends the run. Only runs of 3 or more matches are listed.</div>`);
-      if (!rows.length) parts.push(`<div class="card empty">No ${kind === 'W' ? 'winning' : 'losing'} streaks of 3+ matches in the published data.</div>`);
-      const grouped = new Map();
-      rows.forEach((x) => { const key = x.country + '|' + x.league; if (!grouped.has(key)) grouped.set(key, []); grouped.get(key).push(x); });
-      Array.from(grouped.entries()).sort((a,b) => a[0].localeCompare(b[0])).forEach(([key, teams]) => {
-        const first = teams[0];
-        parts.push(`<div class="card compact"><div class="comp-head">${flag(first.country)} ${esc(first.league)} <span class="tiny muted">${esc(first.country)}</span></div>${teams.map((x) => intelTeamRow(x,kind)).join('')}</div>`);
-      });
+      const rows = (tab === 'winning' ? data.winning_streaks : data.losing_streaks || []).filter(matches => !q || [matches.team,matches.league,matches.country].some(v=>String(v||'').toLowerCase().includes(q)));
+      parts.push(`<div class="card tiny muted">${kind === 'W' ? 'Winning' : 'Losing'} runs are consecutive results in the current season. Only runs of 3+ completed matches are listed.</div>`);
+      if (!rows.length) parts.push(`<div class="card empty">No qualifying ${kind === 'W' ? 'winning' : 'losing'} streaks match this search.</div>`);
+      rows.forEach(x => parts.push(`<div class="card compact">${intelTeamRow(x,kind)}</div>`));
     } else {
-      const rows = teamWatchlist();
-      parts.push(`<div class="card tiny muted">Follow a team to receive one reminder when its next fixture is scheduled for today or tomorrow. Background checks run about every 15 minutes, so delivery time can vary. ${rows.length}/100 teams followed.</div>`);
-      if (!rows.length) parts.push('<div class="card empty">You are not following any teams yet. Use Follow beside a team in League Leaders or a streak list.</div>');
-      const allDetails = [...(data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t, team:t.team, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div}))), ...(data.winning_streaks || []), ...(data.losing_streaks || [])];
-      rows.forEach((x) => {
-        const detail = allDetails.find((d) => watchKey(d) === watchKey(x));
-        const full = detail ? {...x, ...detail} : x;
-        parts.push(`<div class="card compact">${intelTeamRow(full, null, true)}</div>`);
-      });
+      const rows=teamWatchlist();
+      parts.push(`<div class="card tiny muted">Follow a team to receive one reminder when its next fixture is scheduled for today or tomorrow. ${rows.length}/100 teams followed.</div>`);
+      if (!rows.length) parts.push('<div class="card empty">You are not following any teams yet. Use Follow beside a team.</div>');
+      const detailMap=new Map(allTeams.map(x=>[watchKey(x),x]));
+      rows.forEach(x=>parts.push(`<div class="card compact">${intelTeamRow({...x,...(detailMap.get(watchKey(x))||{})},null,true)}</div>`));
     }
-    view().innerHTML = parts.join('');
-    wireTop();
-    Array.from(document.querySelectorAll('[data-intel-tab]')).forEach((b) => { b.onclick = () => { state.lgIntelTab = b.dataset.intelTab; PR.render(); }; });
-    Array.from(document.querySelectorAll('[data-intel-team]')).forEach((el) => { el.onclick = () => PR.openTeam(el.dataset.intelTeam,el.dataset.intelCountry,el.dataset.intelDiv); });
-    Array.from(document.querySelectorAll('[data-watch-team]')).forEach((b) => { b.onclick = (e) => {
-      e.stopPropagation();
-      const key = b.dataset.watchTeam;
-      const all = [...(data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t,team:t.team,league:l.league,country:l.country,slug:l.slug,teams_div:l.teams_div}))),
-        ...(data.winning_streaks || []), ...(data.losing_streaks || [])];
-      const x = all.find((r) => watchKey(r) === key);
-      if (!x) return;
-      const rows = teamWatchlist();
-      if (!rows.some((r) => watchKey(r) === key)) { if (rows.length >= 100) { toast('Maximum 100 followed teams'); return; } rows.push({team:x.team,league:x.league,country:x.country,slug:x.slug,teams_div:x.teams_div || ''}); }
-      saveTeamWatchlist(rows); PR.render(); toast('Team added to your followed teams');
-    }; });
-    Array.from(document.querySelectorAll('[data-unwatch-team]')).forEach((b) => { b.onclick = () => { saveTeamWatchlist(teamWatchlist().filter((x) => watchKey(x) !== b.dataset.unwatchTeam)); PR.render(); }; });
+    view().innerHTML=parts.join(''); wireTop();
+    Array.from(document.querySelectorAll('[data-intel-tab]')).forEach(b=>{b.onclick=()=>{state.lgIntelTab=b.dataset.intelTab;PR.render();};});
+    const bindSelect=(id,key)=>{const el=$('#'+id);if(el)el.value=state[key]||el.value; if(el)el.onchange=()=>{state[key]=el.value;PR.render();};};
+    bindSelect('intel-sort','intelSort'); bindSelect('intel-venue','intelVenue'); bindSelect('intel-min','intelMin'); bindSelect('intel-fixture-sort','intelFixtureSort');
+    Array.from(document.querySelectorAll('[data-intel-team]')).forEach(el=>{el.onclick=()=>PR.openTeam(el.dataset.intelTeam,el.dataset.intelCountry,el.dataset.intelDiv);});
+    Array.from(document.querySelectorAll('[data-watch-team]')).forEach(b=>{b.onclick=e=>{e.stopPropagation();const key=b.dataset.watchTeam;const x=allTeams.find(r=>watchKey(r)===key);if(!x)return;const rows=teamWatchlist();if(!rows.some(r=>watchKey(r)===key)){if(rows.length>=100){toast('Maximum 100 followed teams');return;}rows.push({team:x.team,league:x.league,country:x.country,slug:x.slug,teams_div:x.teams_div||''});}saveTeamWatchlist(rows);PR.render();toast('Team added to your followed teams');};});
+    Array.from(document.querySelectorAll('[data-unwatch-team]')).forEach(b=>{b.onclick=()=>{saveTeamWatchlist(teamWatchlist().filter(x=>watchKey(x)!==b.dataset.unwatchTeam));PR.render();};});
   }
 
   // Home-page entry point and compact Team Intelligence preview. Keep navigation independent
