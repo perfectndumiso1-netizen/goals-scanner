@@ -90,3 +90,20 @@ def test_bridge_rebuilds_corner_and_card_lines_into_sb():
     assert sb["CORN"] == {9.5: (1.83, 1.95)}
     assert sb["CARDS"] == {3.5: (1.53, None)}
     assert "CORNH" not in sb and "CARDSH" not in sb     # team lines are full-list territory
+
+
+def test_cache_apply_accepts_timezone_aware_scanner_clock(tmp_path):
+    from datetime import timezone, timedelta
+
+    local_tz = timezone(timedelta(hours=2))
+    now = datetime(2026, 10, 10, 10, 0, tzinfo=local_tz)
+    r = NS(fx=_fx(), sb={"1X2": (1.8, 3.6, 4.2)}, sb_full=None, sb_event=None)
+    path = tmp_path / "sb-aware.json"
+    assert sporty.cache_save(path, [r], now) == 1
+
+    # Scanner fixtures can arrive as naive pandas timestamps while now is SAST-aware.
+    restored = NS(fx=_fx(), sb=None, sb_full=None, sb_event=None)
+    n, asof = sporty.cache_apply([restored], path, now + pd.Timedelta(minutes=30))
+    assert n == 1
+    assert asof == "2026-10-10 10:00"
+    assert restored.sb["1X2"] == (1.8, 3.6, 4.2)
