@@ -1652,17 +1652,17 @@ def mark_report_run(now: datetime, label: str) -> None:
 def build_run_parlays(rows: list[MatchRow], now: datetime, window_end: datetime, sb_ok: bool) -> dict:
     """Legs from priced matches kicking off before the next run; whole window if too thin."""
     start = now + timedelta(minutes=10)
-    source = "Sportybet" if sb_ok else "avg market"
+    # Never turn reference/average bookmaker prices into bet selections.
+    # A partial live feed or recent verified cache may still price individual rows;
+    # rows without an actual Sportybet price set are excluded.
+    source = "Sportybet" if sb_ok else "Sportybet verified prices"
 
     def legs_for(rs):
         legs = []
         for r in rs:
-            if not r.data_ok:
+            if not r.data_ok or not isinstance(r.sb, dict) or not r.sb:
                 continue
-            prices = r.sb if sb_ok else avg_prices(r.fx)
-            if not prices and sb_ok:
-                continue
-            legs += parlay_mod.candidate_legs(r.fx, r.extra.x12, r.p_model["O25"], prices, source)
+            legs += parlay_mod.candidate_legs(r.fx, r.extra.x12, r.p_model["O25"], r.sb, source)
         return legs
 
     short = [r for r in rows if start <= r.fx["kickoff"] <= window_end]
@@ -2068,7 +2068,7 @@ def render_parlays(ctx: dict, pr: dict, ids: list[str], psum: dict) -> list[str]
     win = f"kick-offs before the next run ({ctx['window_end']:%a %H:%M} {TZL})"
     if pr["extended"]:
         win = f"whole 24 h window (fewer than {CONFIG['PARLAY_MIN_MATCHES']} priced matches before the next run)"
-    L.append(f"_Prices: **{src}**{' — Sportybet was unreachable, average market prices used' if src != 'Sportybet' else ''}. "
+    L.append(f"_Prices: **{src}**. "
              f"Window: {win}. {pr['n_matches']} priced matches, {len(pr['legs'])} candidate legs. "
              f"Legs are limited to 1X2, double chance and Over/Under 2.5 — markets with real prices. "
              f"Each parlay maximises expected return (calibrated probability × price) inside the odds band._")
@@ -3745,7 +3745,7 @@ def main() -> None:
         elif ctx.get("sb_asof"):
             notes.append(f"Sportybet blocked the fetch this run — verified prices carried forward from {ctx['sb_asof']} and stamped as such.")
         else:
-            notes.append("Sportybet prices unavailable this run — average market prices shown instead.")
+            notes.append("Sportybet feed incomplete and no verified cache was available; unverified average-market selections are disabled.")
     coverage = {"fixtures": len(rows), "app_window": len(app_rows), "cover_days": CONFIG["COVER_DAYS"],
                 "competitions": len({comp(r) for r in rows}), "priced": len(sbmap),
                 "main": sum(1 for r in rows if r.fx["source"] == "main"), "extra": sum(1 for r in rows if r.fx["source"] == "extra"),
