@@ -94,6 +94,9 @@ window.PR = (function () {
     if (day) return j.date === day[1] && validRows(j.fixtures, day[1]);
     if (part === 'leagues/index.json') return Array.isArray(j.leagues) && new Set(j.leagues.map((l) => l.slug)).size === j.leagues.length;
     if (part === 'leagues/fixtures.json') return Array.isArray(j.fixtures);
+    // insights.json is an aggregate payload, not a per-league detail file.
+    if (part === 'leagues/insights.json') return Array.isArray(j.leaders) && j.leaders.length > 0 &&
+      Number(j.league_count) === j.leaders.length && j.leaders.every((l) => typeof l.slug === 'string' && Array.isArray(l.teams) && l.teams.length > 0);
     if (part.startsWith('leagues/')) return typeof j.key === 'string' && part === 'leagues/' + j.key.replace(/\//g, '__').replace(/[^A-Za-z0-9_.-]+/g, '_') + '.json' && Array.isArray(j.table) && Array.isArray(j.results) && Array.isArray(j.fixtures);
     if (part === 'badges.json') return Object.values(j).every((v) => typeof v === 'string' && !v.includes('..') && !/^(?:https?:|\/)/.test(v));
     if (part === 'teams/teams-index.json') return Array.isArray(j.teams);

@@ -1,6 +1,10 @@
 name: Team Intelligence refresh
 
 on:
+  workflow_run:
+    workflows: ["PlayReport scan (every 30 min)"]
+    types: [completed]
+    branches: [main]
   schedule:
     # GitHub cron is UTC: 02:00, 10:00 and 18:00 SAST (Africa/Johannesburg).
     - cron: "0 0,8,16 * * *"
@@ -17,6 +21,7 @@ concurrency:
 
 jobs:
   refresh-team-intelligence:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

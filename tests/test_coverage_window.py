@@ -60,3 +60,8 @@ def test_config_defaults():
     assert scanner.CONFIG["APP_WINDOW_HOURS"] == 24.0
     assert scanner.CONFIG["NEWS_HOURS"] == 72.0
     assert 0 < scanner.CONFIG["APP_WINDOW_HOURS"] < scanner.CONFIG["COVER_DAYS"] * 24
+
+
+def test_scan_workflow_publishes_seven_day_train_window():
+    workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "scan.yml").read_text(encoding="utf-8")
+    assert 'APP_WINDOW_HOURS: "168"' in workflow
