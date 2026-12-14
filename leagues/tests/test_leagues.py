@@ -232,7 +232,7 @@ def test_build_publishes_app_wide_fixtures_list(tmp_path):
     assert intel["fixtures"][0]["home"] == "A"
     assert intel["fixtures"][0]["away"] == "B"
     assert intel["fixtures"][0]["home_profile"]["h"]["p"] > 0
-    assert intel["fixtures"][0]["away_profile"]["a"]["p"] > 0
+    assert intel["fixtures"][0]["away_profile"]["p"] > 0
     assert intel["fixtures"][0]["h2h"]
     det = json.loads((tmp_path / "out" / "test__league.json").read_text())
     assert len(det["fixtures"]) == 2          # the league page keeps the whole coverage window
