@@ -42,7 +42,7 @@
     if(!d||!Array.isArray(d.fixtures)||!intel||!Array.isArray(intel.fixtures))
       return {rows:[],fixtures:0,intelFixtures:0,days:[],reason:'Team Intelligence is not loaded.'};
     const intelMap=new Map();
-    (intel.fixtures||[]).forEach(x=>intelMap.set([dayKey(x.ko),normTeam(x.home),normTeam(x.away)].join('|'),x));
+    (intel.fixtures||[]).forEach(x=>intelMap.set([dayKey(x.ko),normTeam(x.country),normTeam(x.league),normTeam(x.home),normTeam(x.away)].join('|'),x));
     const now=PR.tzNow(),today=PR.ymd(now),first=dayNumber(today),cutoff=now.getTime()+15*60000;
     const days=new Set(),byFixture=new Map(); let fixtures=0,intelFixtures=0;
     (d.fixtures||[]).forEach(f=>{
@@ -51,7 +51,7 @@
       days.add(date);
       const ko=PR.parseLocal(f.kickoff);
       if(!ko||ko.getTime()<cutoff||!f.data_ok||!f.priced)return;
-      const ti=intelMap.get([date,normTeam(f.home),normTeam(f.away)].join('|'));
+      const ti=intelMap.get([date,normTeam(f.country),normTeam(f.league),normTeam(f.home),normTeam(f.away)].join('|'));
       if(!ti||!ti.home_profile||!ti.away_profile)return;
       intelFixtures++;
       const hs=teamStrength(ti.home_profile),as=teamStrength(ti.away_profile);
@@ -76,9 +76,10 @@
     return pool.rows.map((r) => {
       const value = Math.max(-0.25, Math.min(0.3, r.ev));
       const price = Math.log(r.odds);
-      const strategy = trainIndex === 0 ? r.p * 100 + value * 5 + price :
-        trainIndex === 1 ? r.p * 100 + value * 11 + price * 1.5 :
-          r.p * 100 + value * 15 + price * 1.8;
+      const base = Number.isFinite(r.strength) ? r.strength : r.p * 100;
+      const strategy = trainIndex === 0 ? base + value * 5 + price :
+        trainIndex === 1 ? base + value * 11 + price * 1.5 :
+          base + value * 15 + price * 1.8;
       return Object.assign({}, r, { rank: strategy });
     }).sort((a, b) => b.rank - a.rank || a.kickoff.localeCompare(b.kickoff));
   }
