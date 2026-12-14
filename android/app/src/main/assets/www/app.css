@@ -123,7 +123,19 @@ h2.section { margin: 16px 4px 6px; font-size: 15px; font-weight: 600; }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 .chip.brand { background: var(--brand-soft); color: var(--brand-text); font-weight: 600; }
 .chip.ok { background: var(--accent-soft); color: var(--good); }
+.chip.ok { font-size: 11px; } /* smaller chip for data quality in match rows */
+.empty .ico { font-size: 32px; margin-bottom: 10px; display: block; opacity: 0.5; }
+.empty .chip { font-size: 11px; padding: 2px 7px; margin: 4px 2px; }
 .pos { color: var(--good); }
+/* probability mini-bar inside tables */
+.pbar { width: 48px; height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+.pbar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), #6ee7a8); }
+.pbar.good > i { background: var(--accent); }
+.pbar.warn > i { background: var(--warn); }
+.pbar.bad > i { background: var(--bad); }
+/* match row data quality emphasis */
+.mrow .chip.ok { opacity: 0.8; }
+.mrow.is-live .chip.ok { display: none; } /* live matches show live dot instead */
 .small-chips .chip { font-size: 11px; padding: 2px 7px; }
 .tapchip { border: 1px solid var(--line); padding: 6px 12px; font-size: 13px; background: var(--card); }
 .tapchip b { margin-left: 4px; color: var(--brand-text); }

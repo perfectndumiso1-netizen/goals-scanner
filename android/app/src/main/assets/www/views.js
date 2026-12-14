@@ -297,7 +297,7 @@
       const rest = prim.filter((x) => !SL_ORDER.includes(x.market));
       if (rest.length) parts.push(`<div class="card compact"><div class="comp-head">${icon('star', 'sm')} Other markets · ${rest.length}</div>${rest.map(card).join('')}</div>`);
     } else {
-      parts.push(`<div class="card empty small"><b>NO QUALIFYING SELECTIONS${state.slMk === 'any' ? '' : ' IN THIS MARKET'}.</b> Nothing passed every gate — standards are not lowered to fill the list.</div>`);
+      parts.push(`<div class="card empty small"><span class="ico">🚫</span><b>NO QUALIFYING SELECTIONS${state.slMk === 'any' ? '' : ' IN THIS MARKET'}.</b> Nothing passed every gate — standards are not lowered to fill the list.</div>`);
     }
     if ((sl.watchlist || []).length) parts.push(`<div class="card compact"><div class="b">B · Secondary watchlist</div><table class="tbl" style="margin-top:4px">${sl.watchlist.map((x) => `<tr class="tap" data-fx="${esc(x.fixture || '')}"><td><div class="b">${esc(x.home)} v ${esc(x.away)}</div><div class="tiny muted">${esc(x.label)} @ ${na(x.odds, f2)} · model ${pct(x.p)}</div><div class="tiny">Not yet qualified: ${esc((x.reasons || [])[0] || '')}</div></td></tr>`).join('')}</table></div>`);
     if ((sl.rejected_patterns || []).length) parts.push(`<div class="card compact"><div class="b">C · Rejected (${c.rejected})</div><div class="tiny muted" style="margin-top:4px">Main reasons: ${sl.rejected_patterns.map((r) => `${esc(r[0])} <b>${r[1]}</b>`).join(' · ')}</div></div>`);
@@ -336,7 +336,7 @@
     if (rows.length) {
       parts.push(`<div class="card compact mk-rail result"><div class="comp-head">🏆 Match result · ${rows.length}</div>${rows.map(card).join('')}</div>`);
     } else {
-      parts.push(`<div class="card empty small"><b>NO QUALIFYING 1X2 SELECTIONS.</b> Nothing cleared the 55% bar with a verified Sportybet price in ${f2(1.20)}–${f2(3.50)}.</div>`);
+      parts.push(`<div class="card empty small"><span class="ico">🏆</span><b>NO QUALIFYING 1X2 SELECTIONS.</b> Nothing cleared the 55% bar with a verified Sportybet price in ${f2(1.20)}–${f2(3.50)}.</div>`);
     }
     parts.push(`<div class="card tiny muted"><b>How 1X2 is built</b> — every analysed match is screened for home / draw / away from <b>55%</b>. One selection per match (the strongest 1X2). This tab does not steal slots from Over 2.5 or the corner lines on the Shortlist. Not an instruction to bet.</div>`);
     view().innerHTML = parts.join('');
@@ -424,7 +424,7 @@
       return `<tr class="tap" data-fx="${esc(f.id)}"><td class="tiny muted nowrap">${st}</td>
         <td><div class="b">${GROUP_ICON[g] || ''} ${esc(s.label || selLabel(s.sel, f.home, f.away))}</div><div class="tiny muted">${flag(f.country)} ${esc(f.league || f.competition || '')} · ${teamSpan(f.home, f.country, f.div)} v ${teamSpan(f.away, f.country, f.div)}</div></td>
         <td class="right nowrap"><b>${f2(s.odds)}</b>${s.p_sb != null ? `<div class="tiny muted">${pct(s.p_sb)} implied</div>` : ''}${evOf(s) > 0 ? `<div class="tiny good">EV +${f1(100 * evOf(s))}%</div>` : ''}</td>
-        <td class="right nowrap">${pill(s.p, 0.8, 0.7)} ${PR.addBtn ? PR.addBtn(f.id, s.sel, s.odds) : ''}</td></tr>`; };
+        <td class="right nowrap">${pill(s.p, 0.8, 0.7)}<span class="pbar ${s.p >= 0.8 ? 'good' : s.p >= 0.7 ? 'warn' : 'bad'}"><i style="width:${Math.round(s.p * 100)}%"></i></span> ${PR.addBtn ? PR.addBtn(f.id, s.sel, s.odds) : ''}</td></tr>`; };
     const out = [];
     out.push(`<section id="home-board" class="home-board-head" tabindex="-1"><div class="kicker">Your matchday collections</div><h2>${tab === 'eighty' ? '80%+ probability markets' : tab === 'high' ? 'High probability' : tab === 'ev' ? 'Positive EV' : 'Bets of the Day'}</h2><p>${tab === 'eighty' ? 'Published model probability of at least 80%. No lower-probability fillers.' : 'Explore today’s selections. Open a match for the full analysis.'}</p></section>`);
     out.push(`<div class="card compact home-board-controls">${segmented([['all', `${icon('star')} Bets of the Day (${all.length})`], ['eighty', `${icon('trend')} 80%+ (${eighty.length})`], ['high', `${icon('trend')} High probability (${high.length})`], ['ev', `${icon('tag')} Positive EV (${evAll.length})`]], tab, 'ht')}
@@ -462,14 +462,14 @@
     const pMin = sm.min_p || 0.78, oMin = sm.min_odds || 1.16;
     const kick = `<div class="section-head"><h2><span class="ico amber">${icon('star')}</span>Strong markets for the day</h2><span class="tiny muted">${bets.length} selection${bets.length === 1 ? '' : 's'} · ${pct(pMin)}+ · ${f2(oMin)}+</span></div>`;
     if (!bets.length) {
-      return kick + `<div class="card empty small">Nothing clears <b>${pct(pMin)}</b> at a real price of <b>${f2(oMin)}</b> or better yet today. This section only carries Over 1.5 total goals and corners — it fills as prices and probabilities firm up.</div>`;
+      return kick + `<div class="card empty small"><span class="ico">⭐</span>Nothing clears <b>${pct(pMin)}</b> at a real price of <b>${f2(oMin)}</b> or better yet today. This section only carries Over 1.5 total goals and corners — it fills as prices and probabilities firm up.</div>`;
     }
     const fam = { corner_total: 'Total corners', corner_team: 'Team corners', o15: 'Over 1.5 goals' };
     const rows = bets.map((x) => `<tr class="tap" data-fx="${esc(x.id)}">
       <td class="tiny muted nowrap">${esc(koTime(x.kickoff))}</td>
       <td><div class="b">${esc(x.label || x.sel)}</div><div class="tiny muted">${flag(x.country)} ${teamSpan(x.home, x.country)} v ${teamSpan(x.away, x.country)} · ${esc(fam[x.family] || '')}</div></td>
       <td class="right nowrap"><b>${f2(x.odds)}</b><div class="tiny muted">price</div></td>
-      <td class="right nowrap">${pill(x.p, 0.88, 0.78)}<div class="tiny muted">model</div></td></tr>`).join('');
+      <td class="right nowrap">${pill(x.p, 0.88, 0.78)}<span class="pbar ${x.p >= 0.88 ? 'good' : x.p >= 0.78 ? 'warn' : 'bad'}"><i style="width:${Math.round(x.p * 100)}%"></i></span><div class="tiny muted">model</div></td></tr>`).join('');
     return kick + `<div class="card compact"><table class="tbl head"><tr><th>Time</th><th>Match · market</th><th class="right">Sportybet</th><th class="right">Model</th></tr>${rows}</table>
       <div class="tiny muted" style="padding:6px 0 2px">Model probability <b>${pct(pMin)} or more</b> and a real price of <b>${f2(oMin)}+</b>, in Over 1.5 total goals and corners only. One row per market; no accumulators. A probability is not a certainty — this is information for your review, never an instruction to bet.</div></div>`;
   }
@@ -597,7 +597,7 @@
     const sIds = new Set(strong.map((x) => x.f.id));
     const value = bestPerMatch((g.value || []).map((p) => ({ p, f: fx(p.id) })).filter((x) => notUnder(x) && !sIds.has(x.f.id)), (x) => x.f.id, (x) => (x.p.ev || 0) * 100 + x.p.p);
     parts.push(`<div class="section-head">${sh('shield', 'Today’s strong markets', 'green')}<span class="tiny muted">${strong.length}</span></div>`);
-    if (!strong.length) parts.push(`<div class="card empty small">No strong market in this window yet — the list fills in as the probabilities firm up.</div>`);
+    if (!strong.length) parts.push(`<div class="card empty small"><span class="ico">🛡</span>No strong market in this window yet — the list fills in as the probabilities firm up.</div>`);
     else {
       const max = state.expanded.grp_strong ? strong.length : 15;
       parts.push(`<div class="card compact"><div class="tiny muted" style="margin-bottom:6px">Today's matches only — <b>one market per match</b> (the model's strongest), each at 70%+ published probability and a price of <b>1.16 or more</b>, highest probability first.</div>
@@ -605,7 +605,7 @@
         ${strong.length > max ? `<button class="btn wide" data-more="grp_strong">Show all ${strong.length}</button>` : ''}</div>`);
     }
     parts.push(`<div class="section-head">${sh('trend', 'Value', 'amber')}<span class="tiny muted">${value.length}</span></div>`);
-    if (!value.length) parts.push(`<div class="card empty small">No value selection right now — nothing is mispriced enough by the market with solid stats behind it.</div>`);
+    if (!value.length) parts.push(`<div class="card empty small"><span class="ico">📈</span>No value selection right now — nothing is mispriced enough by the market with solid stats behind it.</div>`);
     else {
       const max = state.expanded.grp_value ? value.length : 15;
       parts.push(`<div class="card compact"><div class="tiny muted" style="margin-bottom:6px">Markets <b>Sportybet</b> misprices — <b>one per match</b> (the biggest edge): the model probability beats the price by at least <b>8%</b> expected value at 60%+ probability, with strong data behind it.</div>
@@ -657,7 +657,7 @@
     if (lst.length) {
       const key = 'fam_' + fam; const max = state.expanded[key] ? lst.length : 25;
       parts.push(`<div class="card compact"><div class="row"><div class="grow b">${icon('trend', 'sm')} Other selections ≥ ${pct(minP)}${minP <= 0.7 ? ' · Over 2.5 from 55%' : ''}</div><span class="chip">${lst.length}</span></div><table class="tbl">${lst.slice(0, max).map((x) => selRow(x.f, x.s)).join('')}</table>${lst.length > max ? `<button class="btn wide" data-more="${key}">Show all ${lst.length}</button>` : ''}</div>`);
-    } else if (!safe.length) parts.push(`<div class="card empty">Nothing at or above ${pct(minP)} in ${title.toLowerCase()} right now.</div>`);
+    } else if (!safe.length) parts.push(`<div class="card empty"><span class="ico">📊</span>Nothing at or above ${pct(minP)} in ${title.toLowerCase()} right now.</div>`);
   }
   function renderPicks(parts) {
     const d = state.data, m = d.meta;
@@ -687,7 +687,7 @@
     parts.push(`<div class="card compact">${segmented([['tracked', `${icon('target')} Tracked (${tracked.length})`], ['all', `${icon('live')} All in play (${all.length})`]], v, 'lv')}</div>`);
     if (v === 'all') {
       if (state.liveAll == null) parts.push(PR.skeleton(6));
-      else if (!all.length) parts.push(`<div class="card empty">No match is in play right now.</div>`);
+      else if (!all.length) parts.push(`<div class="card empty"><span class="ico">⏸</span>No match is in play right now.</div>`);
       else {
         const groups = {}; all.forEach((e) => { const k = `${e.country} · ${e.league}`; (groups[k] = groups[k] || []).push(e); });
         const keys = Object.keys(groups).sort((a, b) => (groups[b].some((e) => e.fixture) ? 1 : 0) - (groups[a].some((e) => e.fixture) ? 1 : 0) || a.localeCompare(b));
@@ -705,7 +705,7 @@
         parts.push('</div>');
       }
     } else {
-      if (!tracked.length) parts.push(`<div class="card empty">Nothing to follow in this window.</div>`);
+      if (!tracked.length) parts.push(`<div class="card empty"><span class="ico">📭</span>Nothing to follow in this window.</div>`);
       const betsByFx = {}; const sf = d.safe || { bets: [] };
       ((sf.today && sf.today.bets) || []).forEach((b) => { (betsByFx[b.fixture] = betsByFx[b.fixture] || []).push({ label: b.label, sel: b.sel, odds: b.odds, kind: 'botd' }); });
       (sf.bets || []).forEach((b) => { (betsByFx[b.fixture] = betsByFx[b.fixture] || []).push({ label: b.label, sel: b.sel, odds: b.odds, kind: 'safe' }); });
@@ -934,7 +934,7 @@
     parts.push(`<div class="hero-row"><div><div class="kicker">Analysed fixtures</div><h1>Day by day</h1></div><span class="quality">kept permanently</span></div>`);
     parts.push(`<div class="card small"><b>Every analysed fixture, sorted by date</b> — each day lists its matches with the final score and how the bets of the day, high-probability selections and shortlists did. Results and statistics fill in within a few hours of the final whistle. <b>Nothing is ever deleted:</b> once the model captures a fixture it stays on record permanently.</div>`);
     parts.push(`<div class="chips small-chips" style="margin-bottom:8px"><button class="chip tapchip ${!asc ? 'on' : ''}" data-dsort="new">⬇ Newest first</button><button class="chip tapchip ${asc ? 'on' : ''}" data-dsort="old">⬆ Oldest first</button></div>`);
-    if (!days.length) parts.push(`<div class="card empty">History starts with the next analysis.</div>`);
+    if (!days.length) parts.push(`<div class="card empty"><span class="ico">📅</span>History starts with the next analysis.</div>`);
     const rate = (o, hitKey) => { if (!o || !o.n) return '–'; const settled = o.n - (o.pending || 0); return settled ? `${o[hitKey]}/${settled}${o.pending ? ' · ' + o.pending + ' open' : ''}` : `${o.n} open`; };
     parts.push(`<div class="card compact">${ordered.map((x) => `<div class="list-item tap day" data-day="${esc(x.date)}"><div class="main"><div class="match">${esc(dayName(x.date))}</div>
       <div class="meta">${x.n} matches${x.finished ? ` · ${x.finished} finished` : ''}${x.goals_avg != null ? ` · ${f1(x.goals_avg)} goals/match · O2.5 ${pct(x.o25_rate)} · BTTS ${pct(x.btts_rate)}` : ''}</div>

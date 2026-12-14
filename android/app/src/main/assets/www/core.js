@@ -229,9 +229,10 @@ window.PR = (function () {
     const status = sc ? (sc.status || '') : ''; const liveNow = sc && isLive(sc); const ft = sc && isFT(sc);
     const left = sc ? `<div class="minute ${liveNow ? 'on' : 'ft'}">${esc(liveNow ? status : ft ? 'FT' : status)}</div>${ft || liveNow ? '' : ''}` : `<div class="ko">${esc(opts.short ? koTime(m.kickoff) : koShort(m.kickoff)).replace(' ', '<br>')}</div>`;
     const hw = sc && sc.hg > sc.ag, aw = sc && sc.ag > sc.hg;
+    const dq = m.data_ok ? `<span class="chip ok" style="font-size:10px;padding:2px 6px;margin-left:6px">✓ data</span>` : '';
     const tm = (side, won) => `<div class="tm ${won ? 'won' : ''}">${badge(m[side], m.badges && m.badges[side], 22)}<span class="nm" data-team="${esc(m[side])}" data-country="${esc(m.country || '')}" data-div="${esc(m.div || '')}">${esc(opts.long ? (m[side + '_long'] || m[side]) : m[side])}</span>${sc ? `<span class="sc">${side === 'home' ? sc.hg : sc.ag}</span>` : ''}</div>`;
     return `<div class="mrow ${opts.tap === false ? '' : 'tap'} ${liveNow ? 'is-live' : ''}" data-fx="${esc(m.id)}"><div class="mrow-l">${left}</div>
-      <div class="mrow-m">${tm('home', hw)}${tm('away', aw)}${opts.sub != null ? `<div class="sub">${opts.sub}</div>` : `<div class="sub">${flag(m.country)} ${esc(m.competition || m.league || '')}</div>`}</div>
+      <div class="mrow-m">${tm('home', hw)}${tm('away', aw)}${opts.sub != null ? `<div class="sub">${opts.sub} ${dq}</div>` : `<div class="sub">${flag(m.country)} ${esc(m.competition || m.league || '')} ${dq}</div>`}</div>
       ${opts.right ? `<div class="mrow-r">${opts.right}</div>` : ''}</div>`;
   }
   const skeleton = (n) => `<div class="card sk">${Array.from({ length: n || 3 }).map(() => '<div class="sk-row"><span class="sk-b"></span><span class="sk-l"></span></div>').join('')}</div>`;
