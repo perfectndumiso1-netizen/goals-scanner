@@ -88,6 +88,33 @@ def _fetch(url: str, mode: str) -> tuple[int, str]:
         return 0, ""
 
 
+def diagnose() -> dict:
+    """Test Sportybet connectivity: try each transport against the list endpoint, report status codes.
+
+    Returns a dict with per-transport results and a recommended mode. Safe to call from the app's
+    Settings page so the user can see why real Sportybet prices are missing.
+    """
+    results = {}
+    test_url = f"{BASE}/pcUpcomingEvents?sportId=sr%3Asport%3A1&marketId=1&pageSize=1&pageNum=1&option=1"
+    for mode in _modes():
+        try:
+            code, body = _fetch(test_url, mode)
+            ok = code == 200 and body.strip().startswith("{")
+            results[mode] = {"code": code, "ok": ok, "bytes": len(body)}
+        except Exception as exc:  # noqa: BLE001
+            results[mode] = {"code": 0, "ok": False, "error": str(exc)[:80], "bytes": 0}
+    working = [m for m, r in results.items() if r.get("ok")]
+    return {
+        "cc": CC,
+        "base": BASE,
+        "transports": results,
+        "working": working,
+        "recommended": working[0] if working else (results and list(results.keys())[0] or None),
+        "note": "No transport returned 200 — Sportybet may be blocking this network. Prices fall back to feed averages."
+                if not working else None,
+    }
+
+
 def _get(url: str) -> dict | None:
     try:
         modes = _modes()
