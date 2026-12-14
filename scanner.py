@@ -3745,7 +3745,7 @@ def main() -> None:
         elif ctx.get("sb_asof"):
             notes.append(f"Sportybet blocked the fetch this run — verified prices carried forward from {ctx['sb_asof']} and stamped as such.")
         else:
-            notes.append("Sportybet feed incomplete and no verified cache was available; unverified average-market selections are disabled.")
+            notes.append("Sportybet feed incomplete; only directly matched Sportybet prices are eligible, and no average-market fallback selections are generated.")
     coverage = {"fixtures": len(rows), "app_window": len(app_rows), "cover_days": CONFIG["COVER_DAYS"],
                 "competitions": len({comp(r) for r in rows}), "priced": len(sbmap),
                 "main": sum(1 for r in rows if r.fx["source"] == "main"), "extra": sum(1 for r in rows if r.fx["source"] == "extra"),
