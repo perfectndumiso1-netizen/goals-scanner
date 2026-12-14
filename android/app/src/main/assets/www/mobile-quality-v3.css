@@ -116,28 +116,43 @@ body{
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
-/* Complete league standings: keep every column visible on phone screens. */
-#view .tbl.league-standings,#view .tbl.league-splits{
-  display:table;width:100%;max-width:100%;min-width:0;table-layout:fixed;overflow:visible;
+/* League standings: preserve readable column widths on phones; scroll the table, not its cells. */
+#view .league-standings-wrap{
+  width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  border:1px solid var(--line);border-radius:10px;
+}
+#view .standings-scroll-hint{
+  position:sticky;left:0;padding:6px 9px;white-space:nowrap;
+  background:var(--card,transparent);font-size:10px;
+}
+#view table.tbl.league-standings{
+  display:table;width:100%;min-width:630px;max-width:none;
+  table-layout:fixed;border-collapse:collapse;overflow:visible;
+  font-variant-numeric:tabular-nums;
 }
 #view .tbl.league-standings th,#view .tbl.league-standings td{
-  padding:6px 2px;font-size:clamp(8px,2.35vw,10px);line-height:1.25;white-space:normal;overflow-wrap:anywhere;
+  box-sizing:border-box;padding:9px 7px;font-size:12px;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;
 }
-#view .tbl.league-standings th:nth-child(1),#view .tbl.league-standings td:nth-child(1){width:5%}
-#view .tbl.league-standings th:nth-child(2),#view .tbl.league-standings td:nth-child(2){width:29%}
-#view .tbl.league-standings th:nth-child(3),#view .tbl.league-standings td:nth-child(3){width:6%}
-#view .tbl.league-standings th:nth-child(4),#view .tbl.league-standings td:nth-child(4){width:13%}
+#view .tbl.league-standings th{font-size:11px;font-weight:700;text-align:center}
+#view .tbl.league-standings th:nth-child(1),#view .tbl.league-standings td:nth-child(1){width:38px;text-align:center}
+#view .tbl.league-standings th:nth-child(2),#view .tbl.league-standings td:nth-child(2){width:180px;text-align:left}
+#view .tbl.league-standings th:nth-child(3),#view .tbl.league-standings td:nth-child(3){width:42px}
+#view .tbl.league-standings th:nth-child(4),#view .tbl.league-standings td:nth-child(4){width:76px}
 #view .tbl.league-standings th:nth-child(5),#view .tbl.league-standings td:nth-child(5),
 #view .tbl.league-standings th:nth-child(6),#view .tbl.league-standings td:nth-child(6),
-#view .tbl.league-standings th:nth-child(7),#view .tbl.league-standings td:nth-child(7),
-#view .tbl.league-standings th:nth-child(8),#view .tbl.league-standings td:nth-child(8){width:6%}
-#view .tbl.league-standings th:nth-child(9),#view .tbl.league-standings td:nth-child(9){width:17%}
-#view .tbl.league-standings .tname{gap:0;min-width:0}
-#view .tbl.league-standings .tname .badge{display:none}
-#view .tbl.league-standings .tname .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
-#view .tbl.league-splits th,#view .tbl.league-splits td{padding:6px 3px;font-size:clamp(9px,2.6vw,11px)}
-@media(max-width:390px){
-  #view .tbl.league-standings th,#view .tbl.league-standings td{padding:5px 1px;font-size:8px}
-  #view .tbl.league-standings th:nth-child(4),#view .tbl.league-standings td:nth-child(4){width:15%}
-  #view .tbl.league-standings th:nth-child(9),#view .tbl.league-standings td:nth-child(9){width:15%}
-}
+#view .tbl.league-standings th:nth-child(7),#view .tbl.league-standings td:nth-child(7){width:48px}
+#view .tbl.league-standings th:nth-child(8),#view .tbl.league-standings td:nth-child(8){width:54px}
+#view .tbl.league-standings th:nth-child(9),#view .tbl.league-standings td:nth-child(9){width:96px}
+#view .tbl.league-standings .tname{display:flex;align-items:center;gap:7px;min-width:0}
+#view .tbl.league-standings .tname .badge{display:inline-flex;flex:0 0 22px}
+#view .tbl.league-standings .tname .nm{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view .tbl.league-standings tbody tr{border-top:1px solid var(--line)}
+#view .tbl.league-standings td.right,#view .tbl.league-standings th.right{text-align:center}
+
+/* Home/away split tables keep their original compact grid while remaining scrollable. */
+#view .league-splits-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+#view table.tbl.league-splits{display:table;width:100%;min-width:540px;max-width:none;table-layout:fixed;overflow:visible}
+#view .tbl.league-splits th,#view .tbl.league-splits td{padding:7px 5px;font-size:11px;white-space:nowrap;text-align:center}
+#view .tbl.league-splits th:first-child,#view .tbl.league-splits td:first-child{text-align:left;width:170px}

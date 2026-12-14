@@ -3519,9 +3519,16 @@ def main() -> None:
             r.sb_full = sporty.fetch_event_markets(r.sb_event["id"])
             n_full += 1
     log.info("Sportybet: %d fixtures priced, %d full market lists", len(sbmap), n_full)
-    if sb_ok:
+    # Save every newly matched live price set, even when pagination was cut short by
+    # SportyBet's rate limit. cache_save merges these with still-valid older entries and
+    # preserves each older price's original as-of stamp.
+    live_event_ids = {str(ev.get("id")) for ev in sbmap.values() if ev and ev.get("id")}
+    live_price_rows = [r for r in rows if r.sb and r.sb_event
+                       and str(r.sb_event.get("id") or "") in live_event_ids]
+    if live_price_rows:
         try:
-            sporty.cache_save(SB_CACHE, rows, now)
+            n_cached = sporty.cache_save(SB_CACHE, live_price_rows, now)
+            log.info("Sportybet verified price cache: %d live set(s) updated; partial feed entries preserved", n_cached)
         except Exception as exc:  # noqa: BLE001
             log.warning("Sportybet price cache write failed (non-fatal): %s", exc)
     picks = select_picks(rows)

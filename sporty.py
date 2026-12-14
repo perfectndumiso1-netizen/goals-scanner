@@ -469,7 +469,26 @@ def cache_save(path, rows, now) -> int:
     """Persist the verified price sets of every priced row: fid -> {sb, sb_full, event, asof}."""
     import json as _json
     from appdata import fixture_id
-    out = {}
+    # Merge partial live results into the last verified cache. A rate-limited page must
+    # not erase prices fetched by an earlier healthy run, and old entries keep their
+    # original timestamp (never make stale prices look newly verified).
+    try:
+        out = _json.loads(path.read_text()) if path.exists() else {}
+        if not isinstance(out, dict):
+            out = {}
+    except (OSError, ValueError):
+        out = {}
+    now_local = now.replace(tzinfo=None) if getattr(now, "tzinfo", None) else now
+    for fid, cached in list(out.items()):
+        try:
+            cached_at = datetime.strptime(cached["asof"], "%Y-%m-%d %H:%M")
+            age_h = (now_local - cached_at).total_seconds() / 3600
+        except (KeyError, TypeError, ValueError):
+            out.pop(fid, None)
+            continue
+        if age_h < 0 or age_h > 72:
+            out.pop(fid, None)
+    saved = 0
     for r in rows:
         if not getattr(r, "sb", None):
             continue
@@ -480,8 +499,9 @@ def cache_save(path, rows, now) -> int:
         event_meta = {k: event[k] for k in ("id", "home", "away", "country", "tournament") if k in event}
         out[fid] = {"sb": r.sb, "sb_full": getattr(r, "sb_full", None) or None,
                     "event": event_meta or None, "asof": now.strftime("%Y-%m-%d %H:%M")}
+        saved += 1
     path.write_text(_json.dumps(out, separators=(",", ":")) if out else "{}")
-    return len(out)
+    return saved
 
 
 def cache_apply(rows, path, now, max_age_h: int = 72) -> tuple[int, "str | None"]:
@@ -504,10 +524,26 @@ def cache_apply(rows, path, now, max_age_h: int = 72) -> tuple[int, "str | None"
         except KeyError:
             continue
         try:
-            age_h = (now - _dt.strptime(c["asof"], "%Y-%m-%d %H:%M")).total_seconds() / 3600
-        except (KeyError, ValueError):
+            # Cache stamps are local wall time (the scanner's SAST clock).
+            # Reattach the current run's timezone before comparing with its aware clock.
+            stamp = _dt.strptime(c["asof"], "%Y-%m-%d %H:%M")
+            cache_time = stamp.replace(tzinfo=now.tzinfo) if now.tzinfo else stamp
+            current_time = now
+            kickoff = r.fx["kickoff"]
+            if hasattr(kickoff, "to_pydatetime"):
+                kickoff = kickoff.to_pydatetime()
+            if getattr(kickoff, "tzinfo", None) is None and getattr(current_time, "tzinfo", None):
+                kickoff = kickoff.replace(tzinfo=current_time.tzinfo)
+            elif getattr(current_time, "tzinfo", None) is None and getattr(kickoff, "tzinfo", None):
+                current_time = current_time.replace(tzinfo=kickoff.tzinfo)
+            if getattr(cache_time, "tzinfo", None) is None and getattr(current_time, "tzinfo", None):
+                cache_time = cache_time.replace(tzinfo=current_time.tzinfo)
+            elif getattr(current_time, "tzinfo", None) is None and getattr(cache_time, "tzinfo", None):
+                current_time = current_time.replace(tzinfo=cache_time.tzinfo)
+            age_h = (current_time - cache_time).total_seconds() / 3600
+        except (KeyError, TypeError, ValueError):
             continue
-        if age_h < 0 or age_h > max_age_h or r.fx["kickoff"] <= now:
+        if age_h < 0 or age_h > max_age_h or kickoff <= current_time:
             continue
         sb = _restore(c.get("sb") or {})
         if not sb:
