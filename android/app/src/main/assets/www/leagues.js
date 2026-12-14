@@ -462,7 +462,7 @@
         const rows = tbl.map((x) => ({ team: x.team, h: x[key] })).filter((r) => r.h && r.h.p)
           .sort((a, b) => (b.h.pts - a.h.pts) || ((b.h.gf - b.h.ga) - (a.h.gf - a.h.ga)) || (b.h.gf - a.h.gf));
         if (!rows.length) return '';
-        return `<div class="b tiny" style="margin-top:10px">${title} record</div><div class="tbl-wrap"><table class="tbl head league-splits" style="margin-top:2px"><tr><th>Team</th><th class="right">P</th><th class="right">W-D-L</th><th class="right">GF</th><th class="right">GA</th><th class="right">Pts</th></tr>
+        return `<div class="b tiny" style="margin-top:10px">${title} record</div><div class="league-splits-wrap"><table class="tbl head league-splits" style="margin-top:2px"><tr><th>Team</th><th class="right">P</th><th class="right">W-D-L</th><th class="right">GF</th><th class="right">GA</th><th class="right">Pts</th></tr>
           ${rows.map((r) => `<tr${teamAttrs(r.team)}><td><div class="tname">${badge(r.team, null, 20)}<span class="nm">${esc(r.team)}</span></div></td><td class="right">${r.h.p}</td><td class="right">${r.h.w}-${r.h.d}-${r.h.l}</td><td class="right">${r.h.gf}</td><td class="right">${r.h.ga}</td><td class="right b">${r.h.pts}</td></tr>`).join('')}</table></div>`;
       };
       if (d.table.some((x) => x.h && x.h.p)) {
