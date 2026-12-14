@@ -3248,6 +3248,16 @@ def top_sels(r: MatchRow) -> list[dict]:
     return [{"sel": d["sel"], "label": d["label"], "p": d["p"], "odds": d["odds"]} for d in out[:3]]
 
 
+def sporty_price_window_hours() -> float:
+    """Fetch live bookmaker prices only as far ahead as the app publishes fixtures.
+
+    Historical/model coverage remains COVER_DAYS; this independent window avoids
+    paging Sportybet's public event feed for fixtures users cannot yet see in-app.
+    A small buffer protects fixtures near the app-window boundary.
+    """
+    return min(CONFIG["COVER_DAYS"] * 24 + 6, CONFIG["APP_WINDOW_HOURS"] + 6)
+
+
 def main() -> None:
     tz = ZoneInfo(CONFIG["TIMEZONE"])
     override = os.getenv("SCAN_NOW")  # e.g. "2026-09-26 07:00" for testing
@@ -3469,7 +3479,10 @@ def main() -> None:
     # so the 60-day coverage window gets priced for as far as the book has opened its lines)
     sbmap, sb_ok = {}, False
     if CONFIG["SPORTYBET"] and rows:
-        events = sporty.fetch_upcoming(CONFIG["COVER_DAYS"] * 24 + 6)
+        price_window_hours = sporty_price_window_hours()
+        log.info("Sportybet price window: %.0fh (app window %.0fh; model coverage %d days)",
+                 price_window_hours, CONFIG["APP_WINDOW_HOURS"], CONFIG["COVER_DAYS"])
+        events = sporty.fetch_upcoming(price_window_hours)
         # A partially paginated response after 19411 is not a healthy complete feed.
         sb_ok = bool(events) and not sporty.is_rate_limited()
         sbmap = sporty.match_fixtures(todays, events) if events else {}
