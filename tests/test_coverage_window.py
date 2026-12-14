@@ -65,3 +65,27 @@ def test_config_defaults():
 def test_scan_workflow_publishes_seven_day_train_window():
     workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "scan.yml").read_text(encoding="utf-8")
     assert 'APP_WINDOW_HOURS: "168"' in workflow
+
+
+
+def test_sporty_price_fetch_window_tracks_app_not_model_coverage(monkeypatch):
+    import scanner
+    monkeypatch.setitem(scanner.CONFIG, "COVER_DAYS", 60)
+    monkeypatch.setitem(scanner.CONFIG, "APP_WINDOW_HOURS", 168.0)
+    assert scanner.sporty_price_window_hours() == 174.0
+    # The model still retains its full 60-day coverage independently.
+    assert scanner.CONFIG["COVER_DAYS"] == 60
+
+
+def test_android_release_tag_is_unique_per_version_code():
+    workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "build-app.yml").read_text(encoding="utf-8")
+    assert 'TAG="app-v${APP_VERSION_NAME}-build${APP_VERSION_CODE}"' in workflow
+
+
+def test_match_research_is_chained_after_team_intelligence():
+    root = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+    research = (root / "match-research-worker.yml").read_text(encoding="utf-8")
+    team = (root / "team-intelligence.yml").read_text(encoding="utf-8")
+    assert 'workflows: ["Team Intelligence refresh"]' in research
+    assert 'workflows: ["PlayReport scan (every 30 min)"]' in team
+    assert "group: goals-scan" in research and "group: goals-scan" in team
