@@ -80,6 +80,8 @@ def test_sporty_price_fetch_window_tracks_app_not_model_coverage(monkeypatch):
 def test_android_release_tag_is_unique_per_version_code():
     workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "build-app.yml").read_text(encoding="utf-8")
     assert 'TAG="app-v${APP_VERSION_NAME}-build${APP_VERSION_CODE}"' in workflow
+    assert 'gh release upload "$TAG"' in workflow and "--clobber" in workflow
+    assert 'gh release edit "$TAG"' in workflow
 
 
 def test_match_research_is_chained_after_team_intelligence():
