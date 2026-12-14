@@ -469,7 +469,26 @@ def cache_save(path, rows, now) -> int:
     """Persist the verified price sets of every priced row: fid -> {sb, sb_full, event, asof}."""
     import json as _json
     from appdata import fixture_id
-    out = {}
+    # Merge partial live results into the last verified cache. A rate-limited page must
+    # not erase prices fetched by an earlier healthy run, and old entries keep their
+    # original timestamp (never make stale prices look newly verified).
+    try:
+        out = _json.loads(path.read_text()) if path.exists() else {}
+        if not isinstance(out, dict):
+            out = {}
+    except (OSError, ValueError):
+        out = {}
+    now_local = now.replace(tzinfo=None) if getattr(now, "tzinfo", None) else now
+    for fid, cached in list(out.items()):
+        try:
+            cached_at = datetime.strptime(cached["asof"], "%Y-%m-%d %H:%M")
+            age_h = (now_local - cached_at).total_seconds() / 3600
+        except (KeyError, TypeError, ValueError):
+            out.pop(fid, None)
+            continue
+        if age_h < 0 or age_h > 72:
+            out.pop(fid, None)
+    saved = 0
     for r in rows:
         if not getattr(r, "sb", None):
             continue
@@ -480,8 +499,9 @@ def cache_save(path, rows, now) -> int:
         event_meta = {k: event[k] for k in ("id", "home", "away", "country", "tournament") if k in event}
         out[fid] = {"sb": r.sb, "sb_full": getattr(r, "sb_full", None) or None,
                     "event": event_meta or None, "asof": now.strftime("%Y-%m-%d %H:%M")}
+        saved += 1
     path.write_text(_json.dumps(out, separators=(",", ":")) if out else "{}")
-    return len(out)
+    return saved
 
 
 def cache_apply(rows, path, now, max_age_h: int = 72) -> tuple[int, "str | None"]:
