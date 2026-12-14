@@ -29,42 +29,57 @@
     if (!Array.isArray(raw)) return raw || {};
     return { sel: raw[0], p: raw[1], p_model: raw[2], p_sb: raw[3], odds: raw[4], diff: !!raw[5], diff_pp: raw[6], ev: raw[7] };
   }
+  const normTeam = (s) => String(s || '').trim().toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function teamStrength(p) {
+    if (!p || !(Number(p.p) > 0)) return null;
+    const played=Number(p.p), ppg=Number(p.pts||0)/played, win=Number(p.w||0)/played;
+    const form=String(p.form||'').slice(-5).split('').reduce((n,c)=>n+(c==='W'?3:c==='D'?1:0),0)/15;
+    const gd=Math.max(0,Math.min(1,(Number(p.gd||0)/played+1.5)/3));
+    return 100*(0.35*(ppg/3)+0.25*win+0.25*form+0.15*gd);
+  }
   function researchPool() {
-    const d = PR.state.data;
-    if (!d || !Array.isArray(d.fixtures)) return { rows: [], fixtures: 0, days: [] };
-    const now = PR.tzNow(), today = PR.ymd(now), first = dayNumber(today), cutoff = now.getTime() + 15 * 60000;
-    const days = new Set(), byFixture = new Map();
-    let fixtures = 0;
-    (d.fixtures || []).forEach((f) => {
-      const date = dayKey(f.kickoff), dn = dayNumber(date), offset = dn - first;
-      if (!Number.isFinite(dn) || offset < 0 || offset >= DAYS) return;
+    const d=PR.state.data, intel=PR.state.lgIntel&&PR.state.lgIntel.data;
+    if(!d||!Array.isArray(d.fixtures)||!intel||!Array.isArray(intel.fixtures))
+      return {rows:[],fixtures:0,intelFixtures:0,days:[],reason:'Team Intelligence is not loaded.'};
+    const intelMap=new Map();
+    (intel.fixtures||[]).forEach(x=>intelMap.set([dayKey(x.ko),normTeam(x.country),normTeam(x.league),normTeam(x.home),normTeam(x.away)].join('|'),x));
+    const now=PR.tzNow(),today=PR.ymd(now),first=dayNumber(today),cutoff=now.getTime()+15*60000;
+    const days=new Set(),byFixture=new Map(); let fixtures=0,intelFixtures=0;
+    (d.fixtures||[]).forEach(f=>{
+      const date=dayKey(f.kickoff),dn=dayNumber(date),offset=dn-first;
+      if(!Number.isFinite(dn)||offset<0||offset>=DAYS)return;
       days.add(date);
-      const ko = PR.parseLocal(f.kickoff);
-      if (!ko || ko.getTime() < cutoff || !f.data_ok || !f.priced) return;
+      const ko=PR.parseLocal(f.kickoff);
+      if(!ko||ko.getTime()<cutoff||!f.data_ok||!f.priced)return;
+      const ti=intelMap.get([date,normTeam(f.country),normTeam(f.league),normTeam(f.home),normTeam(f.away)].join('|'));
+      if(!ti||!ti.home_profile||!ti.away_profile)return;
+      intelFixtures++;
+      const hs=teamStrength(ti.home_profile),as=teamStrength(ti.away_profile);
+      if(hs==null||as==null)return;
       fixtures++;
-      (f.sels || []).forEach((raw) => {
-        const s = normalizeSelection(raw);
-        const p = Number(s.p), odds = Number(s.odds);
-        if (!marketAllowed(s.sel) || !Number.isFinite(p) || p < 0.62 || p >= 0.995 ||
-            !Number.isFinite(odds) || odds < 1.16 || odds > 5 || s.diff) return;
-        const ev = Number.isFinite(Number(s.ev)) ? Number(s.ev) : (p * odds - 1);
-        const row = { f, s, date, p, odds, ev, group: family(s.sel), kickoff: f.kickoff };
-        const old = byFixture.get(f.id);
-        // Keep only the strongest independently published market for each match.
-        const strength = p * 100 + Math.max(-0.2, Math.min(0.25, ev)) * 8 + Math.log(odds) * 1.2;
-        if (!old || strength > old.strength) byFixture.set(f.id, Object.assign(row, { strength }));
+      (f.sels||[]).forEach(raw=>{
+        const s=normalizeSelection(raw),p=Number(s.p),odds=Number(s.odds);
+        if(!marketAllowed(s.sel)||!Number.isFinite(p)||p<0.62||p>=0.995||
+           !Number.isFinite(odds)||odds<1.16||odds>5||s.diff)return;
+        const ev=Number.isFinite(Number(s.ev))?Number(s.ev):(p*odds-1),gap=Math.abs(hs-as),edge=hs-as;
+        const context=s.sel==='H'?hs:s.sel==='A'?as:s.sel==='D'?100-Math.min(100,gap):(hs+as)/2;
+        const score=p*100+context*0.12+Math.max(-0.2,Math.min(0.25,ev))*8+Math.log(odds)*1.2+
+          (s.sel==='H'?edge*0.04:s.sel==='A'?-edge*0.04:0);
+        const row={f,s,date,p,odds,ev,group:family(s.sel),kickoff:f.kickoff,strength:score,homeStrength:hs,awayStrength:as};
+        const old=byFixture.get(f.id); if(!old||score>old.strength)byFixture.set(f.id,row);
       });
     });
-    const end = new Date((first + DAYS - 1) * 86400000).toISOString().slice(0, 10);
-    return { rows: Array.from(byFixture.values()), fixtures, days: Array.from(days).sort(), start: today, end, generated: d.meta && d.meta.generated || '' };
+    const end=new Date((first+DAYS-1)*86400000).toISOString().slice(0,10);
+    return {rows:Array.from(byFixture.values()),fixtures,intelFixtures,days:Array.from(days).sort(),start:today,end,generated:d.meta&&d.meta.generated||''};
   }
   function ranked(pool, trainIndex) {
     return pool.rows.map((r) => {
       const value = Math.max(-0.25, Math.min(0.3, r.ev));
       const price = Math.log(r.odds);
-      const strategy = trainIndex === 0 ? r.p * 100 + value * 5 + price :
-        trainIndex === 1 ? r.p * 100 + value * 11 + price * 1.5 :
-          r.p * 100 + value * 15 + price * 1.8;
+      const base = Number.isFinite(r.strength) ? r.strength : r.p * 100;
+      const strategy = trainIndex === 0 ? base + value * 5 + price :
+        trainIndex === 1 ? base + value * 11 + price * 1.5 :
+          base + value * 15 + price * 1.8;
       return Object.assign({}, r, { rank: strategy });
     }).sort((a, b) => b.rank - a.rank || a.kickoff.localeCompare(b.kickoff));
   }
@@ -92,18 +107,18 @@
     const runs = read(), tickets = PR.tickets ? PR.tickets().filter((t) => t.kind === 'train') : [];
     const latest = runs[0] || null;
     const parts = [
-      '<section class="pp-train-hero"><div class="pp-eyebrow">PUNTER’S PARADISE · SEVEN-DAY ACCUMULATORS</div><h1>Your trains.<br><span>Researched in one go.</span></h1><p>We scan the full seven-day fixture window first, then build each complete ticket immediately. No adding legs tomorrow.</p><div class="pp-train-stats"><div><b>7</b><small>Days</small></div><div><b>3</b><small>Max legs/day</small></div><div><b>10.00+</b><small>Combined odds</small></div></div></section>',
+      '<section class="pp-train-hero"><div class="pp-eyebrow">PUNTER’S PARADISE · TEAM INTELLIGENCE TRAINS</div><h1>Your trains.<br><span>Built from verified teams.</span></h1><p>Team Intelligence verifies both clubs and ranks each priced matchup. No more than three legs per matchday; fewer are fine.</p><div class="pp-train-stats"><div><b>7</b><small>Days</small></div><div><b>3</b><small>Max legs/day</small></div><div><b>10.00+</b><small>Combined odds</small></div></div></section>',
       '<div class="pp-train-actions"><button class="btn primary" id="pp-build-trains">Research &amp; build trains</button><span class="tiny muted">Up to 21 legs per ticket · all selections locked together</span></div>'
     ];
     if (latest) {
-      parts.push('<div class="pp-run-meta">Last full scan: ' + PR.esc(latest.created || '') + ' · ' + Number(latest.fixtures || 0) + ' priced fixtures checked · ' + Number(latest.candidates || 0) + ' qualifying match candidates</div>');
+      parts.push('<div class="pp-run-meta">Last full scan: ' + PR.esc(latest.created || '') + ' · ' + Number(latest.intelFixtures || 0) + ' Team Intelligence matchups · ' + Number(latest.fixtures || 0) + ' priced fixtures · ' + Number(latest.candidates || 0) + ' qualifying candidates</div>');
       latest.trains.forEach((tr) => {
         const t = tickets.find((x) => x.id === tr.ticketId);
         const ok = !!t;
         if (ok) {
           parts.push('<article class="pp-train-card"><div class="pp-train-card-head"><div><div class="pp-eyebrow">SEVEN-DAY TRAIN ' + tr.number + '</div><h2>' + PR.esc(tr.name) + '</h2></div><span class="pp-train-status ready">Ticket locked</span></div><div class="pp-train-odds"><b>' + Number(t.final_odds || t.odds).toFixed(2) + '</b><small>combined odds</small></div><div class="pp-train-progress"><i style="width:' + Math.min(100, Number(t.final_odds || t.odds) / TARGET_ODDS * 100) + '%"></i></div><div class="pp-train-meta">' + t.legs.length + ' legs · ' + Number(tr.daysUsed || 0) + ' matchdays used · 7-day ticket created on ' + PR.esc(t.created || '') + '</div><button class="btn pp-open-train" data-train-ticket="' + PR.esc(t.id) + '">Open complete ticket ' + PR.icon('next','sm') + '</button></article>');
         } else {
-          parts.push('<article class="pp-train-card"><div class="pp-train-card-head"><div><div class="pp-eyebrow">SEVEN-DAY TRAIN ' + tr.number + '</div><h2>' + PR.esc(tr.name) + '</h2></div><span class="pp-train-status hold">Not built</span></div><div class="pp-train-meta">No complete ticket was created. ' + Number(tr.legs || 0) + ' qualifying leg(s) found across ' + Number(tr.daysUsed || 0) + ' matchdays; the train requires at least 3 legs and combined odds of 10.00 or more.</div><div class="pp-train-warning">No weak selections were added to force the odds target. Partial odds are hidden so they cannot be mistaken for a completed ticket.</div></article>');
+          parts.push('<article class="pp-train-card"><div class="pp-train-card-head"><div><div class="pp-eyebrow">SEVEN-DAY TRAIN ' + tr.number + '</div><h2>' + PR.esc(tr.name) + '</h2></div><span class="pp-train-status hold">Not built</span></div><div class="pp-train-meta">No complete ticket was created. ' + Number(tr.legs || 0) + ' qualifying leg(s) found across ' + Number(tr.daysUsed || 0) + ' matchdays; combined odds must reach 10.00; there is no minimum leg count.</div><div class="pp-train-warning">No weak selections were added to force the odds target. Partial odds are hidden so they cannot be mistaken for a completed ticket.</div></article>');
         }
       });
     } else {
@@ -126,14 +141,15 @@
       PR.toast('A fresh publication could not be confirmed. Refresh the analysis before building trains.');
       render(); return;
     }
+    if (PR.refreshTeamIntelligence) await PR.refreshTeamIntelligence(false);
     const pool = researchPool();
-    if (!pool.days.length || !pool.rows.length) { PR.toast('No complete seven-day priced research pool is available yet. Refresh the analysis and try again.'); render(); return; }
+    if (!pool.days.length || !pool.rows.length) { PR.toast(pool.reason || ('No SportyBet-priced fixtures matched verified Team Intelligence teams (' + Number(pool.intelFixtures || 0) + ' matchups).')); render(); return; }
     const names = ['Paradise Express', 'Emerald Express', 'Lime Line'];
     const outputs = names.map((name, i) => {
       const a = assemble(pool, i);
       const daysUsed = Object.keys(a.perDay).length;
       let ticket = null;
-      if (a.reached && a.chosen.length >= 3 && PR.createTrainTicket) {
+      if (a.reached && a.chosen.length >= 1 && PR.createTrainTicket) {
         const legs = a.chosen.map(toLeg);
         ticket = PR.createTrainTicket('Train ' + (i + 1) + ' · ' + name, legs, {
           start: pool.start, end: pool.end, days: DAYS, maxPerDay: MAX_PER_DAY,
@@ -145,7 +161,7 @@
         ticketId: ticket ? ticket.id : null, created: ticket ? ticket.created : '', reached: a.reached };
     });
     const run = { created: PR.tzNow().toISOString().slice(0,16).replace('T',' '), fixtures: pool.fixtures,
-      candidates: pool.rows.length, days: pool.days, trains: outputs };
+      intelFixtures: pool.intelFixtures, candidates: pool.rows.length, days: pool.days, trains: outputs };
     const runs = read(); runs.unshift(run); write(runs.slice(0, 20));
     PR.toast(outputs.filter((x) => x.ticketId).length + ' complete train ticket(s) created. No weak legs were added.');
     render();

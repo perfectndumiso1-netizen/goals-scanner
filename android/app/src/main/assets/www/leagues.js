@@ -118,6 +118,12 @@
     if (PR.native && PR.native.setString) { try { PR.native.setString('team_watchlist', raw); } catch (_) { /* browser preview */ } }
   }
   function watchKey(x) { return String(x.slug || '') + '|' + String(x.team || ''); }
+  function strength(x) {
+    const p=Number(x && x.p || 0); if(!p) return null;
+    const form=String(x.form||'').slice(-5).split('').reduce((n,c)=>n+(c==='W'?3:c==='D'?1:0),0)/15;
+    const gd=Math.max(0,Math.min(1,((Number(x.gd||0)/p)+1.5)/3));
+    return 100*(0.35*(Number(x.pts||0)/p/3)+0.25*(Number(x.w||0)/p)+0.25*form+0.15*gd);
+  }
   function intelTeamRow(x, kind, followingView) {
     const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
     const streak = kind ? (kind === 'W' ? 'W' : 'L') + x.streak : '';
@@ -130,7 +136,7 @@
     return `<div class="lg-row"><div class="lg-ic">${badge(x.team, null, 25)}</div>
       <div class="grow tap" data-intel-team="${esc(x.team)}" data-intel-country="${esc(x.country || '')}" data-intel-div="${esc(x.teams_div || '')}">
         <div class="row" style="gap:6px;align-items:center"><div class="b">${esc(x.team)}</div>${kind ? `<b class="${kind === 'W' ? 'good' : 'bad'}">${streak}</b>` : ''}<span class="tiny muted">${x.pos ? '#' + x.pos : ''}</span></div>
-        <div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)} · ${x.p || 0} played · ${x.pts || 0} pts · W${x.w || 0} D${x.d || 0} L${x.l || 0} · GD ${(x.gd || 0) > 0 ? '+' : ''}${x.gd || 0}</div>
+        <div class="tiny muted">${flag(x.country)} ${esc(x.league)} · ${esc(x.country)} · ${x.p || 0} played · ${x.pts || 0} pts · W${x.w || 0} D${x.d || 0} L${x.l || 0} · GD ${(x.gd || 0) > 0 ? '+' : ''}${x.gd || 0} · ${strength(x)==null?'Strength N/A':'Strength '+Math.round(strength(x))+'/100'}</div>
         <div class="row" style="gap:6px;margin-top:5px;align-items:center"><div class="grow" style="height:6px;background:var(--line);border-radius:8px;overflow:hidden"><div style="height:6px;width:${pct}%;background:var(--green,#22c55e);border-radius:8px"></div></div><span class="tiny muted">${pct}% pts</span></div>
         <div class="tiny muted">${esc(last)} · Form ${esc(x.form || 'N/A')}</div>${next}
       </div>${action}</div>`;
@@ -162,22 +168,27 @@
         <div class="tiny muted">${venue === 'home' ? 'Home' : 'Away'} split: ${split && split.p ? split.gf + ' scored / ' + split.ga + ' conceded · ' + split.w + 'W ' + split.d + 'D ' + split.l + 'L in ' + split.p + ' matches' : 'No venue-specific matches published'}</div></div>`;
     };
     if (tab === 'leaders') {
-      const sort = state.intelSort || 'points';
+      const sort = state.intelSort || 'strength';
       const venue = state.intelVenue || 'all';
       const minimum = Number(state.intelMin || 0);
       let rows = allTeams.filter(x => (!q || [x.team,x.league,x.country].some(v => String(v || '').toLowerCase().includes(q))) &&
         (venue === 'all' || (x[venue] && x[venue].p > 0)) && (x.p || 0) >= minimum);
       const formScore = x => String(x.form || '').split('').reduce((n,c,i)=>n+(c==='W'?(5-i):c==='D'?0:-(5-i)),0);
-      const metric = {points:(a,b)=>(b.pts||0)-(a.pts||0), position:(a,b)=>(a.pos||999)-(b.pos||999), form:(a,b)=>formScore(b)-formScore(a),
-        goals:(a,b)=>(b.gf||0)-(a.gf||0), defence:(a,b)=>(a.ga||999)-(b.ga||999),
-        home:(a,b)=>((b.home||{}).pts||0)-((a.home||{}).pts||0), away:(a,b)=>((b.away||{}).pts||0)-((a.away||{}).pts||0),
-        fixtures:(a,b)=>String(a.next && a.next.ko || '9999').localeCompare(String(b.next && b.next.ko || '9999'))};
+      const rate=(x,n,d)=>Number(d>0?Number(x[n]||0)/d:0);
+      const metric = {strength:(a,b)=>(strength(b)||0)-(strength(a)||0), ppg:(a,b)=>rate(b,'pts',b.p)-rate(a,'pts',a.p),
+        winrate:(a,b)=>rate(b,'w',b.p)-rate(a,'w',a.p), points:(a,b)=>(b.pts||0)-(a.pts||0),
+        position:(a,b)=>(a.pos||999)-(b.pos||999), form:(a,b)=>formScore(b)-formScore(a),
+        goals:(a,b)=>rate(b,'gf',b.p)-rate(a,'gf',a.p), defence:(a,b)=>rate(a,'ga',a.p)-rate(b,'ga',b.p),
+        gd:(a,b)=>rate(b,'gd',b.p)-rate(a,'gd',a.p),
+        home:(a,b)=>rate(b.home||{},'pts',(b.home||{}).p)-rate(a.home||{},'pts',(a.home||{}).p),
+        away:(a,b)=>rate(b.away||{},'pts',(b.away||{}).p)-rate(a.away||{},'pts',(a.away||{}).p),
+        fixtures:(a,b)=>String(a.next&&a.next.ko||'9999').localeCompare(String(b.next&&b.next.ko||'9999'))};
       rows.sort(metric[sort] || metric.points);
       parts.push(`<div class="card compact"><div class="row" style="gap:7px;flex-wrap:wrap">
-        <label class="tiny muted">Sort <select id="intel-sort" class="select"><option value="points">Most points</option><option value="position">League position</option><option value="form">Recent form</option><option value="goals">Goals scored</option><option value="defence">Best defence</option><option value="home">Home points</option><option value="away">Away points</option><option value="fixtures">Next fixture</option></select></label>
+        <label class="tiny muted">Sort <select id="intel-sort" class="select"><option value="strength">Overall strength</option><option value="ppg">Points per game</option><option value="winrate">Win rate</option><option value="gd">Goal difference / game</option><option value="position">League position</option><option value="form">Recent form</option><option value="goals">Scoring rate</option><option value="defence">Defensive rate</option><option value="home">Home points / game</option><option value="away">Away points / game</option><option value="fixtures">Next fixture</option><option value="points">Total points</option></select></label>
         <label class="tiny muted">Venue <select id="intel-venue" class="select"><option value="all">All teams</option><option value="home">Home sample</option><option value="away">Away sample</option></select></label>
         <label class="tiny muted">Minimum played <select id="intel-min" class="select"><option value="0">Any</option><option value="5">5+</option><option value="10">10+</option><option value="15">15+</option></select></label>
-      </div><div class="tiny muted" style="margin-top:6px">${rows.length} teams · sorting uses verified current-season table values. Missing venue samples remain N/A.</div></div>`);
+      </div><div class="tiny muted" style="margin-top:6px">${rows.length} teams · overall strength blends points-per-game, win rate, recent form and goal difference per game. Venue rates use published home/away samples; missing samples remain N/A.</div></div>`);
       if (!rows.length) parts.push('<div class="card empty">No teams match these filters.</div>');
       rows.forEach(x => parts.push(`<div class="card compact">${intelTeamRow(x,null)}</div>`));
     } else if (tab === 'fixtures') {
@@ -190,8 +201,10 @@
       if (sort === '24h') fixtures = fixtures.filter(x => stamp(x) <= now + 86400000);
       if (sort === '48h') fixtures = fixtures.filter(x => stamp(x) <= now + 172800000);
       if (sort === 'week') fixtures = fixtures.filter(x => stamp(x) <= now + 7*86400000);
-      fixtures.sort((a,b)=>stamp(a)-stamp(b));
-      parts.push(`<div class="card compact"><div class="row" style="gap:7px;flex-wrap:wrap"><label class="tiny muted">Fixture window <select id="intel-fixture-sort" class="select"><option value="soonest">All upcoming</option><option value="today">Playing today</option><option value="24h">Next 24 hours</option><option value="48h">Next 48 hours</option><option value="week">This week</option></select></label></div><div class="tiny muted" style="margin-top:6px">${fixtures.length} scheduled fixtures with both clubs present in a verified current-season table. Kick-off times are published in South African time (SAST).</div></div>`);
+      if (sort === 'balanced') fixtures.sort((a,b)=>Math.abs((strength(a.home_profile)||0)-(strength(a.away_profile)||0))-Math.abs((strength(b.home_profile)||0)-(strength(b.away_profile)||0)));
+      else if (sort === 'dominant') fixtures.sort((a,b)=>Math.abs((strength(b.home_profile)||0)-(strength(b.away_profile)||0))-Math.abs((strength(a.home_profile)||0)-(strength(a.away_profile)||0)));
+      else fixtures.sort((a,b)=>stamp(a)-stamp(b));
+      parts.push(`<div class="card compact"><div class="row" style="gap:7px;flex-wrap:wrap"><label class="tiny muted">Fixture window <select id="intel-fixture-sort" class="select"><option value="soonest">All upcoming</option><option value="today">Playing today</option><option value="24h">Next 24 hours</option><option value="48h">Next 48 hours</option><option value="week">This week</option><option value="balanced">Most evenly matched</option><option value="dominant">Biggest strength gap</option></select></label></div><div class="tiny muted" style="margin-top:6px">${fixtures.length} scheduled fixtures with both clubs present in a verified current-season table. Kick-off times are published in South African time (SAST).</div></div>`);
       if (!fixtures.length) parts.push('<div class="card empty">No verified upcoming matchups in this time window.</div>');
       fixtures.forEach((x,i) => {
         const hp=x.home_profile, ap=x.away_profile;
@@ -226,6 +239,7 @@
 
   // Home-page entry point and compact Team Intelligence preview. Keep navigation independent
   // of the league-browser subtab so this destination is reachable with one tap from anywhere.
+  PR.refreshTeamIntelligence = async function (force) { return await loadInsights(!!force); };
   PR.openTeamIntelligence = function () {
     state.lgTab = 'intel';
     state.lgIntelTab = state.lgIntelTab || 'leaders';
