@@ -504,10 +504,22 @@ def cache_apply(rows, path, now, max_age_h: int = 72) -> tuple[int, "str | None"
         except KeyError:
             continue
         try:
-            age_h = (now - _dt.strptime(c["asof"], "%Y-%m-%d %H:%M")).total_seconds() / 3600
-        except (KeyError, ValueError):
+            # Cache stamps are local wall time (the scanner's SAST clock).
+            # Reattach the current run's timezone before comparing with its aware clock.
+            stamp = _dt.strptime(c["asof"], "%Y-%m-%d %H:%M")
+            cache_time = stamp.replace(tzinfo=now.tzinfo) if now.tzinfo else stamp
+            current_time = now
+            kickoff = r.fx["kickoff"]
+            if hasattr(kickoff, "to_pydatetime"):
+                kickoff = kickoff.to_pydatetime()
+            if getattr(kickoff, "tzinfo", None) is None and getattr(current_time, "tzinfo", None):
+                kickoff = kickoff.replace(tzinfo=current_time.tzinfo)
+            elif getattr(current_time, "tzinfo", None) is None and getattr(kickoff, "tzinfo", None):
+                current_time = current_time.replace(tzinfo=kickoff.tzinfo)
+            age_h = (current_time - cache_time).total_seconds() / 3600
+        except (KeyError, TypeError, ValueError):
             continue
-        if age_h < 0 or age_h > max_age_h or r.fx["kickoff"] <= now:
+        if age_h < 0 or age_h > max_age_h or kickoff <= current_time:
             continue
         sb = _restore(c.get("sb") or {})
         if not sb:
