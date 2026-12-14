@@ -536,6 +536,10 @@ def cache_apply(rows, path, now, max_age_h: int = 72) -> tuple[int, "str | None"
                 kickoff = kickoff.replace(tzinfo=current_time.tzinfo)
             elif getattr(current_time, "tzinfo", None) is None and getattr(kickoff, "tzinfo", None):
                 current_time = current_time.replace(tzinfo=kickoff.tzinfo)
+            if getattr(cache_time, "tzinfo", None) is None and getattr(current_time, "tzinfo", None):
+                cache_time = cache_time.replace(tzinfo=current_time.tzinfo)
+            elif getattr(current_time, "tzinfo", None) is None and getattr(cache_time, "tzinfo", None):
+                current_time = current_time.replace(tzinfo=cache_time.tzinfo)
             age_h = (current_time - cache_time).total_seconds() / 3600
         except (KeyError, TypeError, ValueError):
             continue
