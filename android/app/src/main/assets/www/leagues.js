@@ -118,6 +118,12 @@
     if (PR.native && PR.native.setString) { try { PR.native.setString('team_watchlist', raw); } catch (_) { /* browser preview */ } }
   }
   function watchKey(x) { return String(x.slug || '') + '|' + String(x.team || ''); }
+  function strength(x) {
+    const p=Number(x && x.p || 0); if(!p) return null;
+    const form=String(x.form||'').slice(-5).split('').reduce((n,c)=>n+(c==='W'?3:c==='D'?1:0),0)/15;
+    const gd=Math.max(0,Math.min(1,((Number(x.gd||0)/p)+1.5)/3));
+    return 100*(0.35*(Number(x.pts||0)/p/3)+0.25*(Number(x.w||0)/p)+0.25*form+0.15*gd);
+  }
   function intelTeamRow(x, kind, followingView) {
     const watched = teamWatchlist().some((w) => watchKey(w) === watchKey(x));
     const streak = kind ? (kind === 'W' ? 'W' : 'L') + x.streak : '';
@@ -153,12 +159,6 @@
     const matches = x => !q || [x.team,x.league,x.country].some(v => String(v || '').toLowerCase().includes(q));
     const allTeams = (data.leaders || []).flatMap((l) => (l.teams || []).map((t) => ({...t, league:l.league, country:l.country, slug:l.slug, teams_div:l.teams_div, season:l.season})));
     const pct = (n,d) => d > 0 && n != null ? Math.round(n/d*100) + '%' : 'N/A';
-    const strength = x => {
-      const p=Number(x.p||0); if(!p) return null;
-      const form=String(x.form||'').slice(-5).split('').reduce((n,c)=>n+(c==='W'?3:c==='D'?1:0),0)/15;
-      const gd=Math.max(0,Math.min(1,((Number(x.gd||0)/p)+1.5)/3));
-      return 100*(0.35*(Number(x.pts||0)/p/3)+0.25*(Number(x.w||0)/p)+0.25*form+0.15*gd);
-    };
     const profile = (name,p,venue) => {
       if (!p) return '<div class="tiny muted">Verified profile unavailable for this club.</div>';
       const split = venue === 'home' ? p.h : p.a;
