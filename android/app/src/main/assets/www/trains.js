@@ -24,6 +24,11 @@
     if (!sel || PR.isUnder(sel) || ['1X','12','X2','NBTTS'].includes(sel)) return false;
     return ['1X2','BTTS','Total goals','Team goals','Corners','Bookings'].includes(family(sel));
   };
+  function normalizeSelection(raw) {
+    // appdata.py publishes [sel, p, p_model, p_market, odds, diff, diff_pp, ev].
+    if (!Array.isArray(raw)) return raw || {};
+    return { sel: raw[0], p: raw[1], p_model: raw[2], p_sb: raw[3], odds: raw[4], diff: !!raw[5], diff_pp: raw[6], ev: raw[7] };
+  }
   function researchPool() {
     const d = PR.state.data;
     if (!d || !Array.isArray(d.fixtures)) return { rows: [], fixtures: 0, days: [] };
@@ -37,7 +42,8 @@
       const ko = PR.parseLocal(f.kickoff);
       if (!ko || ko.getTime() < cutoff || !f.data_ok || !f.priced) return;
       fixtures++;
-      (f.sels || []).forEach((s) => {
+      (f.sels || []).forEach((raw) => {
+        const s = normalizeSelection(raw);
         const p = Number(s.p), odds = Number(s.odds);
         if (!marketAllowed(s.sel) || !Number.isFinite(p) || p < 0.62 || p >= 0.995 ||
             !Number.isFinite(odds) || odds < 1.16 || odds > 5 || s.diff) return;
