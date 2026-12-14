@@ -205,7 +205,7 @@ def _parse_markets(markets: list) -> dict:
 
 
 def fetch_upcoming(hours_ahead: float = 48) -> list[dict]:
-    """All upcoming football events with the main markets. ~20 requests, ~20 s."""
+    """Fetch upcoming events only through the requested horizon from the time-ordered feed."""
     t0 = time.time()
     events: list[dict] = []
     horizon = time.time() + hours_ahead * 3600
@@ -218,19 +218,28 @@ def fetch_upcoming(hours_ahead: float = 48) -> list[dict]:
             break
         tours = data.get("tournaments") or []
         n = 0
+        page_kickoffs = []
         for t in tours:
             for e in t.get("events", []):
                 n += 1
                 ko = e.get("estimateStartTime")
-                if not ko or ko / 1000 > horizon:
-                    continue
-                events.append({
-                    "id": e.get("eventId"), "ko": datetime.fromtimestamp(ko / 1000, tz=timezone.utc),
-                    "country": t.get("categoryName") or e.get("sport", {}).get("category", {}).get("name", ""),
-                    "tournament": t.get("name", ""), "home": e.get("homeTeamName", ""), "away": e.get("awayTeamName", ""),
-                    "markets": _parse_markets(e.get("markets")),
-                })
+                if ko:
+                    kickoff = ko / 1000
+                    page_kickoffs.append(kickoff)
+                    if kickoff > horizon:
+                        continue
+                    events.append({
+                        "id": e.get("eventId"), "ko": datetime.fromtimestamp(kickoff, tz=timezone.utc),
+                        "country": t.get("categoryName") or e.get("sport", {}).get("category", {}).get("name", ""),
+                        "tournament": t.get("name", ""), "home": e.get("homeTeamName", ""), "away": e.get("awayTeamName", ""),
+                        "markets": _parse_markets(e.get("markets")),
+                    })
         if n == 0:
+            break
+        # pcUpcomingEvents pages are ordered by scheduled kickoff. Once every valid
+        # event on a page is beyond the requested horizon, later pages cannot add
+        # an in-window fixture; stop instead of paging the full 60-day model horizon.
+        if page_kickoffs and min(page_kickoffs) > horizon:
             break
     log.info("Sportybet (%s): %d upcoming events within %.0fh in %.1fs", CC, len(events), hours_ahead, time.time() - t0)
     return events
