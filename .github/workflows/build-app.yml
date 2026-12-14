@@ -244,7 +244,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="app-v${APP_VERSION_NAME}"
+          TAG="app-v${APP_VERSION_NAME}-build${APP_VERSION_CODE}"
           # release notes = android/RELEASE_NOTES.md (shown inside the app before and after updating)
           { cat android/RELEASE_NOTES.md; printf '\n\nPunter’s Paradise for Android v%s (build %s). Android verifies the signature and asks you to confirm the install.\n' "$APP_VERSION_NAME" "$APP_VERSION_CODE"; } > "$RUNNER_TEMP/notes.md"
           cp "$RUNNER_TEMP/PuntersParadise.apk" "$RUNNER_TEMP/PuntersParadise-${APP_VERSION_NAME}.apk"
