@@ -89,3 +89,25 @@ def test_rejects_missing_or_empty_published_league_index(tmp_path):
     empty.write_text(json.dumps({"leagues": []}), encoding="utf-8")
     with pytest.raises(RuntimeError, match="empty or malformed"):
         load_allowed_leagues(empty)
+
+def test_loads_only_published_fixtures_with_known_stage_identity(tmp_path):
+    from team_intelligence_worker import load_upcoming_fixtures
+    stages = tmp_path / "stages"
+    stages.mkdir()
+    (stages / "england__premier-league.json").write_text(
+        json.dumps({"key": "england/premier-league"}), encoding="utf-8"
+    )
+    fixtures = tmp_path / "fixtures.json"
+    fixtures.write_text(json.dumps({"fixtures": [
+        {"ko": "2026-12-15 18:00", "home": "A", "away": "B",
+         "league": "Premier League", "country": "England",
+         "slug": "england__premier-league.json", "eid": "123"},
+        {"ko": "not-a-date", "home": "C", "away": "D",
+         "league": "Unknown", "country": "Nowhere", "slug": "missing.json"},
+    ]}), encoding="utf-8")
+    rows = load_upcoming_fixtures(fixtures, stages)
+    assert len(rows) == 1
+    assert rows[0]["status"] == "NS"
+    assert rows[0]["ccd"] == "england"
+    assert rows[0]["scd"] == "premier-league"
+    assert rows[0]["home"] == "A" and rows[0]["away"] == "B"
