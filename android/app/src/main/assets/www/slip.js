@@ -308,6 +308,9 @@
   };
   PR.createTrainTicket = function (name, legs, meta) {
     if (!Array.isArray(legs) || legs.length < 3 || legs.length > 21) return null;
+    // A train must contain different fixtures, not repeated selections from one match.
+    const fixtureIds = legs.map((l) => String(l.fixture || ''));
+    if (fixtureIds.some((id) => !id) || new Set(fixtureIds).size !== fixtureIds.length) return null;
     const perDay = {};
     legs.forEach((l) => { const d = String(l.kickoff || '').slice(0, 10); perDay[d] = (perDay[d] || 0) + 1; });
     if (Object.values(perDay).some((n) => n > 3)) return null;
