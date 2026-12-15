@@ -172,3 +172,20 @@ def test_new_brand_keeps_original_silent_slide_timing():
         assert before==after
     assert breakdown._holds([{'text':'Welcome back to Mr 2 Odds.'}])==breakdown._holds([{'text':'Welcome back to PlayReport.'}])
     assert ".replace(/Mr 2 Odds/g, 'Mr2Odds').trim().split" in (WWW/'pages.js').read_text()
+
+
+
+def test_seven_day_train_builder_diversifies_fixtures_across_all_three_tickets():
+    trains = (WWW/'trains.js').read_text()
+    assert 'function assemble(pool, trainIndex, reservedFixtures)' in trains
+    assert 'reserved.has(String(r.f.id))' in trains
+    assert 'const reservedFixtures = new Set()' in trains
+    assert 'if (ticket) a.chosen.forEach((r) => reservedFixtures.add(String(r.f.id)))' in trains
+    assert 'a.chosen.length >= 3' in trains
+    assert 'No match is reused across the three tickets' in trains
+
+
+def test_train_ticket_storage_rejects_repeated_fixture_legs():
+    slip = (WWW/'slip.js').read_text()
+    assert 'new Set(fixtureIds).size !== fixtureIds.length' in slip
+    assert 'legs.length < 3 || legs.length > 21' in slip
