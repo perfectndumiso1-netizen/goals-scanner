@@ -182,7 +182,7 @@ def test_seven_day_train_builder_diversifies_fixtures_across_all_three_tickets()
     assert 'const reservedFixtures = new Set()' in trains
     assert 'if (ticket) a.chosen.forEach((r) => reservedFixtures.add(String(r.f.id)))' in trains
     assert 'a.chosen.length >= 3' in trains
-    assert 'No match is reused across the three tickets' in trains
+    assert 'no match is reused across the three tickets' in trains
 
 
 def test_train_ticket_storage_rejects_repeated_fixture_legs():
